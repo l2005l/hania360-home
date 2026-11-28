@@ -113,7 +113,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 (function(){
 "use strict";
 var $=function(id){return document.getElementById(id)};
-function el(t,a,k){var e=document.createElement(t);if(typeof a==="string"){e.textContent=a;a=null}Object.keys(a||{}).forEach(function(n){var v=a[n];if(v==null||v===false)return;if(n.slice(0,2)==="on")e.addEventListener(n.slice(2),v);else if(n==="text")e.textContent=v;else e.setAttribute(n,v===true?"":v)});[].concat(k==null?[]:k).forEach(function(c){if(c==null||c===false)return;e.append(c.nodeType?c:document.createTextNode(String(c)))});return e}
+function el(t,a,k){var e=document.createElement(t);if(typeof a==="string"||typeof a==="number"){e.textContent=String(a);a=null}Object.keys(a||{}).forEach(function(n){var v=a[n];if(v==null||v===false)return;if(n.slice(0,2)==="on")e.addEventListener(n.slice(2),v);else if(n==="text")e.textContent=v;else e.setAttribute(n,v===true?"":v)});[].concat(k==null?[]:k).forEach(function(c){if(c==null||c===false)return;e.append(c.nodeType?c:document.createTextNode(String(c)))});return e}
 function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
 function toast(t){var x=el("div",{class:"toast",role:"status",text:t});document.body.append(x);setTimeout(function(){x.remove()},2600)}
 var TZ="Asia/Jerusalem";
