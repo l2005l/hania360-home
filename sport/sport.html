@@ -149,7 +149,9 @@ function render(){Array.from($("tabs").children).forEach(function(b){b.setAttrib
 function sec(t,more){return el("div",{class:"sec"},[el("h2",t),more||null])}
 function skel(n){var a=[];for(var i=0;i<(n||2);i++)a.push(el("div",{class:"skel"}));return el("div",{class:"list"},a)}
 function oops(){return el("p",{class:"empty",text:"המקור לא עונה כרגע. ננסה שוב בעוד רגע."})}
-function scoreTxt(m){if(m.off)return"בוטל";if(m.done||m.live)return (m.score||"").replace(/\s/g,"");return fmtTime.format(new Date(m.utc))}
+// the home team stands on the right, so its goals go on the right: the score box is left-to-right, away first
+function flip(sc){var p=String(sc==null?"":sc).split("-").map(function(x){return x.trim()});return p.length===2?p[1]+"-"+p[0]:String(sc==null?"":sc).replace(/\s/g,"")}
+function scoreTxt(m){if(m.off)return"בוטל";if(m.done||m.live)return flip(m.score);return fmtTime.format(new Date(m.utc))}
 function gameRow(m,meId){
   var mid=el("div",{class:"mid"},[el("span",{class:"score small",text:scoreTxt(m)}),m.live?el("span",{class:"live-dot",text:m.min||"חי"}):el("small",m.done?"סיום":fmtShort.format(new Date(m.utc)))]);
   return el("div",{class:"game"},[el("span",{class:"h",style:m.home.id===meId?"color:var(--gold)":null,text:m.home.name}),mid,el("span",{class:"a",style:m.away.id===meId?"color:var(--gold)":null,text:m.away.name})]);
@@ -180,8 +182,8 @@ function myFootCard(){
     kids.push(next.live?el("div",{class:"when"},el("span",{class:"live-dot",text:"משחק חי "+(next.min||"")})):el("div",{class:"when",text:"מחזור "+next.round+" · "+when(next.utc)}));
     if(!next.live)kids.push(countdown(next.utc))}
   else kids.push(el("p",{class:"empty",text:"אין משחק קרוב בלוח."}));
-  var form=past.slice(-5).map(function(m){var r=result(m,id);return el("i",{class:r,title:m.home.name+" "+m.score+" "+m.away.name,text:r==="W"?"נ":r==="L"?"ה":"ת"})});
-  kids.push(el("div",{class:"row",style:"justify-content:space-between"},[el("div",{class:"row"},[el("small",{style:"color:var(--muted)",text:"5 אחרונים"}),el("div",{class:"form"},form)]),last?el("small",{style:"color:var(--muted)",text:"אחרון: "+last.home.name+" "+last.score+" "+last.away.name}):null]));
+  var form=past.slice(-5).map(function(m){var r=result(m,id);return el("i",{class:r,title:m.home.name+" "+flip(m.score)+" "+m.away.name,text:r==="W"?"נ":r==="L"?"ה":"ת"})});
+  kids.push(el("div",{class:"row",style:"justify-content:space-between"},[el("div",{class:"row"},[el("small",{style:"color:var(--muted)",text:"5 אחרונים"}),el("div",{class:"form"},form)]),last?el("small",{style:"color:var(--muted)",text:"אחרון: "+last.home.name+" "+flip(last.score)+" "+last.away.name}):null]));
   loadTeam(id);var sb=starsBlock(id);if(sb)kids.push(sb);
   kids.push(el("div",{class:"row"},[el("button",{class:"ghost",type:"button",text:ls("sp.rem")==="1"?"🔔 תזכורת פעילה (לכבות)":"🔔 להזכיר שעה לפני כל משחק",onclick:toggleRem})]));
   return el("div",{class:"card hero"},kids);
@@ -225,7 +227,7 @@ function vIl(){
     sec("מחזור "+ilRound),el("div",{class:"row",style:"justify-content:space-between"},[el("button",{class:"ghost",type:"button",text:"→ הקודם",disabled:ilRound<=rounds[0]?true:null,onclick:function(){ilRound--;render()}}),el("button",{class:"ghost",type:"button",text:"הבא ←",disabled:ilRound>=rounds[rounds.length-1]?true:null,onclick:function(){ilRound++;render()}})]),
     el("div",{class:"list"},games.map(function(m){return gameRow(m,ME.f)}))];
 }
-function euroGame(g){var mine=function(c){return c.code==="TEL"||c.code==="HTA"};return el("div",{class:"game"},[el("span",{class:"h",style:mine(g.home)?"color:var(--gold)":null,text:g.home.name}),el("div",{class:"mid"},[el("span",{class:"score small",dir:"ltr",text:g.done||g.live?g.hs+"-"+g.as:fmtTime.format(new Date(g.utc))}),g.live?el("span",{class:"live-dot",text:"חי"}):el("small",g.done?"סיום · מחזור "+g.round:fmtShort.format(new Date(g.utc)))]),el("span",{class:"a",style:mine(g.away)?"color:var(--gold)":null,text:g.away.name})])}
+function euroGame(g){var mine=function(c){return c.code==="TEL"||c.code==="HTA"};return el("div",{class:"game"},[el("span",{class:"h",style:mine(g.home)?"color:var(--gold)":null,text:g.home.name}),el("div",{class:"mid"},[el("span",{class:"score small",dir:"ltr",text:g.done||g.live?g.as+"-"+g.hs:fmtTime.format(new Date(g.utc))}),g.live?el("span",{class:"live-dot",text:"חי"}):el("small",g.done?"סיום · מחזור "+g.round:fmtShort.format(new Date(g.utc)))]),el("span",{class:"a",style:mine(g.away)?"color:var(--gold)":null,text:g.away.name})])}
 function euroNext(n){var up=D.euro.games.filter(function(g){return!g.done}).slice(0,n),past=D.euro.games.filter(function(g){return g.done}).slice(-n).reverse();
   var derby=up.filter(function(g){return(g.home.code==="TEL"||g.home.code==="HTA")&&(g.away.code==="TEL"||g.away.code==="HTA")})[0];
   return el("div",{class:"card"},[derby?el("div",{class:"row",style:"justify-content:space-between"},[el("span",{class:"eyebrow",text:"🔥 דרבי תל אביבי ביורוליג"}),el("small",{style:"color:var(--muted)",text:when(derby.utc)})]):null,el("small",{style:"color:var(--muted)",text:"הבאים"}),el("div",{class:"list"},up.map(euroGame)),el("small",{style:"color:var(--muted)",text:"אחרונים"}),el("div",{class:"list"},past.map(euroGame))])}
@@ -237,7 +239,7 @@ function vHoops(){
   out.push(sec("🇮🇱 דני אבדיה ב־NBA"));out.push(D.nba?deniCard(true):ERR.nba?oops():skel(1));
   return out;
 }
-function nbaRow(g){var a=g.teams.filter(function(t){return!t.home})[0],h=g.teams.filter(function(t){return t.home})[0];return el("div",{class:"game"},[el("span",{class:"h",style:h.abbr==="POR"?"color:var(--gold)":null,text:h.name}),el("div",{class:"mid"},[el("span",{class:"score small",dir:"ltr",text:g.done||g.live?h.score+"-"+a.score:fmtTime.format(new Date(g.utc))}),el("small",g.done?"סיום":fmtShort.format(new Date(g.utc)))]),el("span",{class:"a",style:a.abbr==="POR"?"color:var(--gold)":null,text:a.name})])}
+function nbaRow(g){var a=g.teams.filter(function(t){return!t.home})[0],h=g.teams.filter(function(t){return t.home})[0];return el("div",{class:"game"},[el("span",{class:"h",style:h.abbr==="POR"?"color:var(--gold)":null,text:h.name}),el("div",{class:"mid"},[el("span",{class:"score small",dir:"ltr",text:g.done||g.live?a.score+"-"+h.score:fmtTime.format(new Date(g.utc))}),el("small",g.done?"סיום":fmtShort.format(new Date(g.utc)))]),el("span",{class:"a",style:a.abbr==="POR"?"color:var(--gold)":null,text:a.name})])}
 function deniCard(full){var l=D.nba.last[D.nba.last.length-1],n=D.nba.next[0];if(!l&&!n)return null;
   var por=l&&l.teams.filter(function(t){return t.abbr==="POR"})[0];
   return el("div",{class:"card"},[el("div",{class:"mini"},[el("span",{class:"ic",text:"🏀"}),el("div",null,[el("b","דני אבדיה · פורטלנד"),el("small",por?(por.win?"ניצחון":"הפסד")+" במשחק האחרון"+(n?" · הבא: "+when(n.utc):""):(n?"הבא: "+when(n.utc):""))])]),el("div",{class:"list"},(full?D.nba.last.slice().reverse().concat(D.nba.next):[l,n]).filter(Boolean).map(nbaRow))])}
