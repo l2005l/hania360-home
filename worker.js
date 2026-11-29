@@ -57,7 +57,8 @@ import { LIGHT_CSS } from "./lib/light.js";
 import { IMG, credit } from "./lib/images.js";
 import { nowItems, nowSection, nowApi, NOW_CSS, NOW_ADMIN } from "./now/desk.js";
 import { passUser } from "./lib/account.js";
-import { homeApi, homeTaskApi, homeSigninApi, ME_HTML, ME_CSS, ME_JS } from "./lib/homeme.js";
+import { homeApi, homeTaskApi, homeSigninApi, ME_HTML, ME_CSS, ME_JS, nextHoly } from "./lib/homeme.js";
+import { CITIES } from "./lib/cities.js";
 import { FeedbackBox, feedbackApi, feedbackPage, feedbackAdmin } from "./lib/feedback.js";
 import { loz } from "./lib/loz.js";
 import { smart, shigraTimes } from "./lib/smart.js";
@@ -527,6 +528,11 @@ function pickApp(url) {
 }
 
 /** home.hania360.com: HaniaHome, its install files and its icons. */
+// HaniaHome's family board: the town's coordinates (for the weather) and the next candle lighting and its end.
+function homeBoardApi(url) {
+  const i = Math.max(0, Math.min(CITIES.length - 1, +url.searchParams.get("c") || 0)), c = CITIES[i], x = nextHoly(Date.now(), c);
+  return new Response(JSON.stringify({ c: i, city: c[0], lat: c[1], lon: c[2], cities: CITIES.map((k) => k[0]), holy: x ? { lit: x.lit, out: x.out, in: x.in, wd: x.wd, names: x.names } : null }), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=600" } });
+}
 function homeApp(url) {
   const p = url.pathname;
   if (p === "/robots.txt") return new Response("User-agent: *\nAllow: /\n",{headers:{"content-type":"text/plain"}});
@@ -599,7 +605,7 @@ export default {
     if (url.hostname === "hania360.com" && url.pathname.startsWith("/og/")) { const r = ogImage(url); if (r) return r; }
     if (url.hostname === "hania360.com" && url.pathname === "/stats") return statsPage(request, env || {}, url);
     // One address for search engines: www.hania360.com moves to hania360.com.
-    if (url.hostname === "home.hania360.com" || url.searchParams.get("app") === "home" && /workers\.dev$/.test(url.hostname)) return url.pathname === "/api/plate" ? plateProxy(url, ctx) : url.pathname.startsWith("/api/card/") ? homeCardApi(request, env) : /^\/c\/[A-Za-z0-9]{12}\/?$/.test(url.pathname) ? homeCardPage() : homeApp(url);
+    if (url.hostname === "home.hania360.com" || url.searchParams.get("app") === "home" && /workers\.dev$/.test(url.hostname)) return url.pathname === "/api/plate" ? plateProxy(url, ctx) : url.pathname === "/api/board" ? homeBoardApi(url) : url.pathname.startsWith("/api/card/") ? homeCardApi(request, env) : /^\/c\/[A-Za-z0-9]{12}\/?$/.test(url.pathname) ? homeCardPage() : homeApp(url);
     // The three combined apps, and the small page through which each app shows them a few numbers.
     // HaniaKasefet: the personal vault. Encrypted on the phone; strict security headers, no analytics, no outside scripts.
     if (url.hostname === "kasefet.hania360.com" || url.searchParams.get("app") === "kasefet" && /workers\.dev$/.test(url.hostname)) {

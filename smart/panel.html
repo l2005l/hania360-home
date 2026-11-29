@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><title>הבית החכם</title>
+<style>
+/* The house inside HaniaHome: the boiler (and what it cost today), the shutters, the lights, the next candle lighting.
+   It reads the address and key that HaniaSmart keeps on this phone and talks to Home Assistant directly; the page
+   around it gets nothing but the height of this box. On Shabbat and holidays: no buttons at all. */
+html,body{margin:0;background:transparent}
+body{font:15px/1.4 "Rubik",Assistant,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;color:#EAF4F2}
+.box{background:linear-gradient(160deg,#0F3B3A,#0A2A2E);border-radius:18px;padding:14px;display:grid;gap:10px}
+.top{display:flex;align-items:center;gap:10px}.top b{font-size:17px}.top a{margin-inline-start:auto;color:#FFE3A6;font-weight:700;text-decoration:none;font-size:14px}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.t{background:rgba(255,255,255,.07);border-radius:14px;padding:10px 12px;display:grid;gap:4px;min-width:0}
+.t .h{font-size:13px;color:#BFD8D4}.t .v{font-size:17px;font-weight:700}.t .s{font-size:12.5px;color:#BFD8D4}
+.row{display:flex;gap:6px;flex-wrap:wrap}
+button{appearance:none;border:0;border-radius:10px;padding:7px 10px;font:inherit;font-size:13.5px;font-weight:700;background:#FFE3A6;color:#2A1C00;cursor:pointer}
+button.g{background:rgba(255,255,255,.14);color:#EAF4F2}button:disabled{opacity:.5}
+button:focus-visible,a:focus-visible{outline:3px solid #F5B544;outline-offset:2px}
+.note{font-size:13px;color:#BFD8D4;margin:0}
+</style></head><body>
+<div class="box" id="box" hidden></div>
+<script>
+(function(){"use strict";
+var box=document.getElementById("box");
+var tell=function(){try{parent.postMessage({t:"hsmart",h:box.hidden?0:box.offsetHeight},"*")}catch(e){}};
+var el=function(t,a,k){var e=document.createElement(t);Object.keys(a||{}).forEach(function(n){if(n.slice(0,2)==="on")e.addEventListener(n.slice(2),a[n]);else if(n==="text")e.textContent=a[n];else if(a[n]!=null)e.setAttribute(n,a[n])});[].concat(k==null?[]:k).forEach(function(x){if(x!=null&&x!==false)e.append(x)});return e};
+var S=null;try{S=JSON.parse(localStorage.getItem("hsmart1")||"null")}catch(e){}
+var url=S&&S.ha&&String(S.ha.url||"").trim().replace(/\/+$/,""),tok=S&&S.ha&&S.ha.token;
+if(!url||!tok||!/^https:\/\//i.test(url))return tell();
+var api=function(path,body){var c=window.AbortController?new AbortController():null,t=setTimeout(function(){if(c)c.abort()},8000);
+  return fetch(url+path,{method:body?"POST":"GET",headers:{Authorization:"Bearer "+tok,"content-type":"application/json"},body:body?JSON.stringify(body):undefined,cache:"no-store",signal:c?c.signal:undefined}).then(function(r){clearTimeout(t);if(!r.ok)throw new Error(r.status);return r.json()})};
+var d=S.dev||{},price=(+S.price||63.52)/100,watts=+S.watts||2500;
+var hm=function(t){return t.toLocaleTimeString("he-IL",{hour:"2-digit",minute:"2-digit",hour12:false})};
+function draw(L){
+  var st=function(id){for(var i=0;i<L.length;i++)if(L[i].entity_id===id)return L[i];return null};
+  var find=function(re){for(var i=0;i<L.length;i++)if(re.test(L[i].entity_id))return L[i];return null};
+  var rest=find(/^binary_sensor\..*issur_melacha/),shabbat=rest&&rest.state==="on";
+  var B=st(d.boiler),C=(d.covers||[]).map(st).filter(Boolean),W=st(d.away),cand=find(/^sensor\..*upcoming_candle_lighting$/);
+  var lights=L.filter(function(x){return /^light\./.test(x.entity_id)&&x.state==="on"});
+  var tiles=[];
+  if(B)tiles.push(el("div",{class:"t"},[el("span",{class:"h",text:"🔥 הדוד"}),el("span",{class:"v",text:B.state==="on"?"דולק":"כבוי"}),el("span",{class:"s",id:"bCost",text:" "})]));
+  if(C.length){var open=C.filter(function(c){return c.state!=="closed"}).length;
+    tiles.push(el("div",{class:"t"},[el("span",{class:"h",text:"🪟 תריסים"}),el("span",{class:"v",text:open===0?"סגורים":open===C.length?"פתוחים":open+" מתוך "+C.length+" פתוחים"}),
+      shabbat?null:el("span",{class:"row"},[el("button",{type:"button",onclick:function(){act(this,"cover","open_cover",C)},text:"⬆️ לפתוח"}),el("button",{class:"g",type:"button",onclick:function(){act(this,"cover","close_cover",C)},text:"⬇️ לסגור"})])]))}
+  tiles.push(el("div",{class:"t"},[el("span",{class:"h",text:"💡 אורות"}),el("span",{class:"v",text:lights.length?lights.length+" דולקים":"כולם כבויים"}),
+    !shabbat&&lights.length?el("span",{class:"row"},[el("button",{class:"g",type:"button",onclick:function(){act(this,"light","turn_off",lights)},text:"לכבות הכול"})]):null]));
+  if(cand){var t=new Date(cand.state);if(!isNaN(t)&&t>Date.now())tiles.push(el("div",{class:"t"},[el("span",{class:"h",text:"🕯️ הדלקת נרות"}),el("span",{class:"v",text:hm(t)}),el("span",{class:"s",text:t.toLocaleDateString("he-IL",{weekday:"long",day:"numeric",month:"numeric"})})]))}
+  if(W&&W.state==="on")tiles.push(el("div",{class:"t"},[el("span",{class:"h",text:"🧳 לא בבית בשבת"}),el("span",{class:"v",text:"מופעל"})]));
+  box.replaceChildren(el("div",{class:"top"},[el("b",{text:shabbat?"🕯️ "+(rest.attributes&&rest.attributes.friendly_name&&/חג|יום טוב/.test(rest.attributes.friendly_name)?"חג שמח":"שבת שלום")+": הבית עובד לבד":"🏠 הבית החכם"}),el("a",{href:"https://smart.hania360.com/",target:"_top",text:"לכל ההגדרות ←"})]),el("div",{class:"tiles"},tiles));
+  box.hidden=false;tell();
+  // the boiler today: hours on × its watts × the price per kWh (as set in HaniaSmart)
+  if(B){var from=new Date();from.setHours(0,0,0,0);
+    api("/api/history/period/"+encodeURIComponent(from.toISOString())+"?filter_entity_id="+encodeURIComponent(d.boiler)+"&minimal_response&no_attributes").then(function(r){
+      var Lh=(r&&r[0])||[],ms=0,now=Date.now();for(var i=0;i<Lh.length;i++){if(Lh[i].state!=="on")continue;var a=Math.max(new Date(Lh[i].last_changed).getTime(),from.getTime()),b=i+1<Lh.length?new Date(Lh[i+1].last_changed).getTime():now;ms+=Math.max(0,b-a)}
+      var h=ms/36e5,nis=h*watts/1000*price,x=document.getElementById("bCost");if(x)x.textContent=h<0.05?"היום לא דלק":"היום "+(h<1?Math.round(h*60)+" דק׳":h.toFixed(1)+" שע׳")+" · כ־₪"+(nis<10?nis.toFixed(1):Math.round(nis));tell()}).catch(function(){})}
+}
+function act(btn,domain,service,list){btn.disabled=true;api("/api/services/"+domain+"/"+service,{entity_id:list.map(function(x){return x.entity_id})}).then(function(){setTimeout(load,1500)}).catch(function(){btn.disabled=false;btn.textContent="לא הצלחנו"})}
+function load(){api("/api/states").then(draw).catch(function(){box.hidden=true;tell()})}
+load();setInterval(function(){if(document.visibilityState==="visible")load()},60000);
+addEventListener("resize",tell);
+})();
+</script>
+</body></html>
