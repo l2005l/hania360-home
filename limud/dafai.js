@@ -13,7 +13,7 @@
 
 const AI_MODEL = "@cf/google/gemma-4-26b-a4b-it";
 const AI_FALLBACK = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
-const VER = "4";
+const VER = "5";
 const TRACTATES = ["Berakhot", "Shabbat", "Eruvin", "Pesachim", "Shekalim", "Yoma", "Sukkah", "Beitzah", "Rosh_Hashanah", "Taanit", "Megillah", "Moed_Katan", "Chagigah", "Yevamot", "Ketubot", "Nedarim", "Nazir", "Sotah", "Gittin", "Kiddushin", "Bava_Kamma", "Bava_Metzia", "Bava_Batra", "Sanhedrin", "Makkot", "Shevuot", "Avodah_Zarah", "Horayot", "Zevachim", "Menachot", "Chullin", "Bekhorot", "Arakhin", "Temurah", "Keritot", "Meilah", "Kinnim", "Tamid", "Middot", "Niddah"];
 const json = (o, s = 200, cache) => Response.json(o, { status: s, headers: { "cache-control": cache || "no-store" } });
 const out = (o) => o && (o.response ?? (o.choices && o.choices[0] && o.choices[0].message && o.choices[0].message.content));
@@ -22,13 +22,22 @@ const flat = (t) => (Array.isArray(t) ? t.map(flat).join("\n") : strip(t));
 // the Name as in printed material for the home
 const holy = (t) => String(t).replace(/יהוה|יקוק|ה'(?=[\s,.:;!?]|$)/g, "ה׳").replace(/(^|[^א-ת])([והלבמשכ]{0,3})אלו?הי/g, "$1$2אלוקי");
 const cut = (t, len) => { t = holy(strip(t)).replace(/\*\*/g, ""); if (t.length <= len) return t; const a = t.slice(0, len), p = Math.max(a.lastIndexOf(". "), a.lastIndexOf("? "), a.lastIndexOf("! ")); return p > len * 0.5 ? a.slice(0, p + 1) : a.slice(0, a.lastIndexOf(" ")) + "..."; };
-function loose(t) { if (t && typeof t === "object") return t; const s = String(t || ""), a = s.search(/[[{]/), b = Math.max(s.lastIndexOf("}"), s.lastIndexOf("]")); if (a < 0 || b < a) return null; try { return JSON.parse(s.slice(a, b + 1)); } catch { return null; } }
+// Hebrew text often carries " inside words (ר"י, חז"ל) or around a quote, which breaks the JSON: a " that is not
+// next to a JSON brace, bracket, comma or colon is taken as part of the text.
+const fixQuotes = (j) => j.replace(/"/g, (q, i) => { const before = j.slice(0, i).replace(/\s+$/, "").slice(-1), after = j.slice(i + 1).replace(/^\s+/, "").charAt(0); return "{[,:".includes(before) || ":,}]".includes(after) ? q : "״"; });
+function loose(t) {
+  if (t && typeof t === "object") return t;
+  const s = String(t || ""), a = s.search(/[[{]/), b = Math.max(s.lastIndexOf("}"), s.lastIndexOf("]")); if (a < 0 || b < a) return null;
+  const j = s.slice(a, b + 1);
+  try { return JSON.parse(j); } catch {}
+  try { return JSON.parse(fixQuotes(j)); } catch { return null; }
+}
 
 
 const SYS = "אתה מלמד גמרא מנוסה, שמסביר את הדף היומי בעברית ישראלית פשוטה ומדויקת. " +
   "נשענים רק על הטקסט שניתן: ביאור הרב שטיינזלץ, שבו התרגום של הארמית בסוגריים מרובעים. " +
   "לא ממציאים מקורות, חכמים, מעשים או מסקנות. את שמות החכמים כותבים בדיוק כמו בטקסט. " +
-  "בלי ארמית לא מתורגמת, בלי סימני Markdown. את השם כותבים ה׳. מחזירים JSON תקין בלבד.";
+  "בלי ארמית לא מתורגמת, בלי סימני Markdown. את השם כותבים ה׳. בתוך הטקסט לא משתמשים במירכאות \" אלא ב־״ (למשל ר״י). מחזירים JSON תקין בלבד.";
 // 1. each amud, passage by passage: who speaks, what kind of move, what he says in simple words (one line a passage)
 const ASK_LINES = "לפניך קטעים ממוספרים מהביאור לעמוד. לכל קטע כתוב שורה אחת (ולקטע ארוך שיש בו גם שאלה וגם תשובה, שתי שורות עם אותו מספר): מי מדבר, איזה מהלך זה, ומה נאמר בעברית פשוטה, במשפט או שניים מלאים, עד 45 מילים. " +
   "השורה צריכה להגיד את התוכן עצמו: מה שואלים ועל מה, מה הקושיה בדיוק, מה התשובה. לא רק \"הגמרא שואלת שאלה\". " +
@@ -79,7 +88,7 @@ async function writeChat(env, amud) {
       return { n, who, kind: KINDS.find((x) => String(l && l.kind || "").includes(x)) || "הסבר", text: cut(l && l.text, 360) };
     }).filter((l) => l.text && l.text.split(/\s+/).length >= 4);
     if (lines.length < Math.min(2, idx.length)) return null;
-    const tops = (Array.isArray(o.topics) ? o.topics : []).map((t) => ({ from: Math.max(idx[0] + 1, Number(t && t.from) || idx[0] + 1), title: cut(t && t.title, 80), end: cut(t && t.end, 260) })).filter((t) => t.title);
+    const tops = (Array.isArray(o.topics) ? o.topics : []).map((t) => ({ from: Math.max(idx[0] + 1, Number(t && t.from) || idx[0] + 1), title: cut(t && t.title, 80), end: cut(t && t.end, 260) })).filter((t) => t.title && !/^\d+$/.test(t.title)).map((t) => (t.end.split(/\s+/).length < 3 || /^[\d\s.,-]+$/.test(t.end) ? { ...t, end: "" } : t));
     return { lines, tops };
   })));
   if (got.some((g) => g.error)) return { error: "busy" };
@@ -93,7 +102,7 @@ async function writeChat(env, amud) {
 const linesText = (chats) => chats.map((c, i) => (chats.length > 1 ? (i ? "עמוד ב:\n" : "עמוד א:\n") : "") + c.sugyot.map((s) => "# " + s.title + "\n" + s.lines.map((l) => l.who + " (" + l.kind + "): " + l.text).join("\n") + (s.end ? "\nבשורה התחתונה: " + s.end : "")).join("\n")).join("\n\n");
 function shapeBrief(o) {
   if (!o || typeof o !== "object") return null;
-  const r = { topic: cut(o.topic, 140), intro: cut(o.intro, 420), points: (Array.isArray(o.points) ? o.points : typeof o.points === "string" ? o.points.split(/\n+/) : []).map((x) => cut(x, 220)).filter(Boolean).slice(0, 5), takeaway: cut(o.takeaway, 220), level: (String(o.level || "").match(/קל|בינוני|קשה/) || [""])[0] };
+  const r = { topic: cut(o.topic, 140), intro: cut(o.intro, 420), points: (Array.isArray(o.points) ? o.points : typeof o.points === "string" ? o.points.split(/\n+/) : []).map((x) => cut(x, 220)).filter(Boolean).slice(0, 5), takeaway: /חשיבות|הדף מלמד על|ללמוד ולהבין|בצורה (מעמיקה|ביקורתית)/.test(String(o.takeaway || "")) ? "" : cut(o.takeaway, 220), level: (String(o.level || "").match(/קל|בינוני|קשה/) || [""])[0] };
   return r.topic && r.points.length >= 2 ? r : null;
 }
 // without the AI: the topics' titles and bottom lines
