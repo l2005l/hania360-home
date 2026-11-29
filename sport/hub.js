@@ -248,14 +248,16 @@ export async function sportPost(request, env, p, league) {
     const res = (m) => (m.done || m.live) && scoreOf(m.score);
     const table = v.members.map((u) => { let pt = 0, exact = 0, hits = 0; for (const [mid, g] of Object.entries(u.picks)) { const m = byId.get(+mid), r = m && m.done && scoreOf(m.score), x = pts(g, r); if (x == null) continue; pt += x; if (x === 3) exact++; if (x >= 1) hits++; } return { mid: u.mid, name: u.name, pts: pt, exact, hits }; })
       .sort((a, c) => c.pts - a.pts || c.exact - a.exact || a.name.localeCompare(c.name, "he"));
-    const up = L.matches.filter((m) => !m.done && !m.off).sort((a, c) => (a.utc < c.utc ? -1 : 1)), cur = up.length ? up[0].round : Math.max(...L.matches.map((m) => +m.round || 0));
+    // the rounds still open for guessing (the next two), and the last round with results
+    const openR = [...new Set(L.matches.filter((m) => !locked(m)).sort((a, c) => (a.utc < c.utc ? -1 : 1)).map((m) => m.round))].slice(0, 2);
+    const lastR = Math.max(0, ...L.matches.filter((m) => m.done).map((m) => +m.round || 0));
     const me = v.members.find((u) => u.mid === b.mid) || { picks: {} };
     const round = (r) => { const ms = L.matches.filter((m) => m.round === r).sort((a, c) => (a.utc < c.utc ? -1 : 1)); if (!ms.length) return null;
       return { round: r, matches: ms.map((m) => { const lk = locked(m), g = me.picks[m.id], rr = res(m);
         return { id: m.id, utc: m.utc, home: m.home, away: m.away, done: m.done, live: m.live, score: m.score, min: m.min, locked: lk, mine: g ? { h: g[0], a: g[1] } : null,
           n: lk ? 0 : v.members.filter((u) => u.picks[m.id]).length,
           picks: lk ? v.members.filter((u) => u.picks[m.id]).map((u) => ({ mid: u.mid, name: u.name, h: u.picks[m.id][0], a: u.picks[m.id][1], pts: rr ? pts(u.picks[m.id], rr) : null })) : [] }; }) }; };
-    return json({ name: v.name, members: table, rounds: [round(cur), round(cur - 1)].filter(Boolean) });
+    return json({ name: v.name, members: table, open: openR.map(round).filter(Boolean), last: lastR ? round(lastR) : null });
   }
   return json({ error: "not found" }, 404);
 }
