@@ -598,7 +598,7 @@ export default {
     if (url.hostname === "hania360.com" && url.pathname.startsWith("/og/")) { const r = ogImage(url); if (r) return r; }
     if (url.hostname === "hania360.com" && url.pathname === "/stats") return statsPage(request, env || {}, url);
     // One address for search engines: www.hania360.com moves to hania360.com.
-    if (url.hostname === "home.hania360.com" || url.searchParams.get("app") === "home" && /workers\.dev$/.test(url.hostname)) return homeApp(url);
+    if (url.hostname === "home.hania360.com" || url.searchParams.get("app") === "home" && /workers\.dev$/.test(url.hostname)) return url.pathname === "/api/plate" ? plateProxy(url, ctx) : homeApp(url);
     // The three combined apps, and the small page through which each app shows them a few numbers.
     // HaniaKasefet: the personal vault. Encrypted on the phone; strict security headers, no analytics, no outside scripts.
     if (url.hostname === "kasefet.hania360.com" || url.searchParams.get("app") === "kasefet" && /workers\.dev$/.test(url.hostname)) {

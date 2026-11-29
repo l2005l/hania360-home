@@ -81,6 +81,13 @@ h2{font-size:18px;font-weight:700}
 .addrow{display:flex;gap:8px}
 .addrow input{flex:1;min-width:0;border:0;border-radius:12px;padding:12px 14px;background:var(--surface);color:var(--ink)}
 .addrow button{flex:none;border:0;border-radius:12px;padding:0 16px;background:var(--ink);color:var(--surface);font-weight:700}
+.addrow .mic{background:var(--brand-soft);color:var(--brand);font-size:20px;padding:0 12px}.addrow .mic.on{background:var(--late);color:#fff;animation:micp 1.2s ease-in-out infinite}
+@keyframes micp{50%{box-shadow:0 0 0 8px color-mix(in srgb,var(--late) 25%,transparent)}}
+/* cars by plate */
+.cars{gap:10px;grid-template-columns:minmax(0,1fr)}.cars .plate{display:inline-block;direction:ltr;font-weight:800;letter-spacing:.06em;background:#FFD43B;color:#111;border:2px solid #111;border-radius:6px;padding:1px 8px;font-size:14px}
+.cars .car{display:grid;gap:6px;padding:12px;border-radius:14px;background:var(--sunk)}.cars .car b{font-size:16.5px}
+.cars .facts{display:flex;flex-wrap:wrap;gap:6px}.cars .warn{color:var(--late);font-weight:700}
+.cars form{display:flex;gap:8px}.cars form input{flex:1;min-width:0;width:0;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface);color:var(--ink);font:inherit;direction:ltr;text-align:center;letter-spacing:.08em;font-weight:700}
 .examples{display:flex;gap:6px;flex-wrap:wrap}
 .examples button{border:1px solid color-mix(in srgb,var(--on-brand) 35%,transparent);background:transparent;color:var(--on-brand);border-radius:99px;padding:4px 10px;font-size:12.5px}
 .preview{scroll-margin-bottom:calc(96px + env(safe-area-inset-bottom,0px));background:var(--surface);color:var(--ink);border-radius:14px;padding:12px;display:grid;gap:10px}
@@ -375,7 +382,7 @@ textarea.vedit{width:100%;min-height:160px;border:1px solid var(--line);backgrou
     <div class="rings" id="areas"></div>
     <div class="add">
       <label for="smart">מה להוסיף?</label>
-      <form class="addrow" id="smartForm"><input id="smart" autocomplete="off" placeholder="למשל: דרכון נועה 05/2028"><button type="submit">הוספה</button></form>
+      <form class="addrow" id="smartForm"><input id="smart" autocomplete="off" placeholder="למשל: דרכון נועה 05/2028"><button type="button" class="mic" id="micBtn" aria-label="להוסיף בקול" hidden>🎙️</button><button type="submit">הוספה</button></form>
       <div class="examples" id="examples"></div>
       <div class="preview" id="preview" hidden></div>
     </div>
@@ -411,7 +418,7 @@ textarea.vedit{width:100%;min-height:160px;border:1px solid var(--line);backgrou
       <div class="bars" id="bars"></div>
     </div>
     <div class="sec"><div class="sechead"><h2>חשבונות ומנויים</h2><small id="billCount"></small></div><ul class="rows" id="bills"></ul></div>
-    <div class="sec"><div class="sechead"><h2>הרכב</h2><button class="btn small sec2" type="button" data-add="test">+ לרכב</button></div><ul class="rows" id="car"></ul></div>
+    <div class="sec"><div class="sechead"><h2>הרכב</h2><button class="btn small sec2" type="button" data-add="test">+ לרכב</button></div><div class="card cars" id="carsCard"></div><ul class="rows" id="car"></ul></div>
     <div class="sec"><div class="sechead"><h2>אחריות ותזכורות</h2><button class="btn small sec2" type="button" data-add="warranty">+ אחריות</button></div><ul class="rows" id="misc"></ul></div>
     <div class="card boxes" id="boxCard"></div>
   </section>
@@ -662,6 +669,7 @@ if (!state || !Array.isArray(state.people) || !Array.isArray(state.items)) state
 state.cover = state.cover || {}; state.log = state.log || []; state.voices = Array.isArray(state.voices) ? state.voices : [];
 state.boxes = Array.isArray(state.boxes) ? state.boxes : []; state.wallets = state.wallets || {}; state.off = state.off || { dur: 2, cost: 1 };
 state.kit = Object.assign({ checks: {}, contacts: [], pickup: {}, meet: "" }, state.kit || {});
+state.cars = Array.isArray(state.cars) ? state.cars : [];
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} };
 const personOf = (id) => state.people.find((p) => p.id === id);
 const kidsOf = () => state.people.filter((p) => p.kind === "child");
@@ -1097,8 +1105,75 @@ function renderHome() {
     if (!list.length) ul.append(h("li", { class: "empty" }, emptyText));
     for (const it of list) ul.append(rowEl({ n: days(it.date), lvl: levelOf(it), ic: KINDS[it.kind].ic, t: titleOf(it), s: KINDS[it.kind].label + " · " + short(it.date), action: h("button", { class: "rowbtn", type: "button", onclick: () => openItem(it) }, "עריכה") }));
   };
+  renderCars();
   fill("car", "car", "טסט, ביטוח וטיפולים. נזכיר לכם בזמן.");
   fill("misc", "misc", "אחריות למכשירים ותזכורות חד־פעמיות.");
+}
+// ---- Cars by plate: the Ministry of Transport's open register (data.gov.il) fills the model, year and the test -----------
+// Straight from the phone (the register allows it), or through our server when the phone cannot reach it.
+const CKAN = "https://data.gov.il/api/3/action/datastore_search";
+const MOT = { active: ["053cea08-09bc-40ec-8f7a-156f0677aff3", "mispar_rechev"], km: ["56063a99-8a3e-4ff4-912e-5966c0279bad", "mispar_rechev"], recall: ["36bf1404-0be4-49d2-82dc-2f1ead4a8b93", "MISPAR_RECHEV"] };
+function mot(key, n) {
+  const q = new URLSearchParams({ resource_id: MOT[key][0], filters: JSON.stringify({ [MOT[key][1]]: Number(n) }), limit: "5" }).toString();
+  const get = (u) => fetch(u, { headers: { accept: "application/json" } }).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((j) => { if (!j.success) throw new Error("ckan"); return j.result.records || []; });
+  return get(CKAN + "?" + q).catch(() => get("/api/plate?" + q));
+}
+const plateFmt = (d) => (d.length === 7 ? d.slice(0, 2) + "-" + d.slice(2, 5) + "-" + d.slice(5) : d.length === 8 ? d.slice(0, 3) + "-" + d.slice(3, 5) + "-" + d.slice(5) : d);
+const motDay = (v) => { const m = String(v || "").match(/^(\d{4})-(\d{1,2})-(\d{1,2})/); return m ? m[1] + "-" + pad(m[2]) + "-" + pad(m[3]) : ""; };
+async function lookupCar(plate) {
+  const [rows, km, rec] = await Promise.all([mot("active", plate), mot("km", plate).catch(() => []), mot("recall", plate).catch(() => [])]);
+  const c = rows[0]; if (!c) return null;
+  // the register writes the maker with its country ("טויוטה יפן"): the family knows its car by name and model
+  const maker = String(c.tozeret_nm || "").replace(/\s+(יפן|קוריאה|צ'כיה|צ׳כיה|גרמניה|ספרד|צרפת|טורקיה|סין|ארה"ב|ארה״ב|אנגליה|בריטניה|איטליה|רומניה|הודו|תאילנד|מקסיקו|סלובקיה|הונגריה|פולין|שבדיה|בלגיה|אוסטריה|פורטוגל|ברזיל|מרוקו|סלובניה|אינדונזיה|דרום אפריקה)$/, "");
+  return { plate, title: [maker, c.kinuy_mishari || c.degem_nm].filter(Boolean).join(" ").replace(/\s+/g, " ").trim() || "רכב " + plateFmt(plate), year: Number(c.shnat_yitzur) || null,
+    color: String(c.tzeva_rechev || "").trim(), fuel: String(c.sug_delek_nm || "").trim(), test: motDay(c.tokef_dt), last: motDay(c.mivchan_acharon_dt), km: km[0] ? Number(km[0].kilometer_test_aharon) || null : null, recalls: rec.length, at: today };
+}
+// the car's test becomes a reminder (and moves by itself after the test is done and the register updates)
+function applyCar(info, car) {
+  car = car || { id: uid() }; Object.assign(car, info);
+  if (!state.cars.includes(car)) state.cars.push(car);
+  let it = state.items.find((i) => i.kind === "test" && i.carId === car.id), moved = false;
+  if (info.test && isDay(info.test)) {
+    if (!it) { it = { id: uid(), kind: "test", title: "טסט · " + car.title.split(" ").slice(0, 3).join(" "), date: info.test, carId: car.id }; state.items.push(it); }
+    else if (info.test > it.date) { it.date = info.test; moved = true; state.log.push({ d: today, k: "renew", t: "טסט " + car.title }); }
+  }
+  save(); return moved;
+}
+function renderCars() {
+  const box = $("carsCard"); box.textContent = "";
+  const inp = h("input", { type: "text", inputmode: "numeric", placeholder: "12-345-67", maxlength: "10", "aria-label": "מספר רישוי", oninput: (e) => { const d = e.target.value.replace(/\D/g, "").slice(0, 8); e.target.value = d.length >= 7 ? plateFmt(d) : d; } });
+  const res = h("div", { class: "fine", role: "status" });
+  for (const c of state.cars) {
+    const t = state.items.find((i) => i.kind === "test" && i.carId === c.id), n = t ? days(t.date) : null;
+    box.append(h("div", { class: "car" },
+      h("div", { class: "sechead" }, h("b", {}, "🚗 " + c.title + (c.year ? " " + c.year : "")), h("span", { class: "plate" }, plateFmt(c.plate))),
+      t ? h("div", { class: n < 0 ? "warn" : "" }, (n < 0 ? "⛔ הטסט פג " : "✅ טסט בתוקף עד ") + long(t.date) + " · " + whenTxt(n)) : null,
+      h("div", { class: "facts" }, [c.color && h("span", { class: "pill" }, "🎨 " + c.color), c.fuel && h("span", { class: "pill" }, "⛽ " + c.fuel), c.km && h("span", { class: "pill num" }, "🛣️ " + c.km.toLocaleString("he-IL") + " ק״מ בטסט האחרון")]),
+      c.recalls ? h("div", { class: "warn" }, "🔧 יש ריקול פתוח לרכב הזה. מתאמים תיקון חינם במוסך מורשה של היבואן.") : null,
+      h("div", { class: "btns" },
+        h("button", { class: "btn small sec2", type: "button", onclick: async (e) => { e.target.disabled = true; try { const i = await lookupCar(c.plate); if (!i) throw 0; const mv = applyCar(i, c); render(); toast(mv ? "✅ הטסט חודש עד " + short(i.test) : "עודכן מהמאגר"); } catch { toast("המאגר לא עונה כרגע. מנסים שוב מאוחר יותר"); e.target.disabled = false; } } }, "🔄 לבדוק שוב"),
+        h("a", { class: "btn small sec2", href: "https://check.hania360.com/#car-" + c.plate, target: "_blank", rel: "noopener" }, "בדיקה מלאה"),
+        h("button", { class: "btn small sec2", type: "button", onclick: () => { if (!confirm("להסיר את " + c.title + "? (גם תזכורת הטסט)")) return; state.cars = state.cars.filter((x) => x !== c); state.items = state.items.filter((i) => !(i.kind === "test" && i.carId === c.id)); save(); render(); } }, "להסיר"))));
+  }
+  box.append(h("p", { class: "fine", style: "margin:0" }, state.cars.length ? "עוד רכב?" : "מקלידים מספר רישוי, והדגם, השנה ותוקף הטסט עולים מהמאגר הפתוח של משרד התחבורה. נזכיר לכם לפני הטסט."),
+    h("form", { onsubmit: async (e) => {
+      e.preventDefault(); const d = inp.value.replace(/\D/g, "");
+      if (d.length < 5 || d.length > 8) { toast("מספר רישוי: 7 או 8 ספרות"); return; }
+      if (state.cars.some((c) => c.plate === d)) { toast("הרכב הזה כבר כאן"); return; }
+      res.textContent = "מחפשים במאגר...";
+      try { const i = await lookupCar(d); if (!i) { res.textContent = "לא מצאנו רכב פעיל עם המספר הזה. בודקים את הספרות."; return; } applyCar(i); render(); toast("🚗 " + i.title + " נוסף" + (i.test ? ", עם תזכורת לטסט" : "")); }
+      catch { res.textContent = "המאגר של משרד התחבורה לא עונה כרגע. מנסים שוב בעוד כמה דקות."; }
+    } }, inp, h("button", { class: "btn small", type: "submit" }, "חיפוש")), res);
+}
+// once in a few days, a car whose test is near (or passed) is looked up again: a test that was done moves the reminder
+async function refreshCars() {
+  let moved = [];
+  for (const c of state.cars) {
+    const t = state.items.find((i) => i.kind === "test" && i.carId === c.id);
+    if (!t || days(t.date) > 30 || (c.at && days(c.at) > -3)) continue;
+    try { const i = await lookupCar(c.plate); if (i && applyCar(i, c)) moved.push(c.title); else if (i) { c.at = today; save(); } } catch {}
+  }
+  if (moved.length) { render(); toast("✅ הטסט חודש: " + moved.join(", ")); }
 }
 let filter = "all";
 const FILTERS = [["all", "הכול"], ["vac", "חופשות"], ["kids", "ילדים"], ["docs", "מסמכים"], ["car", "רכב"], ["bday", "ימי הולדת"], ["bills", "חשבונות"]];
@@ -1635,14 +1710,36 @@ function openPerson(p, kind, openMore) {
 
 // ---- Smart add: one line in plain Hebrew -----------------------------------------
 const EX = ["דרכון נועה 05/2028", "טסט 12.3", "ביטוח רכב 4885 ב־12 תשלומים 1.4", "ארנונה 690 כל חודשיים 15.11", "אחריות מזגן 8/2027"];
+// Dates as people say them (and as the phone writes what they said): "1 במרץ", "במרץ 2028", "מחר", "בעוד שבועיים", "ביום שלישי".
+const MON_RE = "(ינואר|פברואר|מרץ|מרס|אפריל|מאי|יוני|יולי|אוגוסט|ספטמבר|אוקטובר|נובמבר|דצמבר)", MON_N = (w) => ["ינואר", "פברואר", "מרץ", "אפריל", "מאי", "יוני", "יולי", "אוגוסט", "ספטמבר", "אוקטובר", "נובמבר", "דצמבר"].indexOf(w === "מרס" ? "מרץ" : w) + 1;
+const NUMW = { "שבוע": [1, 7], "שבועיים": [2, 7], "חודש": [1, 30], "חודשיים": [2, 30], "שנה": [1, 365], "שנתיים": [2, 365], "יום": [1, 1], "יומיים": [2, 1] };
+function spokenDate(s, endOfMonth) {
+  let m, d = null;
+  const fut = (x) => (x < today ? String(Number(x.slice(0, 4)) + 1) + x.slice(4) : x);
+  if ((m = new RegExp("(?:ב[-־]?)?(\\d{1,2})\\s?(?:ב|ל)" + MON_RE + "(?:\\s(\\d{4}))?").exec(s))) { const x = (m[3] || today.slice(0, 4)) + "-" + pad(MON_N(m[2])) + "-" + pad(m[1]); if (isDay(x)) d = m[3] ? x : fut(x); }
+  else if ((m = new RegExp("(?:^|\\s)(?:ב|עד |ב[-־])?" + MON_RE + "(?:\\s(\\d{4}))?(?=\\s)").exec(s))) { const y = m[2] || today.slice(0, 4), mo = MON_N(m[1]); let x = endOfMonth ? iso(new Date(Date.UTC(+y, mo, 0, 12))) : y + "-" + pad(mo) + "-01"; if (!m[2] && x.slice(0, 7) < today.slice(0, 7)) x = String(+y + 1) + x.slice(4); if (!m[2] && x < today) x = today; d = x; }
+  else if ((m = /\sמחרתיים(?=\s)/.exec(s))) d = addDays(today, 2);
+  else if ((m = /\sמחר(?=\s)/.exec(s))) d = addDays(today, 1);
+  else if ((m = /\sהיום(?=\s)/.exec(s))) d = today;
+  else if ((m = /\sבעוד\s(?:(\d{1,3})\s)?(ימים|יום|יומיים|שבועות|שבוע|שבועיים|חודשים|חודש|חודשיים|שנים|שנה|שנתיים)(?=\s)/.exec(s))) {
+    const w = m[2], n = m[1] ? +m[1] : (NUMW[w] || [1])[0], unit = /^י/.test(w) ? 1 : /^שב/.test(w) ? 7 : /^ח/.test(w) ? 30 : 365;
+    d = unit === 30 ? addMonths(today, n) : unit === 365 ? addMonths(today, 12 * n) : addDays(today, n * unit);
+  }
+  else if ((m = /\sבשבוע הבא(?=\s)/.exec(s))) d = addDays(today, 7);
+  else if ((m = /\sבחודש הבא(?=\s)/.exec(s))) d = addMonths(today, 1);
+  else if ((m = /\s(?:ב)?יום (ראשון|שני|שלישי|רביעי|חמישי|שישי)(?=\s)/.exec(s))) { const want = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי"].indexOf(m[1]); let k = (want - wd(today) + 7) % 7 || 7; d = addDays(today, k); }
+  return d ? { date: d, rest: s.replace(m[0], " ") } : null;
+}
 function parseSmart(raw) {
   let s = " " + raw.replace(/[״"]/g, "\"").replace(/\s+/g, " ").trim() + " ";
   const r = {};
   const kinds = [[/דרכון/, "passport"], [/ת"ז|תעודת זהות|ת\.ז/, "id"], [/רישיון נהיגה|רשיון נהיגה|רישיון|רשיון/, "license"], [/טסט/, "test"], [/ביטוח רכב|ביטוח חובה|ביטוח מקיף/, "carins"], [/טיפול/, "service"], [/אחריות/, "warranty"]];
   for (const [re, k] of kinds) if (re.test(s)) { r.kind = k; break; }
   const inst = /ב[-־]?\s?(\d{1,2})\s?תשלומים/.exec(s); if (inst) { r.inst = Number(inst[1]); s = s.replace(inst[0], " "); }
+  s = s.replace(/\s(?:תזכיר(?:י)? לי|להזכיר לי|תזכורת|לא לשכוח|צריך)(?=\s)/g, " ");
+  const sp = spokenDate(s, r.kind && KINDS[r.kind].group === "docs"); if (sp) { r.date = sp.date; s = sp.rest; }
   let m;
-  if ((m = /(\d{1,2})[./](\d{1,2})[./](\d{2,4})/.exec(s))) { const y = m[3].length === 2 ? "20" + m[3] : m[3]; r.date = y + "-" + pad(m[2]) + "-" + pad(m[1]); s = s.replace(m[0], " "); }
+  if (r.date) {} else if ((m = /(\d{1,2})[./](\d{1,2})[./](\d{2,4})/.exec(s))) { const y = m[3].length === 2 ? "20" + m[3] : m[3]; r.date = y + "-" + pad(m[2]) + "-" + pad(m[1]); s = s.replace(m[0], " "); }
   else if ((m = /(?:^|\s)(\d{1,2})[./](\d{4})(?=\s)/.exec(s))) { const y = Number(m[2]), mo = Number(m[1]); r.date = iso(new Date(Date.UTC(y, mo, 0, 12))); s = s.replace(m[0], " "); }
   else if ((m = /(?:^|\s)(\d{1,2})[./](\d{1,2})(?=\s)/.exec(s))) { let d = today.slice(0, 4) + "-" + pad(m[2]) + "-" + pad(m[1]); if (isDay(d) && d < today) d = String(Number(today.slice(0, 4)) + 1) + d.slice(4); r.date = d; s = s.replace(m[0], " "); }
   if (r.date && !isDay(r.date)) delete r.date;
@@ -1739,12 +1836,25 @@ $("addPerson").addEventListener("click", () => openPerson(null));
 let armed = false;
 $("startOwn").addEventListener("click", (e) => {
   if (!armed) { armed = true; e.currentTarget.textContent = "ללחוץ שוב: הדוגמה תימחק"; return; }
-  state = { demo: false, family: "", people: [], items: [], cover: {}, log: [], voices: state.voices || [], boxes: state.boxes || [], wallets: {}, off: state.off, kit: { checks: {}, contacts: [], pickup: {}, meet: "" } }; save(); render(); go("family"); openPerson(null, "adult");
+  state = { demo: false, family: "", people: [], items: [], cover: {}, log: [], voices: state.voices || [], boxes: state.boxes || [], wallets: {}, off: state.off, kit: { checks: {}, contacts: [], pickup: {}, meet: "" }, cars: [] }; save(); render(); go("family"); openPerson(null, "adult");
 });
 let tt;
 function toast(t) { const x = $("toast"); x.textContent = t; x.hidden = false; clearTimeout(tt); tt = setTimeout(() => { x.hidden = true; }, 2400); }
 for (const ex of EX) $("examples").append(h("button", { type: "button", onclick: () => { $("smart").value = ex; showPreview(); } }, ex));
 $("smart").addEventListener("input", showPreview);
+if (SRec) {
+  const mic = $("micBtn"); mic.hidden = false; let sr = null;
+  mic.addEventListener("click", () => {
+    if (sr) { sr.stop(); return; }
+    try { sr = new SRec(); } catch { toast("אין כאן הקלטת קול. מקלידים"); return; }
+    sr.lang = "he-IL"; sr.interimResults = true; sr.continuous = false;
+    sr.onresult = (e) => { let t = ""; for (const r of e.results) t += r[0].transcript; $("smart").value = t.trim(); showPreview(); };
+    sr.onerror = (e) => { toast(e.error === "not-allowed" || e.error === "service-not-allowed" ? "צריך לאשר את המיקרופון בהגדרות הדפדפן" : e.error === "no-speech" ? "לא שמענו. מנסים שוב" : "לא הצלחנו לשמוע. מנסים שוב או מקלידים"); };
+    sr.onend = () => { sr = null; mic.classList.remove("on"); mic.setAttribute("aria-label", "להוסיף בקול"); };
+    mic.classList.add("on"); mic.setAttribute("aria-label", "מקשיבים... לחיצה לעצירה"); toast("🎙️ מדברים: למשל ״תזכיר לי לחדש ביטוח רכב במרץ״");
+    try { sr.start(); } catch { sr = null; mic.classList.remove("on"); }
+  });
+}
 $("smartForm").addEventListener("submit", (e) => { e.preventDefault(); showPreview(); const b = $("preview").querySelector(".btn"); if (b) b.click(); });
 $("tripOut").addEventListener("change", () => { if (!$("tripBack").value || $("tripBack").value < $("tripOut").value) $("tripBack").value = addDays($("tripOut").value, 7); renderTrip(); });
 $("tripBack").addEventListener("change", renderTrip);
@@ -1758,6 +1868,7 @@ render();
 let start = "now"; try { start = sessionStorage.getItem(KEY + "-tab") || "now"; } catch {}
 if (/^#(now|family|home|year)$/.test(location.hash)) start = location.hash.slice(1);
 go(start);
-window.__haniaHome = { parseSmart, nextCharge, chargesBetween, nextVacation, state: () => state };
+setTimeout(refreshCars, 2500);
+window.__haniaHome = { parseSmart, spokenDate, lookupCar, nextCharge, chargesBetween, nextVacation, state: () => state };
 })();
 </script>
