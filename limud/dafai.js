@@ -13,7 +13,7 @@
 
 const AI_MODEL = "@cf/google/gemma-4-26b-a4b-it";
 const AI_FALLBACK = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
-const VER = "2";
+const VER = "3";
 const TRACTATES = ["Berakhot", "Shabbat", "Eruvin", "Pesachim", "Shekalim", "Yoma", "Sukkah", "Beitzah", "Rosh_Hashanah", "Taanit", "Megillah", "Moed_Katan", "Chagigah", "Yevamot", "Ketubot", "Nedarim", "Nazir", "Sotah", "Gittin", "Kiddushin", "Bava_Kamma", "Bava_Metzia", "Bava_Batra", "Sanhedrin", "Makkot", "Shevuot", "Avodah_Zarah", "Horayot", "Zevachim", "Menachot", "Chullin", "Bekhorot", "Arakhin", "Temurah", "Keritot", "Meilah", "Kinnim", "Tamid", "Middot", "Niddah"];
 const json = (o, s = 200, cache) => Response.json(o, { status: s, headers: { "cache-control": cache || "no-store" } });
 const out = (o) => o && (o.response ?? (o.choices && o.choices[0] && o.choices[0].message && o.choices[0].message.content));
@@ -30,14 +30,15 @@ const SYS = "אתה מלמד גמרא מנוסה, שמסביר את הדף הי�
   "לא ממציאים מקורות, חכמים, מעשים או מסקנות. את שמות החכמים כותבים בדיוק כמו בטקסט. " +
   "בלי ארמית לא מתורגמת, בלי סימני Markdown. את השם כותבים ה׳. מחזירים JSON תקין בלבד.";
 // 1. each amud, passage by passage: who speaks, what kind of move, what he says in simple words (one line a passage)
-const ASK_LINES = "לפניך קטעים ממוספרים מהביאור לעמוד אחד. לכל קטע כתוב שורה אחת: מי מדבר בקטע, איזה מהלך זה, ומה נאמר בו בעברית פשוטה (משפט או שניים, עד 40 מילים). " +
+const ASK_LINES = "לפניך קטעים ממוספרים מהביאור לעמוד. לכל קטע כתוב שורה אחת (ולקטע ארוך שיש בו גם שאלה וגם תשובה, שתי שורות עם אותו מספר): מי מדבר, איזה מהלך זה, ומה נאמר בעברית פשוטה, במשפט או שניים מלאים, עד 45 מילים. " +
+  "השורה צריכה להגיד את התוכן עצמו: מה שואלים ועל מה, מה הקושיה בדיוק, מה התשובה. לא רק \"הגמרא שואלת שאלה\". " +
   "מי מדבר: \"המשנה\" אם זו משנה, \"הברייתא\" אם זו ברייתא (תנו רבנן, תניא), \"הגמרא\" אם הגמרא שואלת או מקשה או מסיקה, או שם החכם כפי שהוא כתוב בקטע (למשל רב יוסף, אביי, רבא). " +
   "סוג המהלך, אחד מאלה: מקור, שאלה, קושיה, תירוץ, ראיה, דעה, הסבר, מסקנה. " +
-  "בנוסף: חלק את הקטעים לנושאים (1 עד 4 נושאים), ולכל נושא תן כותרת קצרה ושורה תחתונה: מה יצא ממנו. " +
+  "בנוסף: חלק את הקטעים לנושאים (1 או 2 נושאים בלבד; נושא חדש רק כשהעניין באמת מתחלף), ולכל נושא תן כותרת קצרה ושורה תחתונה: מה יצא ממנו. " +
   'החזר JSON במבנה הזה בדיוק: {"lines":[{"n":1,"who":"...","kind":"...","text":"..."}],"topics":[{"from":1,"title":"...","end":"..."}]}';
 // 2. from those lines: the daf in brief, and a quiz
 const ASK = {
-  brief: 'לפניך הדף כולו בשורות קצרות. החזר JSON במבנה הזה בדיוק: {"topic":"על מה הדף, במשפט אחד","intro":"2 משפטים: מה צריך לדעת לפני שמתחילים","points":["3 עד 5 נקודות מרכזיות לפי הסדר, משפט אחד כל אחת"],"takeaway":"רעיון אחד לקחת מהדף, משפט אחד","level":"קל או בינוני או קשה"}',
+  brief: 'לפניך הדף כולו בשורות קצרות. כתוב דברים מדויקים מתוך הדף, לא הכללות (לא "הדף עוסק בנושאים שונים", לא "חשיבות הלימוד"). הנקודות הן מה שנאמר בדף ומה הוכרע. הרעיון לקחת הוא משהו שעולה מהדף עצמו. החזר JSON במבנה הזה בדיוק: {"topic":"על מה הדף, במשפט אחד","intro":"2 משפטים: מה צריך לדעת לפני שמתחילים","points":["3 עד 5 נקודות מרכזיות לפי הסדר, משפט אחד כל אחת"],"takeaway":"רעיון אחד לקחת מהדף, משפט אחד","level":"קל או בינוני או קשה"}',
   quiz: 'לפניך הדף כולו בשורות קצרות. כתוב 5 שאלות אמריקאיות לחזרה על הדברים החשובים, לפי הסדר. לכל שאלה 3 תשובות; רק אחת נכונה לפי השורות, והאחרות סבירות אבל לא נכונות. ' +
     'החזר JSON במבנה הזה בדיוק: {"q":[{"q":"השאלה","o":["תשובה","תשובה","תשובה"],"a":0,"why":"משפט אחד: למה זאת התשובה"}]}. המספר a הוא מקום התשובה הנכונה (0, 1 או 2), לא תמיד 0.',
 };
@@ -47,7 +48,7 @@ async function segments(amud) {
   const r = await fetch("https://www.sefaria.org/api/v3/texts/" + encodeURIComponent("Steinsaltz on " + amud) + "?version=hebrew&return_format=text_only", { cf: { cacheTtl: 86400, cacheEverything: true } });
   if (!r.ok) return [];
   const j = await r.json().catch(() => null), t = j && j.versions && j.versions[0] ? j.versions[0].text : [];
-  return (Array.isArray(t) ? t : [t]).map(flat).map((x) => x.replace(/\s+/g, " ").trim()).filter(Boolean);
+  return (Array.isArray(t) ? t : [t]).map(flat).map((x) => x.replace(/^[א-ת]\s+/, "").replace(/\s+/g, " ").trim()).filter(Boolean);
 }
 async function ask(env, user, tokens, temp, check) {
   const why = [];
@@ -59,25 +60,34 @@ async function ask(env, user, tokens, temp, check) {
   }
   return { error: "busy", why };
 }
-// one amud as a conversation; the speaker must be named in the passage (otherwise it is the Gemara speaking)
+// one amud as a conversation, in parts of a few passages each (written at the same time: shorter and better);
+// a speaker the AI names must appear in that passage, otherwise it is the Gemara speaking
 async function writeChat(env, amud) {
   const seg = await segments(amud);
   if (seg.join("").replace(/\s/g, "").length < 150) return { error: "no text" };
-  const S = seg.map((x) => x.slice(0, 1400)), body = S.map((x, i) => "[" + (i + 1) + "] " + x).join("\n");
-  return ask(env, "העמוד: " + amud + "\n" + body.slice(0, 15000) + "\n\n" + ASK_LINES, 2600, 0.2, (o) => {
+  const S = seg.map((x) => x.slice(0, 1600)), parts = [];
+  let cur = [];
+  S.forEach((x, i) => { const len = cur.reduce((a, k) => a + S[k].length, 0); if (cur.length && (cur.length >= 6 || len + x.length > 5500)) { parts.push(cur); cur = []; } cur.push(i); });
+  if (cur.length) parts.push(cur);
+  const got = await Promise.all(parts.map((idx) => ask(env, "העמוד: " + amud + "\n" + idx.map((i) => "[" + (i + 1) + "] " + S[i]).join("\n") + "\n\n" + ASK_LINES, 1800, 0.2, (o) => {
     if (!o || !Array.isArray(o.lines)) return null;
-    const lines = o.lines.map((l, i) => {
-      const n = Math.max(1, Math.min(S.length, Number(l && l.n) || i + 1)), src = S[n - 1] || "";
+    const lines = o.lines.map((l, k) => {
+      const n = Math.max(idx[0] + 1, Math.min(idx[idx.length - 1] + 1, Number(l && l.n) || idx[0] + 1 + k)), src = S[n - 1] || "";
       let who = cut(l && l.who, 30) || "הגמרא";
-      if (!/^(המשנה|הברייתא|הגמרא|הפסוק|משנה|ברייתא)$/.test(who)) { const bare = who.replace(/^(רב|רבי|רבן|מר)\s+/, ""); if (!src.includes(bare)) who = "הגמרא"; }
-      return { n, who, kind: KINDS.find((k) => String(l && l.kind || "").includes(k)) || "הסבר", text: cut(l && l.text, 330) };
-    }).filter((l) => l.text);
-    if (lines.length < Math.min(3, S.length)) return null;
-    const tops = (Array.isArray(o.topics) ? o.topics : []).map((t) => ({ from: Number(t && t.from) || 1, title: cut(t && t.title, 80), end: cut(t && t.end, 240) })).filter((t) => t.title).sort((a, b) => a.from - b.from);
-    if (!tops.length || tops[0].from > lines[0].n) tops.unshift({ from: lines[0].n, title: tops.length ? "פתיחה" : "הדף", end: "" });
-    const sugyot = tops.map((t, k) => ({ title: t.title, end: t.end, lines: lines.filter((l) => l.n >= t.from && (k + 1 >= tops.length || l.n < tops[k + 1].from)).map((l) => ({ who: l.who, kind: l.kind, text: l.text })) })).filter((x) => x.lines.length);
-    return sugyot.length ? { sugyot } : null;
-  });
+      if (!/^(המשנה|הברייתא|הגמרא|הפסוק|משנה|ברייתא)$/.test(who)) { const bare = who.replace(/^(רב|רבי|רבן|מר)\s+/, "").replace(/^ר'\s*/, ""); if (!src.includes(bare)) who = "הגמרא"; }
+      return { n, who, kind: KINDS.find((x) => String(l && l.kind || "").includes(x)) || "הסבר", text: cut(l && l.text, 360) };
+    }).filter((l) => l.text && l.text.split(/\s+/).length >= 4);
+    if (lines.length < Math.min(2, idx.length)) return null;
+    const tops = (Array.isArray(o.topics) ? o.topics : []).map((t) => ({ from: Math.max(idx[0] + 1, Number(t && t.from) || idx[0] + 1), title: cut(t && t.title, 80), end: cut(t && t.end, 260) })).filter((t) => t.title);
+    return { lines, tops };
+  })));
+  if (got.some((g) => g.error)) return { error: "busy" };
+  const lines = got.flatMap((g) => g.data.lines).sort((a, b) => a.n - b.n);
+  // topics: the AI's, merged across the parts (a topic that only continues the one before is folded into it)
+  const tops = got.flatMap((g) => g.data.tops).sort((a, b) => a.from - b.from).filter((t, k, a) => !k || t.title !== a[k - 1].title);
+  if (!tops.length || tops[0].from > lines[0].n) tops.unshift({ from: lines[0].n, title: tops.length ? "פתיחה" : "הדף", end: "" });
+  const sugyot = tops.map((t, k) => ({ title: t.title, end: t.end, lines: lines.filter((l) => l.n >= t.from && (k + 1 >= tops.length || l.n < tops[k + 1].from)) })).filter((x) => x.lines.length);
+  return sugyot.length ? { data: { sugyot } } : { error: "busy" };
 }
 const linesText = (chats) => chats.map((c, i) => (chats.length > 1 ? (i ? "עמוד ב:\n" : "עמוד א:\n") : "") + c.sugyot.map((s) => "# " + s.title + "\n" + s.lines.map((l) => l.who + " (" + l.kind + "): " + l.text).join("\n") + (s.end ? "\nבשורה התחתונה: " + s.end : "")).join("\n")).join("\n\n");
 function shapeBrief(o) {
