@@ -13,7 +13,7 @@
 
 const AI_MODEL = "@cf/google/gemma-4-26b-a4b-it";
 const AI_FALLBACK = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
-const VER = "5";
+const VER = "6";
 const TRACTATES = ["Berakhot", "Shabbat", "Eruvin", "Pesachim", "Shekalim", "Yoma", "Sukkah", "Beitzah", "Rosh_Hashanah", "Taanit", "Megillah", "Moed_Katan", "Chagigah", "Yevamot", "Ketubot", "Nedarim", "Nazir", "Sotah", "Gittin", "Kiddushin", "Bava_Kamma", "Bava_Metzia", "Bava_Batra", "Sanhedrin", "Makkot", "Shevuot", "Avodah_Zarah", "Horayot", "Zevachim", "Menachot", "Chullin", "Bekhorot", "Arakhin", "Temurah", "Keritot", "Meilah", "Kinnim", "Tamid", "Middot", "Niddah"];
 const json = (o, s = 200, cache) => Response.json(o, { status: s, headers: { "cache-control": cache || "no-store" } });
 const out = (o) => o && (o.response ?? (o.choices && o.choices[0] && o.choices[0].message && o.choices[0].message.content));
@@ -43,8 +43,8 @@ const ASK_LINES = "לפניך קטעים ממוספרים מהביאור לעמ�
   "השורה צריכה להגיד את התוכן עצמו: מה שואלים ועל מה, מה הקושיה בדיוק, מה התשובה. לא רק \"הגמרא שואלת שאלה\". " +
   "מי מדבר: \"המשנה\" אם זו משנה, \"הברייתא\" אם זו ברייתא (תנו רבנן, תניא), \"הגמרא\" אם הגמרא שואלת או מקשה או מסיקה, או שם החכם כפי שהוא כתוב בקטע (למשל רב יוסף, אביי, רבא). " +
   "סוג המהלך, אחד מאלה: מקור, שאלה, קושיה, תירוץ, ראיה, דעה, הסבר, מסקנה. " +
-  "בנוסף: חלק את הקטעים לנושאים (1 או 2 נושאים בלבד; נושא חדש רק כשהעניין באמת מתחלף), ולכל נושא תן כותרת קצרה ושורה תחתונה: מה יצא ממנו. " +
-  'החזר JSON במבנה הזה בדיוק: {"lines":[{"n":1,"who":"...","kind":"...","text":"..."}],"topics":[{"from":1,"title":"...","end":"..."}]}';
+  "בנוסף: חלק את הקטעים לנושאים (1 או 2 נושאים בלבד; נושא חדש רק כשהעניין באמת מתחלף), ולכל נושא תן כותרת קצרה ו״שורה תחתונה״: משפט שלם שאומר מה יצא ממנו (לא מספר). " +
+  'החזר JSON במבנה הזה בדיוק: {"lines":[{"n":1,"who":"...","kind":"...","text":"..."}],"topics":[{"from":1,"title":"...","bottom":"..."}]}';
 // 2. from those lines: the daf in brief, and a quiz
 const ASK = {
   brief: 'לפניך הדף כולו בשורות קצרות. כתוב דברים מדויקים מתוך הדף, לא הכללות (לא "הדף עוסק בנושאים שונים", לא "חשיבות הלימוד"). הנקודות הן מה שנאמר בדף ומה הוכרע. הרעיון לקחת הוא משהו שעולה מהדף עצמו. החזר JSON במבנה הזה בדיוק: {"topic":"על מה הדף, במשפט אחד","intro":"2 משפטים: מה צריך לדעת לפני שמתחילים","points":["3 עד 5 נקודות מרכזיות לפי הסדר, משפט אחד כל אחת"],"takeaway":"רעיון אחד לקחת מהדף, משפט אחד","level":"קל או בינוני או קשה"}',
@@ -65,7 +65,7 @@ async function ask(env, user, tokens, temp, check) {
     let raw = "";
     try { raw = out(await env.AI.run(m, { messages: [{ role: "system", content: SYS }, { role: "user", content: user }], max_tokens: tokens, temperature: temp })); } catch (e) { why.push(String(e && e.message || e).slice(0, 100)); continue; }
     const r = check(loose(raw)); if (r) return { data: r };
-    why.push("shape: " + String(raw || "").slice(0, 80));
+    why.push("shape: " + String(raw || "").slice(0, 60) + " … " + String(raw || "").slice(-200) + " len " + String(raw || "").length);
   }
   return { error: "busy", why };
 }
@@ -88,7 +88,7 @@ async function writeChat(env, amud) {
       return { n, who, kind: KINDS.find((x) => String(l && l.kind || "").includes(x)) || "הסבר", text: cut(l && l.text, 360) };
     }).filter((l) => l.text && l.text.split(/\s+/).length >= 4);
     if (lines.length < Math.min(2, idx.length)) return null;
-    const tops = (Array.isArray(o.topics) ? o.topics : []).map((t) => ({ from: Math.max(idx[0] + 1, Number(t && t.from) || idx[0] + 1), title: cut(t && t.title, 80), end: cut(t && t.end, 260) })).filter((t) => t.title && !/^\d+$/.test(t.title)).map((t) => (t.end.split(/\s+/).length < 3 || /^[\d\s.,-]+$/.test(t.end) ? { ...t, end: "" } : t));
+    const tops = (Array.isArray(o.topics) ? o.topics : []).map((t) => ({ from: Math.max(idx[0] + 1, Number(t && t.from) || idx[0] + 1), title: cut(t && t.title, 80), end: cut(t && (t.bottom || t.end), 260) })).filter((t) => t.title && !/^\d+$/.test(t.title)).map((t) => (t.end.split(/\s+/).length < 3 || /^[\d\s.,-]+$/.test(t.end) ? { ...t, end: "" } : t));
     return { lines, tops };
   })));
   if (got.some((g) => g.error)) return { error: "busy" };
@@ -181,7 +181,7 @@ export class LimudAI {
     const ch = await this.chats(ref); if (ch.error) return ch;
     const txt = linesText(ch.data).slice(0, 12000);
     if (part === "brief") { const r = await ask(this.env, txt + "\n\n" + ASK.brief, 900, 0.3, shapeBrief); return r.data ? r : { data: plainBrief(ch.data) }; }
-    if (part === "quiz") { const r = await ask(this.env, txt + "\n\n" + ASK.quiz, 1800, 0.3, shapeQuiz); if (r.data) return r; const p = plainQuiz(ch.data); return p ? { data: p } : r; }
+    if (part === "quiz") { const r = await ask(this.env, txt + "\n\n" + ASK.quiz, 1800, 0.3, shapeQuiz); if (r.data) return r; const p = plainQuiz(ch.data); return p ? { data: { ...p, _why: (r.why || []).map((x) => String(x).slice(0, 300)) } } : r; }
     if (part === "pod") { const br = await this.get(ref, "brief"); return { data: buildPod(heName(ref), br.data || plainBrief(ch.data), ch.data) }; }
     return { error: "bad" };
   }
