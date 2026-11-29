@@ -205,6 +205,34 @@ nav.tabs button[aria-selected="true"]{color:var(--brand)}
 .contacts .c span{flex:1;min-width:0}
 .contacts .c bdi{direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums}
 .inl{display:flex;gap:6px;flex-wrap:wrap}
+/* holidays */
+.pbar{height:10px;border-radius:99px;background:var(--sunk);overflow:hidden}.pbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--brand),#B4478F)}
+.plist{display:grid;gap:6px;list-style:none;margin:0;padding:0}.plist li{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:12px;background:var(--sunk)}
+.plist li input{width:22px;height:22px;flex:none;accent-color:var(--ok)}.plist li .tt{flex:1;min-width:0;font-size:14.5px}.plist li .tt small{display:block;color:var(--muted);font-size:12px}.plist li .tt small.late{color:var(--late)}
+.plist li.on .tt{text-decoration:line-through;opacity:.6}
+.who{border:0;border-radius:99px;padding:5px 11px;background:var(--brand-soft);color:var(--brand);font:inherit;font-size:13px;font-weight:700;flex:none}
+.prepall{display:grid;gap:8px}
+.hchips{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}.hchips button{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:14px;padding:10px 6px;display:grid;justify-items:center;gap:2px;font:inherit}
+.hchips .e{font-size:26px}.hchips small{color:var(--muted);font-size:12px}
+.smartw iframe{width:100%;border:0;display:block;color-scheme:normal}.smartw{display:block}
+/* the family board */
+.board{position:fixed;inset:0;z-index:80;background:radial-gradient(80% 60% at 85% 0%,#3B2A9B 0%,transparent 60%),linear-gradient(160deg,#1A1440,#0C0A20);color:#F3F0FF;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:clamp(14px,3vw,36px);padding:clamp(16px,3.5vw,48px);overflow:auto;transform:translate(var(--sx,0),var(--sy,0));transition:filter 1s}
+.board.night{filter:brightness(.55)}
+.board .clock{font-size:clamp(64px,13vw,170px);font-weight:700;line-height:1;letter-spacing:-.02em}
+.board .date{font-size:clamp(18px,2.6vw,32px);opacity:.9;margin-top:6px}
+.board .wx,.board .holy{display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-items:center;margin-top:clamp(14px,3vh,36px);padding:14px 16px;border-radius:20px;background:rgba(255,255,255,.08)}
+.board .wx .e{font-size:clamp(38px,5vw,64px);grid-row:span 2}.board .wx b,.board .holy b{font-size:clamp(30px,4.6vw,56px);line-height:1.1}.board .fine2{grid-column:2;font-size:clamp(14px,1.7vw,20px);opacity:.85}
+.board .holy span:first-child{grid-column:1/-1;font-size:clamp(16px,2vw,24px);font-weight:700}
+.board h2{font-size:clamp(20px,2.6vw,32px);margin:0 0 10px;color:#fff}
+.board .bl{list-style:none;margin:0 0 18px;padding:0;display:grid;gap:8px}.board .bl li{display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.08);font-size:clamp(16px,2vw,24px)}
+.board .bl li .e{font-size:1.3em}.board .bl li span:nth-child(2){flex:1;min-width:0}.board .bl li small{opacity:.8;white-space:nowrap}
+.board .bl li.late{box-shadow:inset 4px 0 0 #FF7A66}.board .bl li.soon{box-shadow:inset 4px 0 0 #FFB547}
+.board .pbar{background:rgba(255,255,255,.15)}.board .calm{font-size:clamp(20px,2.6vw,30px);opacity:.9}.board .bprep{display:grid;gap:8px;font-size:clamp(16px,2vw,22px)}
+.board .bx{position:fixed;top:10px;left:12px;border:0;background:rgba(255,255,255,.1);color:#fff;border-radius:12px;padding:8px 12px;font:inherit;opacity:.6}
+.board #bSmart iframe{width:100%;border:0;display:block;margin-top:14px}
+.board .foot{position:fixed;bottom:10px;left:14px;font-size:12px;opacity:.45}
+@media (max-width:760px){.board{grid-template-columns:1fr}}
+html.boardon body{overflow:hidden}
 .inl select{flex:1;min-width:110px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg);color:var(--ink);font:inherit}
 .sosn{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.sosn a{display:grid;justify-items:center;padding:8px 4px;border-radius:12px;background:var(--sunk);text-decoration:none;color:var(--ink);font-size:12.5px;font-weight:600}.sosn a b{font-size:19px;color:var(--late)}
 .sosbig{display:grid;gap:12px}.sosbig .blk{display:grid;gap:6px;padding:12px;border-radius:14px;background:var(--sunk)}.sosbig .blk b{font-size:15px}
@@ -374,7 +402,7 @@ textarea.vedit{width:100%;min-height:160px;border:1px solid var(--line);backgrou
 <div class="wrap">
   <div class="topbar">
     <a class="brand" href="https://hania360.com/"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#4F36D6"/><path d="M14 32 32 16l18 16v16a2 2 0 0 1-2 2H16a2 2 0 0 1-2-2z" fill="#FFFFFF"/><rect x="27" y="36" width="10" height="14" rx="2" fill="#FFB020"/></svg><span>Hania<b>Home</b></span></a>
-    <div class="topbtns"><button class="ghost" type="button" id="skinBtn">עיצוב</button><button class="ghost" type="button" id="shareBtn">סיכום לוואטסאפ</button></div>
+    <div class="topbtns"><button class="ghost" type="button" id="boardBtn" aria-label="לוח משפחתי למקרר ולטלוויזיה">📺 לוח</button><button class="ghost" type="button" id="skinBtn">עיצוב</button><button class="ghost" type="button" id="shareBtn">סיכום לוואטסאפ</button></div>
   </div>
   <div class="demo" id="demoBar" hidden><span>זאת משפחה לדוגמה, כדי לראות איך זה עובד.</span><button class="btn small" type="button" id="startOwn">להתחיל עם המשפחה שלי</button></div>
 
@@ -395,6 +423,7 @@ textarea.vedit{width:100%;min-height:160px;border:1px solid var(--line);backgrou
       <div class="preview" id="preview" hidden></div>
     </div>
     <div class="sec"><div class="sechead"><h2>מחכה לכם</h2><small id="attnCount"></small></div><ul class="rows" id="attn"></ul></div>
+    <div class="card prep" id="prepCard" hidden></div>
     <div class="card vac" id="vacCard"></div>
     <div class="card trip">
       <h2>טסים בקרוב?</h2>
@@ -421,6 +450,7 @@ textarea.vedit{width:100%;min-height:160px;border:1px solid var(--line);backgrou
 
   <!-- HOME -->
   <section id="v-home" class="sec" aria-label="בית ורכב" hidden>
+    <div id="smartCard"></div>
     <div class="card">
       <div class="sechead"><h2>כמה עולה הבית</h2><button class="btn small" type="button" data-add="bill">+ חשבון</button></div>
       <div class="money"><div><small>בממוצע בחודש</small><b class="num" id="mMonth"></b></div><div><small>בשנה</small><b class="num" id="mYear"></b></div></div>
@@ -436,6 +466,7 @@ textarea.vedit{width:100%;min-height:160px;border:1px solid var(--line);backgrou
   <section id="v-year" class="sec" aria-label="השנה" hidden>
     <div class="sechead"><h2>השנה של המשפחה</h2><button class="ghost" type="button" id="icsBtn" hidden>הוספה ליומן</button></div>
     <div class="card recap" id="recap"></div>
+    <div class="card" id="prepAll"></div>
     <div class="filters" id="filters"></div>
     <div id="timeline" class="sec"></div>
     <p class="fine">החופשות לפי לוח החופשות של משרד החינוך לשנת תשפ"ז. במעונות היום הלוח שונה. כדאי לוודא מול הגן או בית הספר.</p>
@@ -448,6 +479,7 @@ textarea.vedit{width:100%;min-height:160px;border:1px solid var(--line);backgrou
   <button type="button" role="tab" data-tab="home" aria-selected="false"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 15h4"/></svg>בית ורכב</button>
   <button type="button" role="tab" data-tab="year" aria-selected="false"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>השנה</button>
 </nav>
+<div class="board" id="board" hidden role="region" aria-label="לוח משפחתי"><div id="bLeftW"><div id="bLeft"></div><div id="bSmart"></div></div><div id="bRight"></div><button class="bx" type="button" id="bClose">✕ יציאה</button><div class="foot">HaniaHome · home.hania360.com</div></div>
 <div id="sheetHost"></div>
 <div class="toast" id="toast" role="status" hidden></div>
 
@@ -1275,6 +1307,163 @@ async function refreshCars() {
   }
   if (moved.length) { render(); toast("✅ הטסט חודש: " + moved.join(", ")); }
 }
+// ---- Getting ready for the holidays: a list for each holiday, by area, with who does what ---------------------------
+// The holiday's date comes from the phone's own Hebrew calendar. Each task has "days before the holiday's first day".
+const HEB = (() => { try { return new Intl.DateTimeFormat("en-u-ca-hebrew", { timeZone: "UTC", month: "long", day: "numeric" }); } catch { return null; } })();
+const hebOf = (d) => { const o = {}; for (const x of HEB.formatToParts(parse(d))) o[x.type] = x.value; return { m: o.month, d: Number(o.day) }; };
+const PREP = {
+  rosh: { n: "ראש השנה", ic: "🍎", m: ["Tishri"], d: 1, win: 21, box: /ראש השנה|שופר/, t: [
+    ["r1", "לתאם איפה אוכלים בחג", "👨‍👩‍👧 משפחה", 14], ["r2", "מקומות בבית הכנסת", "🕍 בית הכנסת", 14], ["r3", "ברכות לשנה טובה למשפחה ולחברים", "👨‍👩‍👧 משפחה", 5], ["r4", "בגדים לחג", "👗 בגדים", 7],
+    ["r5", "קניות לחג", "🛒 קניות", 4], ["r6", "סימנים לסעודה: תפוח בדבש, רימון, תמרים, סלק, כרתי, דלעת, ראש דג", "🛒 קניות", 3], ["r7", "חלות עגולות ודבש", "🛒 קניות", 2], ["r8", "נר שדולק 24 שעות, להדלקה בחג", "🏠 בית", 1]] },
+  kippur: { n: "יום כיפור", ic: "🤍", m: ["Tishri"], d: 10, win: 8, t: [
+    ["k1", "לבקש סליחה מבני המשפחה ומהחברים", "👨‍👩‍👧 משפחה", 3], ["k2", "נעלי בד או נעליים בלי עור", "👗 בגדים", 3], ["k3", "בגדים לבנים", "👗 בגדים", 3],
+    ["k4", "סעודה מפסקת: לתכנן ולבשל", "🍲 אוכל", 1], ["k5", "ארוחה לצאת הצום", "🍲 אוכל", 1], ["k6", "אוכל ושתייה לילדים הקטנים", "🍲 אוכל", 1], ["k7", "נר נשמה (למי שנוהג)", "🏠 בית", 1]] },
+  sukkot: { n: "סוכות", ic: "🌿", m: ["Tishri"], d: 15, win: 16, box: /סוכ|סכך|נוי/, t: [
+    ["s1", "להזמין אורחים לסוכה", "👨‍👩‍👧 אורחים", 8], ["s2", "להוציא את הסוכה מהמחסן ולבדוק שהכול שלם", "🛖 הסוכה", 5], ["s3", "סכך", "🛖 הסוכה", 4], ["s4", "לבנות את הסוכה", "🛖 הסוכה", 3],
+    ["s5", "קישוטים (הילדים מכינים!)", "🛖 הסוכה", 2], ["s6", "תאורה ומאוורר", "🛖 הסוכה", 2], ["s7", "שולחן וכיסאות", "🛖 הסוכה", 1], ["s8", "ארבעת המינים: לולב, אתרוג, הדסים וערבות", "🛒 קניות", 4], ["s9", "קניות לחג", "🛒 קניות", 2]] },
+  chanukah: { n: "חנוכה", ic: "🕎", m: ["Kislev"], d: 25, win: 14, box: /חנוכ|סביבון/, t: [
+    ["c1", "לתאם מסיבת חנוכה משפחתית", "👨‍👩‍👧 משפחה", 10], ["c2", "חנוכייה לכל מדליק", "🏠 בית", 3], ["c3", "נרות, או שמן זית ופתילות, לשמונה לילות", "🛒 קניות", 3], ["c4", "סביבונים ומשחקים", "👨‍👩‍👧 משפחה", 3],
+    ["c5", "דמי חנוכה לילדים", "👨‍👩‍👧 משפחה", 2], ["c6", "מגש או נייר כסף מתחת לחנוכייה", "🏠 בית", 1], ["c7", "סופגניות ולביבות", "🍲 אוכל", 1]] },
+  purim: { n: "פורים", ic: "🎭", m: ["Adar", "Adar II"], d: 14, win: 21, box: /תחפוש|פורים/, t: [
+    ["u1", "תחפושות לכל הילדים", "🎭 תחפושות", 14], ["u2", "תחפושות למבוגרים (למי שרוצה)", "🎭 תחפושות", 7], ["u3", "סעודת פורים: איפה ועם מי", "🍲 אוכל", 7], ["u4", "משלוחי מנות: למי שולחים ומה מכינים", "🎁 משלוחי מנות", 5],
+    ["u5", "שעות קריאת המגילה", "📜 מצוות", 2], ["u6", "מחצית השקל (לפני פורים)", "📜 מצוות", 1], ["u7", "להכין את משלוחי המנות", "🎁 משלוחי מנות", 1], ["u8", "מתנות לאביונים (ביום פורים)", "📜 מצוות", 0]] },
+  pesach: { n: "פסח", ic: "🍷", m: ["Nisan"], d: 15, win: 35, box: /פסח|קערת|הגדות/, t: [
+    ["p1", "לתאם עם המשפחה איפה עושים את הסדר", "👨‍👩‍👧 משפחה", 30], ["p2", "ארונות הבגדים: לרוקן כיסים ולנער", "🧹 ניקיון", 21], ["p3", "חדרי הילדים: מיטות, תיקים וצעצועים", "🧹 ניקיון", 18],
+    ["p4", "הסלון והספות, גם מתחת לכריות", "🧹 ניקיון", 14], ["p5", "המרפסת, המחסן והבוידעם", "🧹 ניקיון", 14], ["p6", "רשימת קניות לחג", "🛒 קניות", 10], ["p7", "בגדים לחג", "👗 בגדים", 10],
+    ["p8", "הרכב: שאיבה ומושבי הילדים", "🧹 ניקיון", 7], ["p9", "מצות ויין או מיץ ענבים", "🛒 קניות", 5], ["p10", "המקרר והמקפיא", "🍳 מטבח", 4], ["p11", "מכירת חמץ (דרך הרב או בית הכנסת)", "📜 הלכה", 3],
+    ["p12", "התנור והכיריים", "🍳 מטבח", 3], ["p13", "הגדה לכל משתתף, וכריות להסבה", "🍷 ליל הסדר", 3], ["p14", "משטחים, כיור וארונות המטבח", "🍳 מטבח", 2], ["p15", "להוציא את כלי הפסח", "🍳 מטבח", 2],
+    ["p16", "ירקות לסדר: מרור, כרפס וחזרת", "🛒 קניות", 2], ["p17", "בדיקת חמץ (בערב, יומיים לפני החג)", "📜 הלכה", 2], ["p18", "ביעור חמץ (בבוקר ערב החג)", "📜 הלכה", 1],
+    ["p19", "קערת הסדר: זרוע, ביצה, מרור, חרוסת, כרפס, חזרת", "🍷 ליל הסדר", 1], ["p20", "אפיקומן, ופרס למי שמוצא", "🍷 ליל הסדר", 1]] },
+  shavuot: { n: "שבועות", ic: "🌾", m: ["Sivan"], d: 6, win: 10, box: /שבועות/, t: [
+    ["v1", "בגדים לבנים לגן ולבית הספר", "🧒 ילדים", 3], ["v2", "קניות לחג", "🛒 קניות", 3], ["v3", "מאכלי חלב: עוגת גבינה, בלינצ׳ס", "🍲 אוכל", 2], ["v4", "פרחים וירק לבית", "🏠 בית", 2], ["v5", "תיקון ליל שבועות (למי שלומד)", "🕍 בית הכנסת", 1]] },
+};
+// the first day of each holiday in the coming year (and the one now, until it ends)
+let prepCache = null;
+function holidays() {
+  if (prepCache && prepCache.at === today) return prepCache.list;
+  const list = [];
+  if (HEB) for (const [key, p] of Object.entries(PREP)) for (let i = -8; i < 400; i++) { const d = addDays(today, i), x = hebOf(d); if (x.d === p.d && p.m.includes(x.m)) { if (i >= -1 || key === "chanukah" && i >= -7 || key === "sukkot" && i >= -6 || key === "pesach" && i >= -6) { list.push({ key, ...p, date: d, id: key + d.slice(0, 4) }); break; } } }
+  list.sort((a, b) => a.date.localeCompare(b.date));
+  prepCache = { at: today, list }; return list;
+}
+state.prep = state.prep || {};
+const prepOf = (hd) => (state.prep[hd.id] = state.prep[hd.id] || { d: {}, w: {}, add: [] });
+const tasksOf = (hd) => hd.t.map(([id, t, area, before]) => ({ id, t, area, due: addDays(hd.date, -before) })).concat(prepOf(hd).add.map((x) => ({ ...x, due: x.due || addDays(hd.date, -1), mine: true })));
+const prepNow = () => holidays().find((hd) => { const n = days(hd.date); return n <= hd.win && n >= -1; });
+function boxesFor(hd) { if (!hd.box) return []; return state.boxes.filter((b) => hd.box.test((b.name || "") + "\n" + (b.items || ""))); }
+function whoChip(hd, task, redraw) {
+  const pr = prepOf(hd), ppl = state.people, cur = ppl.find((p) => p.id === pr.w[task.id]);
+  return h("button", { class: "who", type: "button", "aria-label": "מי עושה: " + (cur ? cur.name : "עוד לא נקבע"), onclick: () => { const i = cur ? ppl.indexOf(cur) : -1, nx = ppl[i + 1]; if (nx) pr.w[task.id] = nx.id; else delete pr.w[task.id]; save(); redraw(); } }, cur ? cur.name : "מי?");
+}
+function renderPrep() {
+  const c = $("prepCard"); if (!c) return;
+  const hd = prepNow(); c.hidden = !hd; c.textContent = ""; if (!hd) return;
+  const pr = prepOf(hd), all = tasksOf(hd), done = all.filter((t) => pr.d[t.id]).length, n = days(hd.date);
+  const next = all.filter((t) => !pr.d[t.id]).sort((a, b) => a.due.localeCompare(b.due)).slice(0, 3);
+  c.append(h("div", { class: "sechead" }, h("h2", {}, hd.ic + " הכנות ל" + hd.n), h("small", {}, (() => { const e = n - 1, w = hd.key === "chanukah" ? "הנר הראשון" : "ערב החג"; return e > 1 ? w + " בעוד " + e + " ימים" : e === 1 ? w + " מחר" : e === 0 ? w + " היום" : "חג שמח!"; })())),
+    h("div", { class: "pbar", role: "progressbar", "aria-valuenow": String(done), "aria-valuemax": String(all.length) }, h("i", { style: "width:" + Math.round(done / Math.max(1, all.length) * 100) + "%" })),
+    h("p", { class: "fine", style: "margin:0" }, done + " מתוך " + all.length + " משימות" + (done === all.length ? " · הכול מוכן! 🎉" : "")),
+    next.length ? h("ul", { class: "plist" }, next.map((t) => prepRow(hd, t, renderPrep))) : null,
+    h("div", { class: "btns" }, h("button", { class: "btn small", type: "button", onclick: () => openPrep(hd) }, "לכל הרשימה"), h("button", { class: "btn small sec2", type: "button", onclick: () => sharePrep(hd) }, "לשלוח לקבוצה")));
+}
+function prepRow(hd, t, redraw) {
+  const pr = prepOf(hd), on = !!pr.d[t.id], n = days(t.due);
+  const cb = h("input", { type: "checkbox", checked: on, "aria-label": t.t, onchange: () => { if (cb.checked) pr.d[t.id] = today; else delete pr.d[t.id]; save(); redraw(); renderPrep(); } });
+  return h("li", { class: on ? "on" : "" }, cb, h("span", { class: "tt" }, t.t, h("small", { class: !on && n < 0 ? "late" : "" }, on ? "✓ בוצע" : n < 0 ? "היה כדאי עד " + short(t.due) : n === 0 ? "היום" : "עד " + short(t.due))), whoChip(hd, t, redraw));
+}
+function openPrep(hd) {
+  const body = h("div", { class: "sec prepall" });
+  const draw = () => {
+    body.textContent = "";
+    const all = tasksOf(hd), areas = [...new Set(all.map((t) => t.area))];
+    const bx = boxesFor(hd); if (bx.length) body.append(h("p", { class: "fine", style: "margin:0" }, "📦 " + bx.map((b) => "ארגז " + b.no + (b.where ? " · " + b.where : "")).join(", ") + " (מהארגזים שלכם)"));
+    for (const a of areas) body.append(h("b", {}, a), h("ul", { class: "plist" }, all.filter((t) => t.area === a).sort((x, y) => x.due.localeCompare(y.due)).map((t) => prepRow(hd, t, draw))));
+    const inp = h("input", { maxlength: "80", placeholder: "עוד משימה (למשל: לנקות את המזגנים)", "aria-label": "משימה חדשה" });
+    body.append(h("form", { class: "inl", onsubmit: (e) => { e.preventDefault(); const v = inp.value.trim(); if (!v) return; prepOf(hd).add.push({ id: "x" + uid(), t: v.slice(0, 80), area: "✍️ שלנו" }); save(); draw(); renderPrep(); } }, inp, h("button", { class: "btn small sec2", type: "submit" }, "+")));
+    body.append(h("p", { class: "fine", style: "margin:0" }, "לוחצים על \"מי?\" כדי לחלק בין בני הבית."));
+  };
+  draw(); sheet(hd.ic + " הכנות ל" + hd.n + " · " + long(hd.date), body);
+}
+function sharePrep(hd) {
+  const pr = prepOf(hd), left = tasksOf(hd).filter((t) => !pr.d[t.id]).sort((a, b) => a.due.localeCompare(b.due));
+  const nm = (t) => { const p = state.people.find((x) => x.id === pr.w[t.id]); return p ? " (" + p.name + ")" : ""; };
+  const text = [hd.ic + " הכנות ל" + hd.n + " · " + (state.family || ""), "", ...left.map((t) => "☐ " + t.t + nm(t) + " · עד " + short(t.due)), "", "HaniaHome · home.hania360.com"].join("\n");
+  window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank", "noopener");
+}
+// all the holidays of the year, to start early (in the year tab)
+function renderPrepAll() {
+  const c = $("prepAll"); if (!c) return; c.textContent = "";
+  c.append(h("div", { class: "sechead" }, h("h2", {}, "🍷 הכנות לחגים"), h("small", {}, "רשימה לכל חג, עם חלוקה בבית")));
+  c.append(h("div", { class: "hchips" }, holidays().map((hd) => { const pr = prepOf(hd), all = tasksOf(hd), dn = all.filter((t) => pr.d[t.id]).length; return h("button", { type: "button", onclick: () => openPrep(hd) }, h("span", { class: "e" }, hd.ic), h("b", {}, hd.n), h("small", {}, short(hd.date) + (dn ? " · " + dn + "/" + all.length : ""))); })));
+}
+
+// ---- The house from HaniaSmart, inside HaniaHome (on a phone that uses HaniaSmart) --------------------------------
+const hasSmart = () => /(?:^|; *)hsmart=1/.test(document.cookie);
+function renderSmart() {
+  const c = $("smartCard"); if (!c) return;
+  if (c.dataset.on === "1") return;
+  c.textContent = "";
+  if (!hasSmart()) { c.className = "card"; c.append(h("div", { class: "sechead" }, h("h2", {}, "🏠 הבית החכם")), h("p", { class: "fine", style: "margin:0" }, "יש לכם Home Assistant? HaniaSmart מפעיל את הדוד לפני שבת, את התריסים לפי השמש ואת שעון השבת, וכאן תראו את הבית: הדוד וכמה עלה היום, התריסים והאורות."), h("a", { class: "btn small sec2", href: "https://smart.hania360.com/", target: "_blank", rel: "noopener" }, "לחבר את הבית החכם")); return; }
+  c.dataset.on = "1"; c.className = "smartw";
+  const f = h("iframe", { src: "https://smart.hania360.com/panel", title: "הבית החכם", loading: "lazy", style: "height:0", "aria-hidden": "true" });
+  c.append(f);
+}
+addEventListener("message", (ev) => {
+  if (ev.origin !== "https://smart.hania360.com" || !ev.data || ev.data.t !== "hsmart") return;
+  for (const f of document.querySelectorAll("iframe[src^='https://smart.hania360.com/panel']")) if (f.contentWindow === ev.source) { const hh = Math.min(520, +ev.data.h || 0); f.style.height = hh + "px"; if (hh) f.removeAttribute("aria-hidden"); else f.setAttribute("aria-hidden", "true"); }
+});
+
+// ---- The family board: a screen for the tablet on the fridge or the TV (home.hania360.com/#board) ------------------
+// Big clock and date, the weather, Shabbat times, what needs the family today and this week, the house. Dims at night.
+let boardT = 0, boardInfo = null, boardWx = null, wakeL = null;
+function boardData() {
+  const c = state.town != null ? state.town : 0;
+  fetch("/api/board?c=" + c).then((r) => r.json()).then((j) => { boardInfo = j; drawBoard();
+    fetch("https://api.open-meteo.com/v1/forecast?latitude=" + j.lat + "&longitude=" + j.lon + "&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,weather_code&timezone=Asia%2FJerusalem&forecast_days=3")
+      .then((r) => r.json()).then((w) => { boardWx = w; drawBoard(); }).catch(() => {});
+  }).catch(() => {});
+}
+const WXI = (c) => (c === 0 ? "☀️" : c <= 2 ? "🌤️" : c === 3 ? "☁️" : c <= 48 ? "🌫️" : c <= 67 ? "🌧️" : c <= 77 ? "🌨️" : c <= 82 ? "🌦️" : "⛈️");
+const hm = (t) => new Date(t).toLocaleTimeString("he-IL", { timeZone: "Asia/Jerusalem", hour: "2-digit", minute: "2-digit", hour12: false });
+function drawBoard() {
+  const b = $("board"); if (!b || b.hidden) return;
+  const now = new Date(), hr = +now.toLocaleTimeString("en-GB", { timeZone: "Asia/Jerusalem", hour: "2-digit", hourCycle: "h23" });
+  b.classList.toggle("night", hr >= 22 || hr < 6);
+  b.style.setProperty("--sx", (now.getMinutes() % 5) * 2 - 4 + "px"); b.style.setProperty("--sy", (now.getMinutes() % 3) * 2 - 2 + "px");
+  let hd = ""; try { hd = now.toLocaleDateString("he-IL-u-ca-hebrew", { timeZone: "Asia/Jerusalem", day: "numeric", month: "long" }); } catch {}
+  const left = [h("div", { class: "clock num" }, hm(now)), h("div", { class: "date" }, now.toLocaleDateString("he-IL", { timeZone: "Asia/Jerusalem", weekday: "long", day: "numeric", month: "long" }) + (hd ? " · " + hd : ""))];
+  if (boardWx && boardWx.current) { const w = boardWx, d = w.daily; left.push(h("div", { class: "wx" }, h("span", { class: "e" }, WXI(w.current.weather_code)), h("b", { class: "num" }, Math.round(w.current.temperature_2m) + "°"),
+    h("span", { class: "fine2" }, "היום " + Math.round(d.temperature_2m_min[0]) + "°–" + Math.round(d.temperature_2m_max[0]) + "° · מחר " + WXI(d.weather_code[1]) + " " + Math.round(d.temperature_2m_max[1]) + "°"))); }
+  if (boardInfo && boardInfo.holy) { const x = boardInfo.holy; left.push(h("div", { class: "holy" }, h("span", {}, "🕯️ " + x.names.join(" · ")), h("b", { class: "num" }, hm(x.lit)), h("span", { class: "fine2" }, "הדלקת נרות" + (x.in === 0 ? " היום" : x.in === 1 ? " מחר" : " ב" + ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"][x.wd]) + " · יציאה " + hm(x.out) + " · " + (boardInfo.city || "")))); }
+  const att = attention().filter((a) => a.n <= 3).slice(0, 6), week = yearEvents().filter((e) => e.d > today && e.d <= addDays(today, 7)).slice(0, 6);
+  const right = [h("h2", {}, "👨‍👩‍👧 היום " + (state.family ? "אצל " + state.family : "בבית")),
+    att.length ? h("ul", { class: "bl" }, att.map((a) => h("li", { class: a.lvl }, h("span", { class: "e" }, a.ic), h("span", {}, a.t), h("small", {}, whenTxt(a.n))))) : h("p", { class: "calm" }, "✨ הכול מסודר. יום טוב!")];
+  if (week.length) right.push(h("h2", {}, "📅 השבוע"), h("ul", { class: "bl" }, week.map((e) => h("li", {}, h("span", { class: "e" }, e.ic || "•"), h("span", {}, e.t), h("small", {}, ["א׳", "ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "ש׳"][wd(e.d)] + " " + short(e.d).slice(0, -3))))));
+  const hp = prepNow(); if (hp) { const pr = prepOf(hp), all = tasksOf(hp), dn = all.filter((t) => pr.d[t.id]).length; right.push(h("div", { class: "bprep" }, h("b", {}, hp.ic + " הכנות ל" + hp.n + ": " + dn + "/" + all.length), h("div", { class: "pbar" }, h("i", { style: "width:" + Math.round(dn / Math.max(1, all.length) * 100) + "%" })))); }
+  $("bLeft").replaceChildren(...left); $("bRight").replaceChildren(...right);
+}
+function openBoard() {
+  const b = $("board"); b.hidden = false; document.documentElement.classList.add("boardon");
+  if (!$("bSmart").firstChild && hasSmart()) $("bSmart").append(h("iframe", { src: "https://smart.hania360.com/panel", title: "הבית החכם", style: "height:0" }));
+  drawBoard(); boardData(); clearInterval(boardT); let tick = 0;
+  boardT = setInterval(() => { drawBoard(); if (++tick % 30 === 0) boardData(); const t = new Date().toLocaleTimeString("en-GB", { timeZone: "Asia/Jerusalem", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }); if (t === "04:00") location.reload(); }, 20000);
+  try { if (navigator.wakeLock) navigator.wakeLock.request("screen").then((l) => { wakeL = l; }).catch(() => {}); } catch {}
+}
+function closeBoard() { $("board").hidden = true; document.documentElement.classList.remove("boardon"); clearInterval(boardT); try { if (wakeL) wakeL.release(); } catch {} wakeL = null; if (location.hash === "#board") history.replaceState(null, "", location.pathname); }
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && !$("board").hidden) { drawBoard(); try { if (navigator.wakeLock && !wakeL) navigator.wakeLock.request("screen").then((l) => { wakeL = l; }).catch(() => {}); } catch {} } });
+addEventListener("keydown", (e) => { if (!$("board").hidden && (e.key === "Escape" || e.key === "Backspace" || e.keyCode === 10009 || e.keyCode === 461)) { e.preventDefault(); closeBoard(); } });
+function boardSetup() {
+  const body = h("div", { class: "sec" });
+  const sel = h("select", { "aria-label": "העיר לזמני השבת", style: "font:inherit;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)" }, h("option", {}, "טוען..."));
+  fetch("/api/board?c=0").then((r) => r.json()).then((j) => { sel.replaceChildren(...j.cities.map((n, i) => h("option", { value: String(i), selected: i === (state.town || 0) }, n))); }).catch(() => {});
+  sel.addEventListener("change", () => { state.town = +sel.value; save(); });
+  body.append(h("p", { style: "margin:0" }, "מסך קבוע לטאבלט שעל המקרר או לטלוויזיה: שעה ותאריך עברי, מזג אוויר, זמני שבת, מה יש היום ומה השבוע, וההכנות לחג. בלילה המסך מתעמעם."),
+    field("העיר לזמני שבת ולמזג האוויר", sel),
+    h("button", { class: "btn", type: "button", onclick: () => { closeSheet(); location.hash = "board"; } }, "📺 לפתוח את הלוח כאן"),
+    h("p", { class: "fine", style: "margin:0" }, "בטאבלט או בטלוויזיה: פותחים בדפדפן את home.hania360.com/#board. כדי שיופיע שם המידע של המשפחה, מחברים את המכשיר לבית המשותף."));
+  sheet("📺 לוח משפחתי", body);
+}
+addEventListener("hashchange", () => { if (location.hash === "#board") openBoard(); else if (!$("board").hidden) closeBoard(); });
 let filter = "all";
 const FILTERS = [["all", "הכול"], ["vac", "חופשות"], ["kids", "ילדים"], ["docs", "מסמכים"], ["car", "רכב"], ["bday", "ימי הולדת"], ["bills", "חשבונות"]];
 function yearEvents() {
@@ -1979,6 +2168,7 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeSheet
 function render() {
   $("demoBar").hidden = !state.demo;
   renderNow(); renderPerks(); renderFamily(); renderHome(); renderBoxes(); renderOff(); renderYear();
+  renderPrep(); renderPrepAll(); renderSmart(); drawBoard();
   careAuto();
 }
 render();
@@ -1986,6 +2176,8 @@ let start = "now"; try { start = sessionStorage.getItem(KEY + "-tab") || "now"; 
 if (/^#(now|family|home|year)$/.test(location.hash)) start = location.hash.slice(1);
 go(start);
 setTimeout(refreshCars, 2500);
+$("boardBtn").addEventListener("click", boardSetup); $("bClose").addEventListener("click", closeBoard);
+if (location.hash === "#board") openBoard();
 window.__haniaHome = { parseSmart, spokenDate, lookupCar, nextCharge, chargesBetween, nextVacation, state: () => state };
 })();
 </script>
