@@ -124,6 +124,25 @@ body.tv .read .w{font-size:min(14vh,12vw)}
 .brk .em{font-size:84px;line-height:1}
 .brk .act{font-size:clamp(24px,6.5vw,38px);font-weight:900;max-width:640px}
 .tvcode{font-weight:900;font-size:min(28vw,30vh);letter-spacing:.08em;direction:ltr;line-height:1;color:var(--sun)}
+/* the TV, first time: scan the QR with the parent's phone, or type the 4 digits there */
+.tvgrid{display:flex;align-items:center;justify-content:center;gap:min(6vw,64px);flex-wrap:wrap}
+.tvq{display:grid;justify-items:center;gap:10px;max-width:42vh}.tvq .qr{width:min(38vh,60vw);aspect-ratio:1;background:#fff;border-radius:18px;padding:10px}.tvq .qr svg{width:100%;height:100%;display:block}
+.tvq p,.tvc p{margin:0}.tvor{font-weight:800;font-size:22px;opacity:.6}.tvc{display:grid;justify-items:center;gap:8px;max-width:52vw}.tvc .tvcode{font-size:min(18vw,22vh)}
+.tvaddr{direction:ltr;font-weight:900;color:var(--sun)}
+/* who's watching? one big tile per child, the remote moves between them */
+#tvpick{display:grid;gap:3vh;justify-items:center;padding:6vh 4vw;text-align:center}#tvpick h1{font-size:min(7vh,9vw);margin:0}
+.tpk{display:flex;flex-wrap:wrap;gap:3vw;justify-content:center}
+.tpk button{width:min(24vh,40vw);display:grid;justify-items:center;gap:1.2vh;padding:2.4vh 1vw;border-radius:28px;border:4px solid transparent;background:rgba(255,255,255,.07);color:inherit;font:inherit}
+.tpk button:focus,.tpk button:hover{border-color:var(--sun);background:rgba(255,255,255,.14);outline:none;transform:scale(1.04)}
+.tpk .av{font-size:min(12vh,18vw);line-height:1;width:min(17vh,28vw);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:var(--c)}
+.tpk b{font-size:min(4.2vh,6vw)}.tpk small{font-size:min(2.8vh,4.4vw);opacity:.85}
+@media (prefers-reduced-motion:reduce){.tpk button:focus{transform:none}}
+.tvnow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:rgba(255,201,74,.12);border-radius:14px;padding:8px 10px;font-size:14.5px}
+.tvnow b{flex:1;min-width:0}
+.vpick{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;max-height:56vh;overflow:auto}
+.vpick button{display:grid;gap:4px;text-align:start;background:none;border:1px solid var(--line,rgba(255,255,255,.15));border-radius:12px;padding:6px;color:inherit;font:inherit;font-size:13px}
+.vpick img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px}
+.tvtips summary{cursor:pointer;font-weight:700}.tvtips li{margin:4px 0}
 .sheet{position:fixed;inset:auto 0 0 0;z-index:30;background:#221F58;border-radius:24px 24px 0 0;padding:20px max(16px,env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:grid;gap:12px;max-width:640px;margin:0 auto;max-height:85vh;overflow:auto;box-shadow:0 -20px 50px rgba(0,0,0,.5)}
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:29}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:700;z-index:60;max-width:90%}
@@ -187,6 +206,8 @@ body.tv .read .w{font-size:min(14vh,12vw)}
         <p class="fine" id="sNote" hidden></p>
         <button class="chip" type="button" id="ccOn" aria-pressed="true">💬 כתוביות בסרטונים: מופעלות</button>
         <button class="chip" type="button" id="addKid">➕ להוסיף ילד/ה</button>
+        <button class="chip" type="button" id="famTv">📺 טלוויזיה לכל המשפחה ("מי צופה?")</button>
+        <button class="chip" type="button" id="famTvOff" hidden>🔌 לנתק את הטלוויזיות המשפחתיות</button>
         <button class="chip" type="button" id="howShow">❓ איך משתמשים</button>
         <div><b>להורה השני</b> <span class="fine">(אותו קישור, שליטה מלאה. שולחים רק להורים)</span>
           <div class="row" style="margin-top:6px"><button class="btn small" type="button" id="shareP">שליחה בוואטסאפ</button><button class="btn small ghost" type="button" id="copyP">העתקה</button></div></div>
@@ -212,6 +233,7 @@ body.tv .read .w{font-size:min(14vh,12vw)}
       <button class="chip" type="button" id="kTv" hidden>📺 בטלוויזיה</button>
       <button class="chip" type="button" id="bellK">🔔 תזכורת 5 דק׳ לפני</button>
       <button class="chip" type="button" id="kBack" hidden>🔒 חזרה להורה</button>
+      <button class="chip" type="button" id="kSwitch" hidden>👥 החלפת ילד</button>
     </div>
     <p class="fine kidfoot" id="kFoot"></p>
     <div class="wallet" id="kStars" hidden></div>
@@ -224,11 +246,19 @@ body.tv .read .w{font-size:min(14vh,12vw)}
   </main>
 
   <!-- TV: a code for the parent to type -->
-  <main id="tv" hidden style="text-align:center;display:grid;gap:18px;justify-items:center;padding-top:6vh">
-    <h1>📺 מסך לטלוויזיה</h1>
-    <p class="lead">בטלפון של ההורה, ב־HaniaMasach, לוחצים "📺 לטלוויזיה" ליד הילד ומקלידים:</p>
-    <div class="tvcode" id="tvCode">····</div>
-    <p class="fine" id="tvNote">הקוד מתחלף כל רבע שעה.</p>
+  <main id="tv" hidden style="text-align:center;display:grid;gap:3vh;justify-items:center;padding-top:5vh">
+    <h1 style="margin:0">📺 זמן מסך בטלוויזיה</h1>
+    <div class="tvgrid">
+      <div class="tvq"><div class="qr" id="tvQr" role="img" aria-label="קוד QR לסריקה בטלפון"></div><p class="lead">סורקים במצלמה של הטלפון של אמא או אבא</p></div>
+      <div class="tvor">או</div>
+      <div class="tvc"><p class="lead">בטלפון, ב־HaniaMasach: "📺 איפה צופים?" ← "בטלוויזיה", ומקלידים:</p><div class="tvcode" id="tvCode">····</div></div>
+    </div>
+    <p class="fine" id="tvNote">הקוד מתחלף כל רבע שעה. אחרי החיבור הטלוויזיה זוכרת, ובפעם הבאה נפתחת ישר.</p>
+  </main>
+  <main id="tvpick" hidden>
+    <h1 id="tpH">מי צופה?</h1>
+    <div class="tpk" id="tpKids"></div>
+    <p class="fine" id="tpNote">בוחרים בחצים של השלט ולוחצים OK</p>
   </main>
 </div>
 <div id="sheetHost"></div>
@@ -256,7 +286,7 @@ body.tv .read .w{font-size:min(14vh,12vw)}
   }
   function mmss(sec) { sec = Math.max(0, Math.round(sec)); var h = Math.floor(sec / 3600), m = Math.floor(sec / 60) % 60, s = sec % 60; return h ? h + ":" + String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0") : m + ":" + String(s).padStart(2, "0"); }
   function minsText(m) { return m >= 60 ? (m % 60 ? Math.floor(m / 60) + ":" + String(m % 60).padStart(2, "0") + " שע׳" : (m === 60 ? "שעה" : m === 120 ? "שעתיים" : m / 60 + " שעות")) : m + " דק׳"; }
-  function show(id) { ["home", "parent", "kidv", "tv"].forEach(function (x) { $(x).hidden = x !== id; }); }
+  function show(id) { ["home", "parent", "kidv", "tv", "tvpick"].forEach(function (x) { $(x).hidden = x !== id; }); }
   function sheet(title, kids) {
     var host = $("sheetHost"), close = function () { host.textContent = ""; };
     var sc = el("div", { class: "scrim", onclick: close }), sh = el("div", { class: "sheet", role: "dialog", "aria-modal": "true", "aria-label": title }, [el("h2", title)].concat(kids).concat([el("button", { class: "btn ghost", type: "button", text: "סגירה", onclick: close })]));
@@ -310,7 +340,7 @@ body.tv .read .w{font-size:min(14vh,12vw)}
   var DAYS = ["א׳", "ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "ש׳"];
   function ilDay(t) { return new Date(t).toLocaleDateString("en-CA", { timeZone: "Asia/Jerusalem" }); }
   function drawParent(j) {
-    pData = j; pAt = Date.now();
+    pData = j; pAt = Date.now(); $("famTvOff").hidden = !j.famTv;
     $("famName").textContent = j.family || "המשפחה שלי"; how();
     $("sOn").setAttribute("aria-pressed", String(!!j.searchOn)); $("sOn").textContent = j.searchOn ? "🔎 הילדים יכולים לחפש ביוטיוב (בסינון מחמיר) · לכיבוי" : "🔎 לאפשר לילדים לחפש ביוטיוב בעצמם";
     $("ccOn").setAttribute("aria-pressed", String(j.cc !== false)); $("ccOn").textContent = j.cc !== false ? "💬 כתוביות בסרטונים: מופעלות · לכיבוי" : "💬 כתוביות בסרטונים: כבויות · להפעלה";
@@ -333,6 +363,10 @@ body.tv .read .w{font-size:min(14vh,12vw)}
           el("button", { class: "btn small", type: "button", text: k.running ? "⏸ עצירה" : "▶ הפעלה", onclick: function () { op({ op: k.running ? "pause" : "start", k: k.id }); } }),
           el("button", { class: "chip", type: "button", text: "+10 דק׳", onclick: function () { op({ op: "add", k: k.id, min: 10 }); } }),
           el("button", { class: "chip", type: "button", text: "−10 דק׳", onclick: function () { op({ op: "add", k: k.id, min: -10 }); } })]),
+        (function (x) { return !x ? null :
+          el("div", { class: "tvnow" }, [el("b", { text: "📺 בטלוויזיה" + (x.title ? ": " + x.title : " עכשיו") }),
+            el("button", { class: "chip", type: "button", text: "🎬 לבחור סרטון", onclick: function () { remote(x.scr, k); } }),
+            x.title ? el("button", { class: "chip", type: "button", text: "⏹ לעצור", onclick: function () { api("op", Object.assign({ op: "tvCmd", scr: x.scr, cmd: "stop" }, pAuth())).then(function () { toast("⏹ נעצר בעוד כמה שניות"); }).catch(function () { toast("לא הצלחנו"); }); } }) : null]); })((j.screens || []).filter(function (x) { return x.k === k.id; })[0]),
         el("button", { class: "btn", type: "button", text: "📺 איפה " + k.name + " צופה?", onclick: function () { where(k); } })]);
     }));
     var names = {}; j.kids.forEach(function (k) { names[k.id] = k; });
@@ -348,7 +382,8 @@ body.tv .read .w{font-size:min(14vh,12vw)}
   }, 1000);
   function where(k) {
     var opts = [
-      ["📺", "בטלוויזיה", "פותחים בטלוויזיה כתובת אחת ומקלידים כאן 4 ספרות", function () { pairTv(k); }],
+      ["📺", "בטלוויזיה", "בטלוויזיה נכנסים ל־hania360.com/tv וסורקים את הקוד בטלפון", function () { pairTv(k); }],
+      ["👥", "בטלוויזיה של כל המשפחה", "הטלוויזיה שואלת \"מי צופה?\" וכל ילד בוחר את עצמו בשלט", function () { pairTv("*"); }],
       ["🤳", "בטלפון שלי, עכשיו", "הטלפון הופך למסך של " + k.name + " עד שתקלידו את הקוד שלכם", function () { handOff(k); }],
       ["📲", "בטלפון או בטאבלט של " + k.name, "שולחים קישור, ופותחים אותו שם", function () { shareKid(k); }]];
     sheet("📺 איפה " + k.name + " צופה?", [el("div", { class: "where" }, opts.map(function (o) { return el("button", { class: "opt", type: "button", onclick: function () { $("sheetHost").textContent = ""; o[3](); } }, [el("b", { text: o[0] + " " + o[1] }), el("span", { text: o[2] })]); }))]);
@@ -362,15 +397,42 @@ body.tv .read .w{font-size:min(14vh,12vw)}
         el("a", { class: "btn small ghost", href: link, target: "_blank", rel: "noopener", text: "פתיחה כאן" })])]);
   }
   function copy(t) { (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast("הועתק"); }).catch(function () { prompt("מעתיקים:", t); }); }
-  function pairTv(k) {
-    var inp = el("input", { type: "text", inputmode: "numeric", maxlength: "4", placeholder: "4 ספרות", dir: "ltr", style: "font-size:28px;text-align:center;letter-spacing:.2em" });
-    var close = sheet("📺 " + k.name + " בטלוויזיה", [
-      el("ol", { class: "steps" }, [el("li", null, ["בטלוויזיה פותחים את הדפדפן ונכנסים ל־", el("b", { dir: "ltr", text: "masach.hania360.com/tv" })]), el("li", { text: "מופיעות 4 ספרות גדולות. מקלידים אותן כאן:" })]),
+  // Which TV brand: where the browser is, and what to do once so the TV opens the clock with one press.
+  function tvTips() {
+    return el("details", { class: "tvtips" }, [el("summary", { text: "איפה הדפדפן בטלוויזיה שלי?" }), el("ul", { class: "steps" }, [
+      el("li", null, [el("b", "סמסונג: "), "האפליקציה Internet. אחרי שנפתח: ⭐ להוספה למועדפים, ובפעם הבאה בוחרים משם."]),
+      el("li", null, [el("b", "LG: "), "האפליקציה Web Browser. מוסיפים לסימניות או \"הצמדה למסך הבית\"."]),
+      el("li", null, [el("b", "Google TV / Android TV (כמו TCL, Sony, Philips, Xiaomi): "), "אין דפדפן מובנה: מתקינים מחנות Google Play את TV Bro, או מעבירים מהטלפון: כרום ← ⋮ ← \"העברה\" (Cast)."]),
+      el("li", null, [el("b", "Fire TV: "), "הדפדפן Silk."]),
+      el("li", null, [el("b", "Apple TV: "), "באייפון או באייפד: מרכז הבקרה ← \"שיקוף מסך\", ופותחים את השעון של הילד."]),
+      el("li", null, [el("b", "Chromecast: "), "בכרום בטלפון ⋮ ← \"העברה\" ← הטלוויזיה."])])]);
+  }
+  // k: one child, or "*" for the whole family (the TV asks "who's watching?" every time)
+  function pairTv(k, code0) {
+    var fam = k === "*", name = fam ? "כל המשפחה" : k.name;
+    var inp = el("input", { type: "text", inputmode: "numeric", maxlength: "4", placeholder: "4 ספרות", dir: "ltr", value: code0 || "", style: "font-size:28px;text-align:center;letter-spacing:.2em" });
+    var close = sheet("📺 " + name + " בטלוויזיה", [
+      el("ol", { class: "steps" }, [el("li", null, ["בטלוויזיה פותחים את הדפדפן ונכנסים ל־", el("b", { class: "tvaddr", text: "hania360.com/tv" })]),
+        el("li", { text: "מופיעים קוד QR ו־4 ספרות. סורקים את ה־QR במצלמה של הטלפון, או מקלידים כאן את הספרות:" })]),
       inp, el("button", { class: "btn", type: "button", text: "שליחה לטלוויזיה", onclick: function () {
         var code = inp.value.replace(/\D/g, ""); if (code.length !== 4) { toast("4 ספרות"); return; }
-        api("op", Object.assign({ op: "pairTv", k: k.id, code: code }, pAuth())).then(function () { close(); toast("📺 מוכן! בפעם הבאה הטלוויזיה תיפתח ישר על המסך של " + k.name); }).catch(function () { toast("הקוד לא נמצא. בודקים את הספרות"); });
-      } })]);
-    setTimeout(function () { inp.focus(); }, 50);
+        api("op", Object.assign({ op: "pairTv", k: fam ? "*" : k.id, code: code }, pAuth())).then(function () { close(); toast(fam ? "📺 מוכן! הטלוויזיה תשאל \"מי צופה?\", וכל ילד בוחר את עצמו בשלט" : "📺 מוכן! בפעם הבאה הטלוויזיה תיפתח ישר על המסך של " + k.name); loadParent(); }).catch(function () { toast("הקוד לא נמצא. בודקים את הספרות"); });
+      } }), tvTips()]);
+    if (!code0) setTimeout(function () { inp.focus(); }, 50);
+  }
+  // after scanning the TV's QR: for one child, or for the whole family
+  function pairWhich(code) {
+    if (!pData) { setTimeout(function () { pairWhich(code); }, 500); return; }
+    var go = function (k) { $("sheetHost").textContent = ""; api("op", Object.assign({ op: "pairTv", k: k === "*" ? "*" : k.id, code: code }, pAuth())).then(function () { toast(k === "*" ? "📺 מוכן! הטלוויזיה תשאל \"מי צופה?\"" : "📺 מוכן! הטלוויזיה פתוחה על המסך של " + k.name); loadParent(); }).catch(function () { toast("הקוד כבר לא בתוקף. סורקים שוב"); }); };
+    sheet("📺 למי הטלוויזיה?", [el("div", { class: "where" }, [el("button", { class: "opt", type: "button", onclick: function () { go("*"); } }, [el("b", { text: "👥 לכל המשפחה" }), el("span", { text: "הטלוויזיה שואלת \"מי צופה?\" וכל ילד בוחר את עצמו בשלט" })])].concat(pData.kids.map(function (k) {
+      return el("button", { class: "opt", type: "button", onclick: function () { go(k); } }, [el("b", { text: k.emoji + " רק " + k.name }), el("span", { text: "הטלוויזיה נפתחת תמיד על השעון של " + k.name })]); })))]);
+  }
+  // the phone as a remote: choose one of the family's videos for a TV, or stop it
+  function remote(scr, k) {
+    var wl = pData && pData.watch || [];
+    sheet("🎬 מה " + k.name + " רואה בטלוויזיה?", [wl.length ? el("div", { class: "vpick" }, wl.map(function (w) {
+      return el("button", { type: "button", onclick: function () { $("sheetHost").textContent = ""; api("op", Object.assign({ op: "tvCmd", scr: scr, cmd: "play", w: { type: w.type, id: w.id } }, pAuth())).then(function () { toast("📺 מתנגן בטלוויזיה בעוד כמה שניות"); }).catch(function () { toast("הטלוויזיה לא עונה. בודקים שהיא דולקת"); }); } },
+        [w.thumb ? el("img", { src: w.thumb, alt: "", loading: "lazy" }) : null, el("span", { text: (w.type === "p" ? "📃 " : "") + w.title })]); })) : el("p", { class: "fine", text: "הרשימה של הילדים ריקה. מוסיפים סרטונים ב\"מה הילדים רואים\"." })]);
   }
   function kidSettings(k) {
     var name = el("input", { type: "text", maxlength: "20", value: k.name }), daily = el("select", null, [15, 20, 30, 45, 60, 75, 90, 120, 150, 180].map(function (m) { var o = el("option", { value: String(m), text: minsText(m) }); if (m === k.daily) o.selected = true; return o; }));
@@ -435,6 +497,8 @@ body.tv .read .w{font-size:min(14vh,12vw)}
   $("ageRow").addEventListener("click", function (e) { var b = e.target.closest("[data-age]"); if (b) drawIdeas(+b.getAttribute("data-age")); });
   drawIdeas(0);
   [].forEach.call(document.querySelectorAll("[data-q]"), function (b) { b.addEventListener("click", function () { $("wUrl").value = b.getAttribute("data-q"); parentSearch(b.getAttribute("data-q")); }); });
+  $("famTv").addEventListener("click", function () { pairTv("*"); });
+  $("famTvOff").addEventListener("click", function () { if (confirm("לנתק את כל הטלוויזיות המשפחתיות? כדי לחבר שוב סורקים את הקוד מחדש.")) op({ op: "tvReset" }).then(function () { toast("🔌 נותקו"); }); });
   $("addKid").addEventListener("click", function () {
     var name = el("input", { type: "text", maxlength: "20", placeholder: "שם" });
     var close = sheet("➕ ילד/ה", [name, el("button", { class: "btn", type: "button", text: "הוספה", onclick: function () { if (!name.value.trim()) return; op({ op: "kid", name: name.value, daily: pData && pData.kids[0] ? pData.kids[0].daily : 60 }).then(close); } })]);
@@ -489,12 +553,19 @@ body.tv .read .w{font-size:min(14vh,12vw)}
   function kAuth() { return { f: K.f, t: K.t }; }
   function openKid(f, t, tv) {
     // A screen that became a child's screen opens as one next time (and a TV paired by code forgets the parents' link).
-    K = { f: f, t: t }; S.kid = { f: f, t: t }; S.mode = "k"; if (tv) S.fams = []; save(); remember(f);
-    document.body.classList.toggle("tv", !!tv || S.tv === f + t); if (tv) { S.tv = f + t; save(); }
-    show("kidv"); loadKid(); clearInterval(kTimer); kTimer = setInterval(function () { if (document.visibilityState === "visible") loadKid(); }, 15000);
+    K = { f: f, t: t }; S.kid = { f: f, t: t }; S.mode = S.tvf && S.tvf.f === f ? "tvf" : "k"; if (tv) S.fams = []; save(); remember(f);
+    var onTv = !!tv || S.tv === f + t || !!(S.tvf && S.tvf.f === f);
+    document.body.classList.toggle("tv", onTv); if (tv && !S.tvf) { S.tv = f + t; save(); }
+    $("kSwitch").hidden = !(S.tvf && S.tvf.f === f);
+    show("kidv"); loadKid(); clearInterval(kTimer); kTimer = setInterval(function () { if (document.visibilityState === "visible") loadKid(); }, onTv ? 5000 : 15000);
     $("bellK").setAttribute("aria-pressed", String(!!S.bellK)); $("kPip").hidden = !canPip;
   }
-  function loadKid() { return api("state", kAuth()).then(drawKid).catch(function (e) { if (e.code === "auth" || e.code === "no family") { $("kWho").textContent = "הקישור הזה כבר לא פעיל"; S.kid = null; save(); } }); }
+  // A TV tells the server what it shows (so the parents' phone can act as a remote) and picks up their command.
+  var scrId = (function () { var x = null; try { x = localStorage.getItem("masach.scr"); if (!x) { x = Math.random().toString(36).slice(2, 12); localStorage.setItem("masach.scr", x); } } catch (e) { x = "tv" + Date.now().toString(36); } return x; })(), ackId = "";
+  function loadKid() { var tv = document.body.classList.contains("tv"), body = kAuth(); if (tv) { body.scr = scrId; body.now = playerEl ? playerEl.getAttribute("aria-label") || "" : ""; body.ack = ackId; }
+    return api("state", body).then(function (j) { drawKid(j); if (tv && j.cmd && j.cmd.id !== ackId) { ackId = j.cmd.id; if (j.cmd.c === "play" && j.cmd.w) { if (kLeft() > 0) openPlayer(j.cmd.w); } else if (j.cmd.c === "stop") closePlayer(); } })
+      .catch(function (e) { if (e.code === "auth" || e.code === "no family") { $("kWho").textContent = "הקישור הזה כבר לא פעיל"; S.kid = null; save(); } }); }
+  $("kSwitch").addEventListener("click", function () { if (S.tvf) { closePlayer(true); S.kid = null; S.mode = "tvf"; save(); location.hash = "tvf-" + S.tvf.f + "-" + S.tvf.tv; } });
   function kOp(body) { return api("op", Object.assign(body, kAuth())).then(drawKid).catch(function (e) { toast(e.code === "no bonus" ? "להיום כבר אין עוד דקות להרוויח" : "לא הצלחנו. מנסים שוב"); }); }
   var kCc = true;
   function drawKid(j) { kCc = j.cc !== false; hasKey = !!j.hasKey; kData = j.kids[0]; drawWatch(j.watch || [], !!j.search); drawRead(); kAt = Date.now(); $("kWho").textContent = kData.emoji + " " + kData.name; document.documentElement.style.setProperty("--kc", kData.color); tickKid(); }
@@ -683,12 +754,13 @@ body.tv .read .w{font-size:min(14vh,12vw)}
     kStore("last", { w: w, ctx: ctx ? { list: ctx.list.slice(Math.max(0, ctx.i - 1), ctx.i + 12), i: Math.min(ctx.i, 1), from: ctx.from } : null }); if (w.type === "v") kStore("seen", [w.id].concat((kStore("seen") || []).filter(function (x) { return x !== w.id; })).slice(0, 300));
     var nextV = ctx && ctx.list[ctx.i + 1];
     if (!kData.running) kOp({ op: "start" });
-    closePlayer();
+    closePlayer(true);
     var box = el("div", { class: "yt" }), badge = el("div", { class: "badge", text: "" }), last = el("div", { class: "last", text: "⏳ עוד דקה אחת!", hidden: "" });
     playerEl = el("div", { class: "player", role: "dialog", "aria-label": w.title }, [box, badge, last, el("button", { class: "btn small x", type: "button", text: "✕ חזרה", onclick: closePlayer }),
       nextV ? el("button", { class: "btn small nx", type: "button", text: "⏭ הפרק הבא", onclick: function () { openPlayer(nextV, { list: ctx.list, i: ctx.i + 1, from: ctx.from }); } }) : null]);
     playerEl._badge = badge; playerEl._last = last;
     document.body.append(playerEl);
+    if (document.body.classList.contains("tv") && !(history.state && history.state.pl)) history.pushState({ pl: 1 }, "", location.href);
     try { if (playerEl.requestFullscreen) playerEl.requestFullscreen().catch(function () {}); } catch (e) {}
     // A plain embedded player (no YouTube script needed, so it works in TV browsers too); closing removes it, which stops it.
     var cc = !kCc ? "&cc_load_policy=0" : "&cc_load_policy=1&cc_lang_pref=he&hl=he";
@@ -704,14 +776,18 @@ body.tv .read .w{font-size:min(14vh,12vw)}
     playerEl._last.hidden = !(left > 0 && left <= 60);
     if (left <= 0) closePlayer();
   }
-  function closePlayer() {
+  function closePlayer(fromBack) {
     if (!playerEl) return;
+    if (fromBack !== true && history.state && history.state.pl) { history.back(); return; }
     try { if (yt && yt.pauseVideo) yt.pauseVideo(); if (yt && yt.destroy) yt.destroy(); } catch (e) {}
     yt = null; playerEl.remove(); playerEl = null;
     try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {}
     watchSig = ""; if (kData) drawHero();
   }
-  addEventListener("keydown", function (e) { if ((e.key === "Escape" || e.key === "Backspace" || e.key === "GoBack" || e.key === "BrowserBack") && (playerEl || serEl) && !/INPUT/.test((document.activeElement || {}).tagName || "")) { e.preventDefault(); if (playerEl) closePlayer(); else closeSeries(); } });
+  addEventListener("popstate", function () { if (playerEl && !(history.state && history.state.pl)) closePlayer(true); });
+  addEventListener("keydown", function (e) { if ((e.key === "Escape" || e.key === "Backspace" || e.key === "GoBack" || e.key === "BrowserBack" || e.keyCode === 10009 || e.keyCode === 461) && (playerEl || serEl) && !/INPUT/.test((document.activeElement || {}).tagName || "")) { e.preventDefault(); if (playerEl) closePlayer(); else closeSeries(); return; }
+    // on a family TV, Back on a child's screen returns to "who's watching?"
+    if ((e.key === "Escape" || e.key === "Backspace" || e.key === "GoBack" || e.key === "BrowserBack" || e.keyCode === 10009 || e.keyCode === 461) && S.tvf && !$("kidv").hidden && !$("sheetHost").firstChild && !/INPUT/.test((document.activeElement || {}).tagName || "")) { e.preventDefault(); if (history.state && history.state.kid) history.back(); else { S.kid = null; S.mode = "tvf"; save(); location.hash = "tvf-" + S.tvf.f + "-" + S.tvf.tv; } } });
   // TV remotes: the arrows move between buttons by where they are on the screen.
   addEventListener("keydown", function (e) {
     var dir = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key];
@@ -747,16 +823,45 @@ body.tv .read .w{font-size:min(14vh,12vw)}
   });
 
   // ---- TV pairing ------------------------------------------------------------------------------
-  var tvT = 0;
+  // The TV shows a QR (the parent's phone camera opens the app with the code filled in) and the same 4 digits to type.
+  var tvT = 0, qrLib = null;
+  function loadQr() { return qrLib || (qrLib = new Promise(function (ok, no) { if (window.qrcode) return ok(); var sc = el("script", { src: "/qrcode.js" }); sc.onload = ok; sc.onerror = no; document.head.append(sc); })); }
+  function drawQr(host, text) { loadQr().then(function () { var q = qrcode(0, "M"); q.addData(text); q.make(); host.innerHTML = q.createSvgTag({ cellSize: 6, margin: 2, scalable: true }); }).catch(function () { host.hidden = true; }); }
+  function tvLinked(link) {
+    var m = link.match(/#k-([A-Za-z0-9]+)-([A-Za-z0-9]+)/), n = link.match(/#tvf-([A-Za-z0-9]+)-([A-Za-z0-9]+)/);
+    if (n) { S.tvf = { f: n[1], tv: n[2] }; S.tv = null; S.fams = []; save(); location.hash = "tvf-" + n[1] + "-" + n[2]; return; }
+    if (m) { S.tvf = null; save(); history.replaceState(null, "", "/#k-" + m[1] + "-" + m[2]); openKid(m[1], m[2], true); }
+  }
   function openTv() {
     show("tv"); document.body.classList.add("tv");
-    var fresh = function () { api("tv", { op: "new" }).then(function (j) { $("tvCode").textContent = j.code; var start = Date.now();
+    var fresh = function () { api("tv", { op: "new" }).then(function (j) { $("tvCode").textContent = j.code; drawQr($("tvQr"), location.origin + "/#tvpair-" + j.code); var start = Date.now();
       clearInterval(tvT); tvT = setInterval(function () {
         if (Date.now() - start > 14 * 60000) { clearInterval(tvT); fresh(); return; }
-        api("tv", { op: "wait", code: j.code, secret: j.secret }).then(function (r) { if (r.link) { clearInterval(tvT); var m = r.link.match(/#k-([A-Za-z0-9]+)-([A-Za-z0-9]+)/); if (m) { history.replaceState(null, "", "/#k-" + m[1] + "-" + m[2]); openKid(m[1], m[2], true); } } else if (r.gone) { clearInterval(tvT); fresh(); } }).catch(function () {});
+        api("tv", { op: "wait", code: j.code, secret: j.secret }).then(function (r) { if (r.link) { clearInterval(tvT); tvLinked(r.link); } else if (r.gone) { clearInterval(tvT); fresh(); } }).catch(function () {});
       }, 3000); }).catch(function () { $("tvNote").textContent = "אין חיבור. מנסים שוב בעוד רגע"; setTimeout(fresh, 5000); }); };
     fresh();
   }
+  // ---- A family TV: "who's watching?", each child picks themselves with the remote ----
+  var tpTimer = 0;
+  function openFamTv(f, tv) {
+    S.tvf = { f: f, tv: tv }; S.mode = "tvf"; S.kid = null; S.fams = []; save();
+    show("tvpick"); document.body.classList.add("tv");
+    var draw = function (j) {
+      $("tpH").textContent = "מי צופה?" + (j.family ? " · " + j.family : "");
+      var kids = j.kids || [];
+      $("tpKids").replaceChildren.apply($("tpKids"), kids.map(function (k) {
+        var sub = k.asleep ? "🌙 שעת שינה" : k.left <= 0 ? "הזמן להיום נגמר" : "⏳ " + minsText(Math.ceil(k.left / 60)) + " היום";
+        return el("button", { type: "button", style: "--c:" + (k.color || "#7A5CFA"), onclick: function () { clearInterval(tpTimer); history.pushState({ kid: 1 }, "", "/#k-" + f + "-" + k.t); openKid(f, k.t, true); } }, [el("span", { class: "av", text: k.emoji }), el("b", { text: k.name }), el("small", { text: sub })]);
+      }));
+      var cur = document.activeElement; if (!cur || !$("tpKids").contains(cur)) { var b0 = $("tpKids").querySelector("button"); if (b0) b0.focus(); }
+    };
+    var load = function () { api("state", { f: f, tv: tv }).then(draw).catch(function (e) { if (e.code === "auth" || e.code === "no family") { S.tvf = null; save(); toast("החיבור של הטלוויזיה בוטל. מחברים מחדש"); location.hash = "tv"; } }); };
+    load(); clearInterval(tpTimer); tpTimer = setInterval(function () { if (document.visibilityState === "visible") load(); }, 20000);
+  }
+  // A child's screen opened from "who's watching?": the remote's Back returns to the picker.
+  addEventListener("popstate", function () { if (S.tvf && !playerEl && !(history.state && (history.state.kid || history.state.pl)) && !$("kidv").hidden && !/^#tvf-/.test(location.hash)) { S.kid = null; S.mode = "tvf"; save(); location.hash = "tvf-" + S.tvf.f + "-" + S.tvf.tv; } });
+  // A TV (its browser says so) that has not been paired opens the pairing screen by itself.
+  var TVUA = /SMART-TV|SmartTV|Tizen|Web0S|webOS|NetCast|HbbTV|BRAVIA|AFT[A-Z]|CrKey|GoogleTV|Android ?TV|VIDAA|Opera TV|PhilipsTV|Viera|AQUOS|Roku/i.test(navigator.userAgent);
 
   // ---- route ------------------------------------------------------------------------------
   // ---- The parents' phone, lent to a child: it becomes that child's screen until a parent enters the code ----
@@ -791,14 +896,19 @@ body.tv .read .w{font-size:min(14vh,12vw)}
     $("kBack").hidden = !S.handoff;
     // While a child has the phone, only that child's screen opens (the code brings the parents back).
     if (S.handoff && h !== "k-" + S.handoff.f + "-" + S.handoff.t) { history.replaceState(null, "", "/#k-" + S.handoff.f + "-" + S.handoff.t); h = location.hash.slice(1); }
-    clearInterval(pTimer); clearInterval(kTimer); clearInterval(tvT); document.body.classList.remove("tv");
+    clearInterval(pTimer); clearInterval(kTimer); clearInterval(tvT); clearInterval(tpTimer); document.body.classList.remove("tv");
     if ((m = h.match(/^p-([A-Za-z0-9]{6,20})-([A-Za-z0-9]{8,30})$/))) return openParent(m[1], m[2]);
     if ((m = h.match(/^k-([A-Za-z0-9]{6,20})-([A-Za-z0-9]{6,20})$/))) return openKid(m[1], m[2]);
+    if ((m = h.match(/^tvf-([A-Za-z0-9]{6,20})-([A-Za-z0-9]{10,30})$/))) return openFamTv(m[1], m[2]);
+    // the parent's phone scanned the TV's QR: the parents' page opens, asking which child the TV is for
+    if ((m = h.match(/^tvpair-(\d{4})$/))) { if (S.fams[0]) { history.replaceState(null, "", "/#p-" + S.fams[0].f + "-" + S.fams[0].key); openParent(S.fams[0].f, S.fams[0].key); setTimeout(function () { pairWhich(m[1]); }, 600); } else { show("home"); toast("פותחים קודם את הקישור של ההורים בטלפון הזה, וסורקים שוב"); } return; }
     if (h === "tv" || location.pathname === "/tv") return openTv();
     if (h === "new") { show("home"); return; }
+    if (S.mode === "tvf" && S.tvf) { history.replaceState(null, "", "/#tvf-" + S.tvf.f + "-" + S.tvf.tv); return openFamTv(S.tvf.f, S.tvf.tv); }
     if (S.mode === "k" && S.kid) { history.replaceState(null, "", "/#k-" + S.kid.f + "-" + S.kid.t); return openKid(S.kid.f, S.kid.t); }
     if (S.fams[0]) { history.replaceState(null, "", "/#p-" + S.fams[0].f + "-" + S.fams[0].key); return openParent(S.fams[0].f, S.fams[0].key); }
     if (S.kid) { history.replaceState(null, "", "/#k-" + S.kid.f + "-" + S.kid.t); return openKid(S.kid.f, S.kid.t); }
+    if (TVUA) return openTv();
     show("home");
   }
   addEventListener("hashchange", route);

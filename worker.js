@@ -757,6 +757,8 @@ export default {
     if (url.pathname === "/api/home/signin") return homeSigninApi(request, env || {}); // sign in by e-mail on the homepage
     // "💬 משוב ובעיות": the form every app links to, its call, and the owner's page of messages
     if (url.hostname === "hania360.com" || /workers\.dev$/.test(url.hostname)) {
+      // the short address typed on a TV's remote: the screen-time clock's pairing screen
+      if (/^\/tv\/?$/i.test(url.pathname)) return Response.redirect("https://masach.hania360.com/tv", 302);
       if (url.pathname === "/feedback" || url.pathname === "/feedback/") return feedbackPage(url);
       if (url.pathname === "/feedback/admin") return feedbackAdmin(request, env || {}, url, passUser, ctx);
       if (url.pathname === "/api/feedback" || url.pathname.startsWith("/api/feedback/")) return feedbackApi(request, env || {}, url, passUser);
