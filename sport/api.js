@@ -1,3 +1,4 @@
+import { sportPost } from "./hub.js";
 // HaniaSport: the data behind sport.hania360.com. Three public sources, cached at the edge for a couple of
 // minutes and cut down to what the page shows:
 //   - Ligat ha'Al (Israeli football): FotMob's league data (table and every fixture of the season);
@@ -35,6 +36,12 @@ async function get(url, ctx, ttl = 120) {
   if (cache) { const put = cache.put(key, new Response(body, { headers: { "content-type": "application/json", "cache-control": "public, max-age=" + ttl } })); if (ctx && ctx.waitUntil) ctx.waitUntil(put); }
   return JSON.parse(body);
 }
+// Hebrew for the competitions people here follow; anything else keeps FotMob's name
+const COMP = [[/^Ligat ha'?Al/i, "ליגת העל"], [/^Leumit/i, "הליגה הלאומית"], [/^State Cup/i, "גביע המדינה"], [/^Toto Cup/i, "גביע הטוטו"], [/^Super Cup/i, "אלוף האלופים"],
+  [/^Champions League Qual/i, "מוקדמות ליגת האלופות"], [/^Champions League/i, "ליגת האלופות"], [/^Europa League Qual/i, "מוקדמות הליגה האירופית"], [/^Europa League/i, "הליגה האירופית"],
+  [/^Conference League Qual/i, "מוקדמות הקונפרנס ליג"], [/^Conference League/i, "הקונפרנס ליג"], [/Nations League/i, "ליגת האומות"], [/^World Cup Qual/i, "מוקדמות המונדיאל"], [/^World Cup/i, "המונדיאל"],
+  [/^EURO Qual|^Euro Qual/i, "מוקדמות היורו"], [/^Friendl/i, "משחק ידידות"], [/^Premier League/i, "פרמייר ליג"], [/^LaLiga/i, "לה ליגה"], [/^Serie A/i, "סרייה A"], [/^Bundesliga/i, "בונדסליגה"], [/^Ligue 1/i, "ליג 1"], [/^Eredivisie/i, "ארדיביזי"], [/^MLS|^Major League Soccer/i, "MLS"], [/^Championship/i, "צ׳מפיונשיפ"]];
+const compHe = (n) => { n = String(n || ""); const x = COMP.find(([r]) => r.test(n)); return x ? x[1] : n; };
 const fm = (t) => ({ id: +t.id, name: HE[+t.id] || t.shortName || t.name });
 const fmStatus = (s) => ({ utc: s.utcTime, done: !!s.finished, live: !!s.started && !s.finished && !s.cancelled, off: !!s.cancelled, score: s.scoreStr || "", min: s.liveTime && s.liveTime.short || "" });
 
@@ -65,7 +72,7 @@ async function israeliIds(ctx) {
 
 // One team: colours, coach and stadium, its stars, the squad by lines, and its games in every competition.
 const LINE = { keepers: "שוערים", defenders: "הגנה", midfielders: "קישור", attackers: "התקפה" };
-const fixRow = (f, id) => ({ id: +f.id, comp: f.tournament && f.tournament.name || "", leagueId: f.tournament && f.tournament.leagueId, home: fm(f.home), away: fm(f.away), ...fmStatus(f.status) });
+const fixRow = (f, id) => ({ id: +f.id, comp: compHe(f.tournament && f.tournament.name), leagueId: f.tournament && f.tournament.leagueId, home: fm(f.home), away: fm(f.away), ...fmStatus(f.status) });
 async function team(ctx, id) {
   const d = await get(FOTMOB + "/teams?id=" + id + "&ccode3=ISR", ctx, 600), ov = d.overview || {}, tp = ov.topPlayers || {};
   const top = (k) => ((tp[k] && tp[k].players) || []).slice(0, 3).map((p) => ({ id: p.id, name: p.name, value: p.value, rank: p.rank }));
@@ -77,8 +84,8 @@ async function team(ctx, id) {
     id, name: HE[id] || (d.details && d.details.name) || "", en: d.details && d.details.name || "", country: d.details && d.details.country || "",
     color: tc.darkMode || "", coach: coach ? coach.name : (ov.lastLineupStats && ov.lastLineupStats.coach && ov.lastLineupStats.coach.name) || "",
     venue: ov.venue && ov.venue.widget ? ov.venue.widget.name : "", city: ov.venue && ov.venue.widget ? ov.venue.widget.city || "" : "",
-    pos: row ? { pos: row.idx, pts: row.pts, p: row.played, league: ov.table[0].data.leagueName || "" } : null,
-    form: (ov.teamForm || []).map((f) => { const t = f.tooltipText || {}, home = t.homeTeamId === id, opp = home ? t.awayTeamId : t.homeTeamId; return { r: f.resultString, score: f.score, home, opp: HE[opp] || (home ? t.awayTeam : t.homeTeam), utc: t.utcTime, comp: f.tournamentName }; }),
+    pos: row ? { pos: row.idx, pts: row.pts, p: row.played, league: compHe(ov.table[0].data.leagueName) } : null,
+    form: (ov.teamForm || []).map((f) => { const t = f.tooltipText || {}, home = t.homeTeamId === id, opp = home ? t.awayTeamId : t.homeTeamId; return { r: f.resultString, score: f.score, home, opp: HE[opp] || (home ? t.awayTeam : t.homeTeam), utc: t.utcTime, comp: compHe(f.tournamentName) }; }),
     goals: top("byGoals"), assists: top("byAssists"), rating: top("byRating"),
     squad: sq.filter((g) => LINE[g.title]).map((g) => ({ line: LINE[g.title], players: g.members.map((m) => ({ id: m.id, name: m.name, num: m.shirtNumber || "", age: m.age || "", c: m.cname || "", g: m.goals || 0, a: m.assists || 0, r: m.rating || null, hurt: !!m.injury })) })),
     past, next,
@@ -96,9 +103,9 @@ async function player(ctx, id) {
     id, name: d.name || "", team: { id: pt.teamId || null, name: HE[pt.teamId] || pt.teamName || "", color: pt.teamColors && pt.teamColors.color || "", loan: !!pt.onLoan },
     pos: pos ? pos.strPos && pos.strPos.label || "" : "", age: info.Age || "", height: info.Height || "", shirt: info.Shirt || "", foot: info["Preferred foot"] || "", country: info.Country || "",
     hurt: d.injuryInformation ? (d.injuryInformation.name || "פציעה") : "",
-    season: ml.leagueName ? { league: ml.leagueName, season: ml.season || "", apps: st.matches_uppercase || 0, start: st.player_started_matches || 0, mins: st.minutes_played || 0, goals: st.goals || 0, assists: st.assists || 0, rating: st.rating || null, yc: st.yellow_cards || 0, rc: st.red_cards || 0 } : null,
-    recent: (d.recentMatches || []).slice(0, 8).map((m) => ({ id: m.id, utc: m.matchDate && m.matchDate.utcTime, comp: m.leagueName || "", home: m.isHomeTeam, opp: HE[m.opponentTeamId] || m.opponentTeamName, team: HE[m.teamId] || m.teamName, score: m.homeScore + " - " + m.awayScore, mins: m.minutesPlayed || 0, goals: m.goals || 0, assists: m.assists || 0, yc: m.yellowCards || 0, rc: m.redCards || 0, rating: m.ratingProps && m.ratingProps.rating || null, bench: !!m.onBench && !m.playedInMatch })),
-    next: nm ? { id: nm.matchId, utc: nm.status && nm.status.utcTime || nm.matchDate, comp: nm.leagueName || "", home: { id: nm.homeId, name: HE[nm.homeId] || nm.homeName }, away: { id: nm.awayId, name: HE[nm.awayId] || nm.awayName } } : null,
+    season: ml.leagueName ? { league: compHe(ml.leagueName), season: ml.season || "", apps: st.matches_uppercase || 0, start: st.player_started_matches || 0, mins: st.minutes_played || 0, goals: st.goals || 0, assists: st.assists || 0, rating: st.rating || null, yc: st.yellow_cards || 0, rc: st.red_cards || 0 } : null,
+    recent: (d.recentMatches || []).slice(0, 8).map((m) => ({ id: m.id, utc: m.matchDate && m.matchDate.utcTime, comp: compHe(m.leagueName), home: m.isHomeTeam, opp: HE[m.opponentTeamId] || m.opponentTeamName, team: HE[m.teamId] || m.teamName, score: m.homeScore + " - " + m.awayScore, mins: m.minutesPlayed || 0, goals: m.goals || 0, assists: m.assists || 0, yc: m.yellowCards || 0, rc: m.redCards || 0, rating: m.ratingProps && m.ratingProps.rating || null, bench: !!m.onBench && !m.playedInMatch })),
+    next: nm ? { id: nm.matchId, utc: nm.status && nm.status.utcTime || nm.matchDate, comp: compHe(nm.leagueName), home: { id: nm.homeId, name: HE[nm.homeId] || nm.homeName }, away: { id: nm.awayId, name: HE[nm.awayId] || nm.awayName } } : null,
     career: ((d.careerHistory && d.careerHistory.careerItems && d.careerHistory.careerItems.senior && d.careerHistory.careerItems.senior.teamEntries) || []).slice(0, 10).map((c) => ({ team: HE[c.teamId] || c.team, teamId: c.teamId, from: (c.startDate || "").slice(0, 4), to: c.endDate ? c.endDate.slice(0, 4) : "", apps: c.appearances || "", goals: c.goals || "" })),
   };
 }
@@ -130,7 +137,7 @@ async function match(ctx, id) {
   const stats = STATS_HE.map(([k, he, u]) => byKey[k] && byKey[k].stats && byKey[k].stats.length === 2 && byKey[k].stats[0] != null ? { t: he, h: byKey[k].stats[0], a: byKey[k].stats[1], u: u || "" } : null).filter(Boolean);
   const info = (c.matchFacts && c.matchFacts.infoBox) || {};
   return {
-    id: +id, league: g.leagueName || "", leagueId: g.parentLeagueId || g.leagueId || null, round: g.matchRound || "",
+    id: +id, league: compHe(g.leagueName), leagueId: g.parentLeagueId || g.leagueId || null, round: g.matchRound || "",
     utc: st.utcTime || (g.matchTimeUTCDate || ""), done: !!st.finished, live: !!st.started && !st.finished && !st.cancelled, off: !!st.cancelled,
     min: st.liveTime && st.liveTime.short || "", reason: st.reason && st.reason.short || "",
     home: side(0), away: side(1), events: evs,
@@ -255,6 +262,7 @@ async function nba(ctx) {
 
 export async function sportApi(request, ctx, env) {
   const url = new URL(request.url), p = url.pathname.replace(/^\/api\/sport\/?/, ""), q = url.searchParams, num = (k) => { const v = q.get(k) || ""; return /^\d{1,10}$/.test(v) ? +v : 0; };
+  if (request.method === "POST") return sportPost(request, env || {}, p, () => israel(ctx)).catch(() => json({ error: "server" }, 500, 0));
   try {
     if (p === "il") return json(await israel(ctx), 200, 120);
     if (p === "league") { const id = num("id"); if (![127, 128, 9097].includes(id)) return json({ error: "league" }, 400, 60); return json(await league(ctx, id), 200, 180); }
@@ -297,7 +305,7 @@ export async function sportCal(request, ctx) {
       events = [...t.past, ...t.next].map((g) => ({ id: "f" + g.id, utc: g.utc, mins: 120, title: "⚽ " + g.home.name + " – " + g.away.name + (g.done && g.score ? " (" + g.score.replace(/\s/g, "").replace("-", "–") + ")" : ""), desc: g.comp, url: "https://sport.hania360.com/#m/" + g.id }));
     }
   } catch { return new Response("source", { status: 502 }); }
-  const L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Hania360//HaniaSport//HE", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "X-WR-CALNAME:" + icsEsc("⚽ " + name + " · HaniaSport"), "X-WR-TIMEZONE:Asia/Jerusalem", "REFRESH-INTERVAL;VALUE=DURATION:PT6H", "X-PUBLISHED-TTL:PT6H"];
+  const L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Hania360//HaniaSport//HE", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "X-WR-CALNAME:" + icsEsc((m[2] ? "🏀 " : "⚽ ") + name + " · HaniaSport"), "X-WR-TIMEZONE:Asia/Jerusalem", "REFRESH-INTERVAL;VALUE=DURATION:PT6H", "X-PUBLISHED-TTL:PT6H"];
   const stamp = icsTime(Date.now());
   for (const e of events) {
     if (!e.utc || isNaN(Date.parse(e.utc))) continue;
