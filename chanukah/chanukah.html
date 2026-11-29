@@ -108,6 +108,46 @@ details summary{cursor:pointer;font-weight:800;font-size:17px}
 .lightv .bless{font-size:clamp(22px,5.6vw,32px)}
 .dim{opacity:.35}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* the children's corner: their own menorah that fills up, and four activities that open full screen */
+.kc{background:linear-gradient(160deg,rgba(90,169,255,.16),rgba(245,192,74,.08))}
+.kh{display:flex;align-items:center;gap:8px}.kst{margin-inline-start:auto;font-weight:900;color:var(--gold);font-size:18px;white-space:nowrap}
+.meno.mini{--w:min(100%,280px);justify-self:center}.meno.mini .cs{height:84px;gap:6px}.meno.mini .cand{width:14px;height:40px;cursor:default}.meno.mini .cand.sh{height:56px;margin-inline:8px}
+.meno.mini .flame{width:10px;height:17px}.meno.mini .stem{height:22px;width:10px}.meno.mini .arm{height:8px}.meno.mini .foot{height:10px}
+.kt{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.kt button{appearance:none;border:1.5px solid var(--line);background:rgba(0,0,0,.22);color:var(--ink);border-radius:20px;padding:14px 8px;font:inherit;cursor:pointer;display:grid;justify-items:center;align-content:center;gap:4px;position:relative;min-height:118px;text-align:center}
+.kt button .e{font-size:42px;line-height:1.1}.kt button .e.he{font-size:26px;font-weight:900;color:var(--gold);letter-spacing:.12em;line-height:1.6}
+.kt button b{font-size:17px}.kt button small{color:var(--muted);font-size:13px}
+.kt button.done::after{content:"✓";position:absolute;top:8px;inset-inline-start:10px;background:var(--ok);color:#06281A;border-radius:99px;width:26px;height:26px;display:grid;place-items:center;font-weight:900;font-size:15px}
+.kt button:focus-visible,.mem button:focus-visible,.kq .o button:focus-visible,.cnt button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.kidm .adult{display:none!important}
+.kt button:last-child:nth-child(odd){grid-column:1/-1;min-height:84px;grid-template-columns:auto auto;column-gap:12px}.kt button:last-child:nth-child(odd) .e{grid-row:span 2}
+.kbox{max-width:640px;width:100%;display:grid;gap:14px;justify-items:center;text-align:center}
+.scene{width:100%;height:clamp(140px,38vw,210px);border-radius:24px;display:flex;gap:4%;align-items:center;justify-content:center;font-size:clamp(54px,15vw,92px);background:linear-gradient(160deg,var(--s1),var(--s2))}
+.scene span{display:inline-block;animation:bob 3s ease-in-out infinite}.scene span:nth-child(2){animation-delay:.5s}.scene span:nth-child(3){animation-delay:1s}
+@keyframes bob{50%{transform:translateY(-8px)}}
+.tx{font-size:clamp(21px,5.4vw,28px);line-height:1.65;font-weight:600;text-align:start;width:100%}
+.tx span{border-radius:8px;transition:background .2s}.tx span.on{background:rgba(245,192,74,.3);box-shadow:0 0 0 3px rgba(245,192,74,.3)}
+.dots{display:flex;gap:6px;justify-content:center}.dots i{width:10px;height:10px;border-radius:99px;background:var(--line)}.dots i.on{background:var(--gold)}
+.mem{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:100%;max-width:460px}
+.mem button{aspect-ratio:3/4;border-radius:16px;border:0;font:inherit;cursor:pointer;background:linear-gradient(135deg,#2F6FD6,#5AA9FF);color:#FFE27A;display:grid;place-items:center;align-content:center;gap:2px;font-size:clamp(28px,8.6vw,44px);padding:4px;font-weight:900;box-shadow:inset 0 -5px 0 rgba(0,0,0,.18)}
+.mem button.up{background:#FFF7E6;color:#2A1C00;animation:flip .25s ease-out}.mem button.got{background:rgba(62,220,151,.22);color:var(--ink);box-shadow:inset 0 0 0 2px var(--ok)}
+.mem button small{font-size:12px;font-weight:700;line-height:1.2}
+@keyframes flip{from{transform:rotateY(90deg)}to{transform:none}}
+.kq{width:100%;display:grid;gap:12px}.kq .q{font-size:clamp(22px,5.6vw,30px);font-weight:800;line-height:1.35}
+.kq .o{display:grid;gap:10px}
+.kq .o button{appearance:none;font:inherit;font-size:20px;font-weight:700;padding:14px 16px;border-radius:18px;border:2px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);cursor:pointer;text-align:start;display:flex;gap:12px;align-items:center}
+.kq .o button .e{font-size:30px;line-height:1}
+.kq .o button.ok{border-color:var(--ok);background:rgba(62,220,151,.18)}.kq .o button.no{border-color:#FF6B6B;background:rgba(255,107,107,.15)}
+.kq .why{font-size:18px;color:var(--muted)}
+.cnt{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.cnt button{appearance:none;min-width:92px;font:inherit;font-size:42px;font-weight:900;padding:10px 14px;border-radius:20px;border:2px solid var(--line);background:rgba(255,255,255,.07);color:var(--ink);cursor:pointer;display:grid;justify-items:center;line-height:1.1}
+.cnt button small{font-size:11px;letter-spacing:0;color:var(--gold);white-space:nowrap;line-height:1.3}
+.cnt button.ok{border-color:var(--ok);background:rgba(62,220,151,.2)}
+.yay{display:grid;gap:12px;justify-items:center;position:relative;padding-top:30px}
+.burst{position:relative;width:1px;height:1px}.burst span{position:absolute;font-size:30px;left:0;top:0;animation:pop 1.3s ease-out both;transform:translate(-50%,-50%)}
+@keyframes pop{0%{transform:translate(-50%,-50%) scale(.3);opacity:0}30%{opacity:1}100%{transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y))) scale(1);opacity:0}}
+.big{font-size:clamp(30px,8vw,46px);font-weight:900;line-height:1.15}
 .gelt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) 76px auto;gap:6px;align-items:center}
 .gelt select,.gelt input{font:inherit;font-size:15px;padding:9px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-width:0}
 @media (max-width:420px){.gelt{grid-template-columns:1fr 1fr}.gelt .btn{grid-column:1/-1}}
@@ -126,10 +166,17 @@ details summary{cursor:pointer;font-weight:800;font-size:17px}
     <div class="meno" id="meno"></div>
     <div class="when" id="when"></div>
     <button class="btn" type="button" id="goLight" style="font-size:20px;padding:16px 28px">🕯️ מדליקים יחד</button>
-    <div class="row" style="justify-content:center">
+    <div class="row adult" style="justify-content:center">
       <select id="city" aria-label="עיר" style="width:auto"></select>
       <select id="minhag" aria-label="מתי מדליקים" style="width:auto"><option value="shkia">בשקיעה</option><option value="tzeit">בצאת הכוכבים</option></select>
     </div>
+  </section>
+
+  <section class="card kc" id="kidsCard">
+    <div class="kh"><h2 id="kcH">🧒 פינת הילדים</h2><span class="kst" id="kcStars"></span></div>
+    <div class="meno mini" id="kMeno" role="img" aria-label="החנוכייה שלי"></div>
+    <p class="fine" id="kcNote" style="text-align:center"></p>
+    <div class="kt" id="kcTiles"></div>
   </section>
 
   <section class="card">
@@ -138,7 +185,7 @@ details summary{cursor:pointer;font-weight:800;font-size:17px}
     <p class="fine">ביום שישי מדליקים לפני נרות השבת, ובמוצאי שבת אחרי ההבדלה. הנרות צריכים לדלוק לפחות חצי שעה אחרי צאת הכוכבים, ובערב שבת יותר. צריך 44 נרות לכל החג, כולל השמש.</p>
   </section>
 
-  <section class="card">
+  <section class="card adult">
     <h2>🔔 תזכורת בכל ערב</h2>
     <p class="fine" id="remNote">הטלפון יזכיר לפני זמן ההדלקה, בכל אחד משמונת הערבים.</p>
     <div class="row" id="remRow"></div>
@@ -176,7 +223,7 @@ details summary{cursor:pointer;font-weight:800;font-size:17px}
     <div class="row" id="colorBtns"></div>
   </section>
 
-  <section class="card">
+  <section class="card adult">
     <h2>🪙 דמי חנוכה</h2>
     <p class="fine">מי קיבל ממי וכמה, כדי לזכור להגיד תודה (ולדעת כמה נאסף בקופה). נשמר רק בטלפון.</p>
     <form class="gelt" id="geltForm">
@@ -200,15 +247,7 @@ details summary{cursor:pointer;font-weight:800;font-size:17px}
     <div class="song" id="maoz"></div>
   </section>
 
-  <section class="card story">
-    <h2>📖 הסיפור של חנוכה, לילדים</h2>
-    <p>לפני יותר מאלפיים שנה שלט בארץ ישראל המלך היווני אנטיוכוס. הוא רצה שכולם יחיו כמו היוונים, ואסר על היהודים לשמור שבת, ללמוד תורה ולחגוג את החגים.</p>
-    <p>מתתיהו הכהן וחמשת בניו לא הסכימו. הם יצאו להילחם, ויהודה, הבן האמיץ, הוביל אותם. קראו להם המכבים. הם היו מעטים מול צבא גדול וחזק, ובכל זאת ניצחו.</p>
-    <p>כשהמכבים חזרו לבית המקדש בירושלים, הוא היה הרוס ומלוכלך. הם ניקו אותו ורצו להדליק את המנורה, אבל מצאו רק פך שמן קטן אחד, טהור, שהספיק ליום אחד.</p>
-    <p>והנה קרה נס: השמן דלק שמונה ימים, עד שהכינו שמן חדש. לכן אנחנו מדליקים נרות שמונה ימים, אוכלים לביבות וסופגניות בשמן ומסובבים סביבון שכתוב עליו: נס גדול היה פה.</p>
-  </section>
-
-  <section class="card" style="text-align:center">
+  <section class="card adult" style="text-align:center">
     <h2>✨ ברכה לחג</h2>
     <p class="fine">שולחים למשפחה ולחברים את זמני ההדלקה, עם חנוכייה שאפשר להדליק יחד.</p>
     <button class="btn" type="button" id="share">שליחה בוואטסאפ</button>
@@ -553,6 +592,186 @@ details summary{cursor:pointer;font-weight:800;font-size:17px}
     var text = "🕎 חג אורים שמח!\nזמני הדלקת נרות חנוכה ב" + place().name + ":\n" + lines2.join("\n") + "\n\nחנוכייה להדליק יחד, סביבון ומעוז צור: https://chanukah.hania360.com/";
     window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank");
   });
+
+  // ---- the children's corner ----------------------------------------------------------------------
+  // Four short activities. Finishing one (once a day each) gives 2 stars: in HaniaKids they go to the child's
+  // wallet in HaniaMasach, and on each of the eight days one more candle lights in the child's own menorah.
+  var QS = new URLSearchParams(location.search), KIDN = (QS.get("kid") || "").slice(0, 20), KIDAV = (QS.get("av") || "").slice(0, 8);
+  var IN_HUB = QS.get("in") === "hub" && window.parent !== window;
+  if (KIDN || location.hash === "#kids") document.body.classList.add("kidm");
+  S.kc = S.kc && typeof S.kc === "object" ? S.kc : {};
+  function kc() { var o = S.kc[KIDN || "_"] = S.kc[KIDN || "_"] || {}; o.d = o.d || {}; o.n = o.n || {}; o.st = o.st || 0; return o; }
+  function dkey(d) { return (d || new Date()).toLocaleDateString("en-CA"); }
+  function yearKey(c) { return dkey(c.list[0].d); }
+  function doneToday(id) { return (kc().d[dkey()] || []).indexOf(id) >= 0; }
+  function finish(id) {
+    var o = kc(), d = dkey(), list = o.d[d] = o.d[d] || [], first = list.indexOf(id) < 0, c = current(new Date());
+    if (first) {
+      list.push(id); o.st += 2;
+      if (c.today) { var y = o.n[yearKey(c)] = o.n[yearKey(c)] || {}; y[c.today.n] = 1; }
+      Object.keys(o.d).sort().slice(0, -40).forEach(function (x) { delete o.d[x]; });
+      save(); if (IN_HUB) try { parent.postMessage({ hania: "stars", n: 2, src: "חנוכה" }, "*"); } catch (e) {}
+    }
+    drawKids(); return first;
+  }
+  function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+
+  // Reading aloud: only with a Hebrew voice on the device (otherwise the text is read by an adult, or by the child).
+  var heVoice = null, sayGen = 0;
+  function findVoice() { try { var he = speechSynthesis.getVoices().filter(function (v) { return /^(he|iw)/i.test(v.lang); }); heVoice = he.filter(function (v) { return /Carmit|Google/i.test(v.name); })[0] || he[0] || null; } catch (e) { heVoice = null; } }
+  if ("speechSynthesis" in window) { findVoice(); try { speechSynthesis.addEventListener("voiceschanged", findVoice); } catch (e) {} }
+  function stopSay() { sayGen++; try { speechSynthesis.cancel(); } catch (e) {} }
+  function say(t, done) {
+    if (!heVoice) { if (done) done(false); return false; }
+    var g = ++sayGen; try { speechSynthesis.cancel(); } catch (e) {}
+    setTimeout(function () { if (g !== sayGen) return; try { var u = new SpeechSynthesisUtterance(t); u.lang = "he-IL"; u.voice = heVoice; u.rate = 0.9; u.pitch = 1.05;
+      u.onend = function () { if (g === sayGen && done) done(true); }; u.onerror = function () { if (g === sayGen && done) done(false); }; speechSynthesis.speak(u); } catch (e) { if (done) done(false); } }, 80);
+    return true;
+  }
+
+  // A full-screen stage for one activity; the phone's Back closes it.
+  var closer = null;
+  function stage(title) {
+    var host = $("lightHost"), box = el("div", { class: "kbox" });
+    var close = function (fromPop) { closer = null; stopSay(); host.replaceChildren(); document.body.style.overflow = ""; drawKids(); if (!fromPop && history.state && history.state.kplay) history.back(); };
+    host.replaceChildren(el("div", { class: "lightv", role: "dialog", "aria-label": title }, [el("div", { class: "top" }, [el("b", { style: "font-size:20px", text: title }), el("span", { style: "margin-inline-start:auto" }),
+      el("button", { class: "btn ghost small", type: "button", text: "✕ סגירה", onclick: function () { close(); } })]), box]));
+    document.body.style.overflow = "hidden"; history.pushState({ kplay: 1 }, ""); closer = close;
+    return { box: box, close: close };
+  }
+  addEventListener("popstate", function () { if (closer) closer(true); });
+  addEventListener("keydown", function (e) { if (closer && (e.key === "Escape" || e.keyCode === 10009 || e.keyCode === 461)) { e.preventDefault(); closer(); } });
+  function yay(st, id, again) {
+    var first = finish(id), c = current(new Date()), parts = ["⭐", "✨", "🕯️", "⭐", "🍩", "✨", "⭐", "🕯️", "✨", "⭐"];
+    chime(784); setTimeout(function () { chime(1046.5); }, 160); say("כל הכבוד" + (KIDN ? " " + KIDN : "") + "!");
+    st.box.replaceChildren(el("div", { class: "yay" }, [el("div", { class: "burst", "aria-hidden": "true" }, parts.map(function (x, i) { var a = i / parts.length * 2 * Math.PI; return el("span", { style: "--x:" + Math.round(Math.cos(a) * 140) + "px;--y:" + Math.round(Math.sin(a) * 90) + "px;animation-delay:" + (i * 40) + "ms", text: x }); })),
+      el("div", { class: "big", text: "🎉 כל הכבוד" + (KIDN ? ", " + KIDN : "") + "!" }),
+      el("p", { style: "font-size:20px;font-weight:700", text: first ? "⭐ +2 כוכבים" + (c.today ? " · והנר של היום דולק בחנוכייה שלך" : "") : "על זה כבר קיבלת כוכבים היום. אפשר לשחק שוב בשביל הכיף!" }),
+      el("div", { class: "row", style: "justify-content:center" }, [el("button", { class: "btn", type: "button", text: "🔄 עוד פעם", onclick: function () { st.close(); setTimeout(again, 50); } }), el("button", { class: "btn ghost", type: "button", text: "חזרה לפינת הילדים", onclick: function () { st.close(); } })])]));
+    var b = st.box.querySelector(".btn"); if (b) b.focus();
+  }
+
+  // 1. The story, page by page, read aloud with the sentence lit up. "a|b": a is shown, b is read.
+  var STORY = [
+    [["👑", "🏛️"], "#3B2A6B", "#1C2350", ["לפני יותר מאלפיים שנה, שלט בארץ ישראל מלך יווני בשם אנטיוכוס.", "הוא רצה שכל היהודים יחיו כמו היוונים.", "הוא אסר עליהם לשמור שבת וללמוד תורה."]],
+    [["👴", "⚔️", "👦"], "#1F4E5F", "#13214A", ["בעיר מודיעין גר מתתיהו הכהן עם חמשת בניו.", "הם אמרו: אנחנו לא מוותרים על התורה!", "הם יצאו להילחם, ויהודה, הבן האמיץ, עמד בראשם.", "קראו להם המכבים."]],
+    [["🛡️", "🐘", "💪"], "#5B2C2C", "#1C2350", ["המכבים היו מעטים, וצבא היוונים היה גדול וחזק. היו לו אפילו פילים!", "אבל המכבים היו אמיצים, ובעזרת השם הם ניצחו."]],
+    [["🏛️", "🧹", "✨"], "#2B4A7A", "#13214A", ["המכבים הגיעו לבית המקדש בירושלים. הכול היה מלוכלך ושבור.", "הם ניקו ותיקנו, וחנכו את בית המקדש מחדש. לכן החג נקרא חנוכה.", "עכשיו רצו להדליק את המנורה."]],
+    [["🔍", "🏺"], "#6B4A1F", "#1C2350", ["הם חיפשו שמן זית טהור, ומצאו רק פך קטן אחד, עם החותם של הכהן הגדול.", "השמן הספיק רק ליום אחד."]],
+    [["🕎", "🔥"], "#7A4A10", "#13214A", ["ואז קרה נס!", "השמן הקטן דלק שמונה ימים שלמים, עד שהכינו שמן חדש."]],
+    [["🍩", "🕯️", "🥔"], "#3B2A6B", "#0A1430", ["לכן בחנוכה מדליקים נרות שמונה ימים, ואוכלים סופגניות ולביבות בשמן.", "ומסובבים סביבון שכתוב עליו נ ג ה פ: נס גדול היה פה!|ומסובבים סביבון שכתוב עליו: נס גדול היה פה!", "חג אורים שמח!"]]
+  ];
+  function openStory() {
+    var st = stage("📖 הסיפור של חנוכה"), pg = 0, playing = false, spans = [];
+    var draw = function () {
+      var p = STORY[pg]; spans = p[3].map(function (t) { var x = el("span", { text: t.split("|")[0] + " " }); x.dataset.say = t.split("|")[1] || t; return x; });
+      var last = pg === STORY.length - 1;
+      var play = el("button", { class: "btn", type: "button", text: playing ? "⏸ עצירה" : "🔊 הקריאו לי", onclick: function () { if (playing) { playing = false; stopSay(); mark(-1); draw(); } else { playing = true; draw(); read(0); } } });
+      st.box.replaceChildren(el("div", { class: "scene", style: "--s1:" + p[1] + ";--s2:" + p[2], "aria-hidden": "true" }, p[0].map(function (e) { return el("span", { text: e }); })),
+        el("p", { class: "tx" }, spans),
+        el("div", { class: "dots" }, STORY.map(function (x, i) { return el("i", { class: i === pg ? "on" : "" }); })),
+        el("div", { class: "row", style: "justify-content:center" }, [
+          el("button", { class: "btn ghost", type: "button", text: "→ הקודם", disabled: pg ? null : "", onclick: function () { turn(-1); } }),
+          heVoice ? play : null,
+          el("button", { class: "btn" + (heVoice ? " ghost" : ""), type: "button", text: last ? "✓ סיימתי" : "הבא ←", onclick: function () { if (last) { playing = false; stopSay(); yay(st, "story", openStory); } else turn(1); } })]));
+    };
+    var mark = function (i) { spans.forEach(function (x, j) { x.classList.toggle("on", j === i); }); };
+    var turn = function (d) { stopSay(); pg = Math.max(0, Math.min(STORY.length - 1, pg + d)); draw(); if (playing) read(0); };
+    var read = function (i) {
+      if (!playing) return;
+      if (i >= spans.length) { mark(-1); if (pg < STORY.length - 1) setTimeout(function () { if (playing) { pg++; draw(); read(0); } }, 700); else { playing = false; setTimeout(function () { yay(st, "story", openStory); }, 600); } return; }
+      mark(i); say(spans[i].dataset.say, function (ok) { if (!playing) return; if (!ok) { playing = false; mark(-1); draw(); return; } setTimeout(function () { read(i + 1); }, 250); });
+    };
+    draw();
+  }
+
+  // 2. Memory: pairs of Chanukah pictures, 12 cards (or 16 for older children).
+  var MEM = [["🕎", "חנוכייה"], ["🍩", "סופגנייה"], ["🏺", "פך שמן"], ["🕯️", "נר"], ["🔥", "אש"], ["🥔", "לביבה"], ["👑", "מלך"], ["🛡️", "מגן"]];
+  function openMem() {
+    var st = stage("🃏 משחק זיכרון"), pairs = S.memBig ? 8 : 6;
+    var deck = shuffle(MEM).slice(0, pairs), cards = shuffle(deck.concat(deck)), up = [], got = {}, moves = 0, lock = false, found = 0, btns = [];
+    var face = function (b, c) { b.replaceChildren(el("span", { text: c[0] }), el("small", { text: c[1] })); };
+    var grid = el("div", { class: "mem" }, cards.map(function (c, i) {
+      var b = el("button", { type: "button", "aria-label": "קלף " + (i + 1), text: "?", onclick: function () {
+        if (lock || got[i] || up.indexOf(i) >= 0) return;
+        b.classList.add("up"); face(b, c); up.push(i); say(c[1]); chime(NOTES[up.length * 2]);
+        if (up.length < 2) return;
+        moves++; info.textContent = "תורות: " + moves;
+        var a = up[0], bb = up[1]; up = [];
+        if (cards[a][0] === cards[bb][0]) {
+          got[a] = got[bb] = 1; found++; [a, bb].forEach(function (k) { btns[k].classList.remove("up"); btns[k].classList.add("got"); });
+          setTimeout(function () { chime(1046.5); }, 150);
+          if (found === pairs) setTimeout(function () { yay(st, "mem", openMem); }, 800);
+        } else { lock = true; setTimeout(function () { [a, bb].forEach(function (k) { btns[k].classList.remove("up"); btns[k].textContent = "?"; }); lock = false; }, 1000); }
+      } });
+      btns.push(b); return b; }));
+    var info = el("p", { class: "fine", text: "הופכים שני קלפים. אותה תמונה? זוג!" });
+    st.box.replaceChildren(grid, info, el("button", { class: "chip", type: "button", text: pairs === 8 ? "🙂 קל יותר: 12 קלפים" : "💪 קשה יותר: 16 קלפים", onclick: function () { S.memBig = pairs !== 8; save(); st.close(); setTimeout(openMem, 50); } }));
+    say("מוצאים זוגות!"); btns[0].focus();
+  }
+
+  // 3. A small quiz with pictures; the question and the answer are read aloud.
+  var KQ = [
+    ["כמה ימים חוגגים את חנוכה?", [["6️⃣", "שישה ימים"], ["8️⃣", "שמונה ימים"], ["🔟", "עשרה ימים"]], 1, "שמונה ימים, כמו שהשמן דלק שמונה ימים."],
+    ["איך קראו לגיבורים של חנוכה?", [["🛡️", "המכבים"], ["🏹", "הפלשתים"], ["🏛️", "הרומאים"]], 0, "יהודה המכבי ואחיו: המכבים."],
+    ["מה מצאו המכבים בבית המקדש?", [["💰", "ארגז זהב"], ["🏺", "פך שמן קטן"], ["📦", "קופסת עוגיות"]], 1, "פך שמן טהור אחד, שהספיק רק ליום אחד."],
+    ["מה כתוב על הסביבון בארץ ישראל?", [["🏠", "נס גדול היה פה"], ["🌍", "נס גדול היה שם"], ["🎉", "חג שמח לכולם"]], 0, "היה פה, בארץ ישראל! בחוץ לארץ כתוב: היה שם."],
+    ["איזה נר מדליקים קודם?", [["🕯️", "את השמש"], ["⬅️", "את הנר השמאלי"], ["⭐", "את הנר הכי קטן"]], 0, "קודם מדליקים את השמש, ואיתו מדליקים את שאר הנרות."],
+    ["בלילה השלישי, כמה נרות מדליקים, בלי השמש?", [["2️⃣", "שניים"], ["3️⃣", "שלושה"], ["4️⃣", "ארבעה"]], 1, "בכל לילה מוסיפים עוד נר. בלילה השלישי: שלושה נרות."],
+    ["מה אוכלים בחנוכה?", [["🍩", "סופגניות ולביבות"], ["🍽️", "מצות"], ["🍽️", "אוזני המן"]], 0, "מאכלים בשמן, לזכר נס פך השמן."],
+    ["למה מניחים את החנוכייה ליד החלון או הדלת?", [["👀", "כדי שכולם יראו את הנס"], ["🌬️", "כדי שיהיה קר"], ["🐈", "שהחתול לא יגיע"]], 0, "כדי לפרסם את הנס: שכל מי שעובר בחוץ יראה."]
+  ];
+  function openKq() {
+    var st = stage("🧠 חידון קטן"), i = 0, score = 0;
+    var draw = function () {
+      if (i >= KQ.length) { st.box.replaceChildren(el("div", { class: "big", text: score + " מתוך " + KQ.length })); setTimeout(function () { yay(st, "quiz", openKq); }, 1300); return; }
+      var q = KQ[i], order = shuffle([0, 1, 2]), answered = false, why = el("p", { class: "why" }), nx = el("button", { class: "btn", type: "button", hidden: "", text: i + 1 < KQ.length ? "הבא ←" : "סיום ←", onclick: function () { i++; draw(); } });
+      var btns = order.map(function (k) { return el("button", { type: "button", onclick: function () {
+        if (answered) return; answered = true; var ok = k === q[2]; if (ok) score++;
+        btns.forEach(function (b, j) { if (order[j] === q[2]) b.classList.add("ok"); else if (b === this) b.classList.add("no"); }, this);
+        chime(ok ? 1046.5 : 330); why.textContent = (ok ? "✅ נכון! " : "לא נורא! ") + q[3]; say(why.textContent.replace("✅ ", "")); nx.hidden = false; nx.focus();
+      } }, [el("span", { class: "e", text: q[1][k][0] }), el("span", { text: q[1][k][1] })]); });
+      st.box.replaceChildren(el("div", { class: "kq" }, [el("div", { class: "dots" }, KQ.map(function (x, j) { return el("i", { class: j <= i ? "on" : "" }); })), el("div", { class: "q", text: q[0] }), el("div", { class: "o" }, btns), why, nx]));
+      say(q[0] + " " + order.map(function (k) { return q[1][k][1]; }).join(", ")); btns[0].focus();
+    };
+    draw();
+  }
+
+  // 4. For the little ones (3-6): how many candles are lit? Five rounds, the number with dots to count.
+  var WORD = ["", "נר אחד", "שני נרות", "שלושה נרות", "ארבעה נרות", "חמישה נרות", "שישה נרות", "שבעה נרות", "שמונה נרות"];
+  function openCount() {
+    var st = stage("🔢 כמה נרות?"), round = 0, used = [];
+    var next = function () {
+      if (round >= 5) { yay(st, "count", openCount); return; }
+      var n; do { n = 1 + Math.floor(Math.random() * 8); } while (used.indexOf(n) >= 0); used.push(n); round++;
+      var others = shuffle([1, 2, 3, 4, 5, 6, 7, 8].filter(function (x) { return x !== n && Math.abs(x - n) <= 3; })).slice(0, 2), done = false;
+      var meno = el("div", { class: "meno" }); menorah(meno, n, function () { return true; });
+      var btns = shuffle([n].concat(others)).map(function (x) { return el("button", { type: "button", "aria-label": String(x), onclick: function () {
+        if (done) return;
+        if (x === n) { done = true; this.classList.add("ok"); chime(1046.5); say("נכון! " + WORD[n]); setTimeout(next, 1500); }
+        else { chime(330); this.animate && this.animate([{ transform: "translateX(-6px)" }, { transform: "translateX(6px)" }, { transform: "none" }], { duration: 260 }); say("נסו לספור שוב"); }
+      } }, [el("b", { text: String(x) }), el("small", { text: new Array(x + 1).join("●") })]); });
+      st.box.replaceChildren(el("div", { class: "dots" }, [0, 1, 2, 3, 4].map(function (j) { return el("i", { class: j < round ? "on" : "" }); })),
+        el("div", { class: "big", style: "font-size:clamp(26px,7vw,38px)", text: "כמה נרות דולקים?" }), el("p", { class: "fine", text: "בלי השמש, הנר הגבוה באמצע" }), meno, el("div", { class: "cnt" }, btns));
+      say("כמה נרות דולקים?"); btns[0].focus();
+    };
+    next();
+  }
+
+  var ACTS = [["story", "📖", "הסיפור של חנוכה", "מקריאים לך", openStory], ["mem", "🃏", "משחק זיכרון", "מוצאים זוגות", openMem], ["quiz", "🧠", "חידון קטן", "8 שאלות עם תמונות", openKq], ["count", "🔢", "כמה נרות?", "לקטנטנים", openCount]];
+  function drawKids() {
+    var o = kc(), c = current(new Date()), lit = o.n[yearKey(c)] || {}, cnt = Object.keys(lit).length;
+    $("kcH").textContent = (KIDAV || "🧒") + " " + (KIDN ? "החנוכה של " + KIDN : "פינת הילדים");
+    $("kcStars").textContent = o.st ? "⭐ " + o.st : "";
+    menorah($("kMeno"), 8, function (i) { return !!lit[8 - i]; });
+    $("kcNote").textContent = c.today ? (lit[c.today.n] ? "✓ הנר של היום כבר דולק בחנוכייה שלך · " + cnt + " מתוך 8" : "הלילה נר " + NUM[c.today.n] + ". משחקים משהו אחד, והנר של היום נדלק בחנוכייה שלך") :
+      "בכל יום של חנוכה שמשחקים כאן, נדלק עוד נר בחנוכייה שלך. מתחילים ב" + dname(c.list[0].d) + " בערב. אפשר כבר להתאמן!";
+    $("kcTiles").replaceChildren.apply($("kcTiles"), ACTS.map(function (a) { return el("button", { type: "button", class: doneToday(a[0]) ? "done" : "", onclick: a[4] }, [el("span", { class: "e", text: a[1] }), el("b", { text: a[2] }), el("small", { text: a[3] })]); })
+      .concat([el("button", { type: "button", onclick: function () { $("dreidelCard").scrollIntoView({ behavior: "smooth", block: "start" }); } }, [el("span", { class: "e he", text: "נ ג ה פ" }), el("b", { text: "סביבון" }), el("small", { text: "מסובבים ומשחקים יחד" })])]));
+  }
+  if (document.body.classList.contains("kidm")) $("hero").before($("kidsCard"));
+  drawKids();
+  if (location.hash === "#kids" && !KIDN) setTimeout(function () { $("kidsCard").scrollIntoView({ block: "start" }); }, 100);
 
   render(); renderBless(); renderNames(); renderRem(); newGame(); resync();
   setInterval(function () { if (!$("lightHost").firstChild) render(); }, 30000);
