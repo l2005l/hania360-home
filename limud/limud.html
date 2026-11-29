@@ -93,13 +93,16 @@ a{color:var(--k)}
 .bub .who{display:flex;gap:8px;align-items:center;font-size:13.5px}.bub .kind{font-size:12px;font-weight:700;color:var(--muted)}
 .bub .k-קושיה{color:#B4361B}.bub .k-תירוץ{color:#1E7E54}.bub .k-מסקנה{color:#1E7E54}.bub .k-ראיה{color:#2F5BD3}
 .bub p{margin:0;font-size:16.5px;line-height:1.65}
+.bub .srcb{justify-self:start;border:0;background:none;padding:2px 0;font:inherit;font-size:13px;font-weight:700;color:#2F5BD3;cursor:pointer}
+.bub .stz b{color:var(--k)}.bub .stz .tr{color:#8A5A12;font-weight:600}
+.bub .stz{margin:4px 0 0;padding:8px 10px;border-radius:10px;background:#FBFAF6;border:1px solid var(--line);font-size:15.5px;line-height:1.75;color:#33384A}
 .bottom{margin:0;padding:10px 12px;border-radius:14px;background:#EEF9F3;line-height:1.65}
 .pod .ph{display:flex;gap:12px;align-items:center}.hosts{display:flex}.hosts span{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:900;font-size:19px;border:3px solid var(--paper)}
 .hosts .y{background:var(--k)}.hosts .n{background:#B4478F;margin-inline-start:-12px}
 .ctl{display:flex;gap:12px;justify-content:center;align-items:center}.ctl .btn{font-size:22px;padding:10px 18px}.ctl .play{font-size:30px;width:74px;height:74px;border-radius:50%;padding:0}
-.tr{display:grid;gap:6px;max-height:52vh;overflow:auto;padding:4px;border-radius:14px;background:#fff;border:1px solid var(--line)}
-.tr p{margin:0;padding:8px 10px;border-radius:12px;line-height:1.65;cursor:pointer}.tr p b{color:var(--k)}.tr p.n b{color:#B4478F}
-.tr p.on{background:color-mix(in srgb,var(--k2) 22%,#fff)}
+.trs{display:grid;gap:6px;max-height:52vh;overflow:auto;padding:4px;border-radius:14px;background:#fff;border:1px solid var(--line)}
+.trs p{margin:0;padding:8px 10px;border-radius:12px;line-height:1.65;cursor:pointer}.trs p b{color:var(--k)}.trs p.n b{color:#B4478F}
+.trs p.on{background:color-mix(in srgb,var(--k2) 22%,#fff)}
 .novoice{margin:0;padding:10px 12px;border-radius:12px;background:#FFF5DC;font-size:14.5px;line-height:1.6}
 .quiz .q,.yday .q{font:700 19px/1.5 var(--serif);margin:0}
 .opts{display:grid;gap:8px}.opt{appearance:none;text-align:start;font:inherit;font-size:16px;font-weight:600;padding:12px 14px;border-radius:14px;border:1.5px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
@@ -296,7 +299,7 @@ a{color:var(--k)}
   function daiKeep(k, v) { try { var c = JSON.parse(localStorage.getItem(DLS) || "{}"); c[k] = { v: v, t: Date.now() }; var ks = Object.keys(c).sort(function (a, b) { return c[b].t - c[a].t; }); ks.slice(24).forEach(function (x) { delete c[x]; }); localStorage.setItem(DLS, JSON.stringify(c)); } catch (e) {} }
   function daiHave(k) { try { var c = JSON.parse(localStorage.getItem(DLS) || "{}"); return c[k] ? c[k].v : null; } catch (e) { return null; } }
   function dai(ref, part, amud) {
-    var k = ref + ":" + part + (amud || ""), have = daiHave(k);
+    var k = "4:" + ref + ":" + part + (amud || ""), have = daiHave(k);
     if (have) return Promise.resolve(have);
     if (!DAI[k]) DAI[k] = fetch("/api/limud/daf", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ref: ref, part: part, amud: amud }) })
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) { daiKeep(k, j); return j; }).catch(function (e) { delete DAI[k]; throw e; });
@@ -329,13 +332,26 @@ a{color:var(--k)}
   var KIC = { "מקור": "📜", "שאלה": "❓", "קושיה": "⚡", "תירוץ": "💡", "ראיה": "🔎", "דעה": "🗣️", "הסבר": "ℹ️", "מסקנה": "✅" };
   var HUE = ["#2F5BD3", "#B4478F", "#0E8A69", "#C25E1A", "#6A4FD1", "#0F7C9E", "#9A3B3B", "#4F7A1F"];
   function hue(s) { var x = 0; for (var i = 0; i < s.length; i++) x = (x * 31 + s.charCodeAt(i)) >>> 0; return HUE[x % HUE.length]; }
-  function sugyaEl(s) {
-    var sides = {}, n = 0;
+  // the explanation itself, under the line that sums it up (the same passage the line was written from)
+  var STZ = {};
+  function stzText(a) { return STZ[a] || (STZ[a] = text("Steinsaltz on " + a, "hebrew")); }
+  function srcToggle(amud, n) {
+    var box = null, b = el("button", { class: "srcb", type: "button", "aria-expanded": "false", text: "📖 מה כתוב בביאור", onclick: function () {
+      if (box) { box.remove(); box = null; b.textContent = "📖 מה כתוב בביאור"; b.setAttribute("aria-expanded", "false"); return; }
+      box = el("p", { class: "stz", text: "טוען…" }); b.after(box); b.textContent = "▴ להסתיר"; b.setAttribute("aria-expanded", "true");
+      var mine = box;
+      stzText(amud).then(function (t) { if (mine !== box) return; var x = t[n - 1]; if (!x) { box.textContent = "הביאור לא נטען. נסו שוב."; return; } var p = brackets(rich(x, "stz")); box.replaceWith(p); box = p; });
+    } });
+    return b;
+  }
+  function sugyaEl(s, amud) {
+    var sides = {}, n = 0, seen = {};
     var bubbles = s.lines.map(function (l) {
+      var first = l.n && !seen[l.n]; if (l.n) seen[l.n] = 1;
       var who = l.who, g = /^הגמרא|^גמרא/.test(who), src = /משנה|ברייתא|מקור|פסוק|תורה/.test(who), side = g || src ? "" : (sides[who] == null ? (sides[who] = n++ % 2) : sides[who]) ? "l" : "r";
       return el("div", { class: "bub " + (g ? "g" : src ? "src" : side) + (l.kind === "מסקנה" ? " end" : "") }, [
         g || src ? null : el("span", { class: "av", style: "background:" + hue(who), text: who.replace(/^(רב|רבי|רבן|מר)\s+/, "").charAt(0) || "?" }),
-        el("div", { class: "bt" }, [el("div", { class: "who" }, [el("b", { text: who, style: g || src ? null : "color:" + hue(who) }), el("span", { class: "kind k-" + l.kind, text: (KIC[l.kind] || "") + " " + l.kind })]), el("p", { text: l.text })])]);
+        el("div", { class: "bt" }, [el("div", { class: "who" }, [el("b", { text: who, style: g || src ? null : "color:" + hue(who) }), el("span", { class: "kind k-" + l.kind, text: (KIC[l.kind] || "") + " " + l.kind })]), el("p", { text: l.text }), amud && first ? srcToggle(amud, l.n) : null])]);
     });
     return el("div", { class: "sugya" }, [el("h3", { text: s.title }), el("div", { class: "flow", "aria-label": "מהלך הסוגיה" }, s.lines.map(function (l, i) { return el("span", { title: l.kind, text: (KIC[l.kind] || "•") + (i < s.lines.length - 1 ? " ›" : "") }); })),
       el("div", { class: "bubs" }, bubbles), s.end ? el("p", { class: "bottom" }, [el("b", "📌 בשורה התחתונה: "), s.end]) : null]);
@@ -346,7 +362,7 @@ a{color:var(--k)}
       var sec = el("section", { class: "card chat" }), bar = loadBar("כותבים את העמוד כשיחה", 40);
       sec.append(el("div", { class: "amud", text: am === "a" ? "עמוד א׳" : "עמוד ב׳" }), bar.el); w.append(sec);
       var go = function () {
-        dai(ref, "chat", am).then(function (c) { bar.done(); sec.replaceChildren.apply(sec, [el("div", { class: "amud", text: am === "a" ? "עמוד א׳" : "עמוד ב׳" })].concat(c.sugyot.map(sugyaEl))); })
+        dai(ref, "chat", am).then(function (c) { bar.done(); sec.replaceChildren.apply(sec, [el("div", { class: "amud", text: am === "a" ? "עמוד א׳" : "עמוד ב׳" })].concat(c.sugyot.map(function (s) { return sugyaEl(s, ref + am); }))); })
           .catch(function (e) { bar.fail(); if (String(e && e.message) === "404") { sec.remove(); return; } daiFail(sec, function () { sec.replaceChildren((bar = loadBar("כותבים את העמוד כשיחה", 40)).el); go(); }); });
       };
       go();
@@ -370,7 +386,7 @@ a{color:var(--k)}
     if (POD.ref !== ref) { podStop(); POD.i = 0; POD.ref = ref; }
     POD.lines = p.lines;
     var vs = heVoices(), words = p.lines.reduce(function (s, l) { return s + l.t.split(/\s+/).length; }, 0), mins = Math.max(1, Math.round(words / 130 / (S.ps || 1)));
-    var list = el("div", { class: "tr" }, p.lines.map(function (l, i) { return el("p", { class: l.s === "נועם" ? "n" : "y", "data-i": String(i), onclick: function () { POD.i = i; if (POD.on) speak(); else mark(); } }, [el("b", { text: l.s + ": " }), l.t]); }));
+    var list = el("div", { class: "trs" }, p.lines.map(function (l, i) { return el("p", { class: l.s === "נועם" ? "n" : "y", "data-i": String(i), onclick: function () { POD.i = i; if (POD.on) speak(); else mark(); } }, [el("b", { text: l.s + ": " }), l.t]); }));
     var play = el("button", { class: "btn play", type: "button", "aria-label": "לנגן" }), pos = el("span", { class: "fine" });
     var mark = function () { [].forEach.call(list.children, function (x, i) { x.classList.toggle("on", i === POD.i); }); var c = list.children[POD.i]; if (c && POD.on) c.scrollIntoView({ block: "nearest", behavior: "smooth" }); pos.textContent = "שורה " + (POD.i + 1) + " מתוך " + p.lines.length + " · " + (mins === 1 ? "כדקה" : "כ־" + mins + " דקות"); play.textContent = POD.on ? "⏸" : "▶"; play.setAttribute("aria-label", POD.on ? "עצירה" : "לנגן"); };
     var voiceOf = function (s) { var y = vs[0], n = vs[1] || vs[0]; return s === "נועם" ? { v: n, p: vs[1] ? 1.05 : 1.25 } : { v: y, p: vs[1] ? 1 : 0.92 }; };
