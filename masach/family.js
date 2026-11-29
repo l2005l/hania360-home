@@ -60,7 +60,8 @@ export class MasachFamily {
     const f = this.f, watch = f.watch || [], hasKey = !!(this.env && this.env.YT_KEY), search = hasKey && !!f.search;
     const goal = this.goalView();
     if (kid) return { family: f.name, kids: [this.kidView(kid, f.kids[kid], false)], watch, search, hasKey, cc: f.cc !== false, goal, now: Date.now() };
-    return { family: f.name, kids: Object.entries(f.kids).map(([id, k]) => this.kidView(id, k, true)), watch, search, hasKey, searchOn: !!f.search, cc: f.cc !== false, goal, feed: f.feed.slice(-100), now: Date.now() };
+    const screens = Object.entries(f.scr || {}).filter(([, s]) => s.at > Date.now() - 45000 && f.kids[s.k]).map(([scr, s]) => ({ scr, k: s.k, title: s.title || "" }));
+    return { family: f.name, kids: Object.entries(f.kids).map(([id, k]) => this.kidView(id, k, true)), watch, search, hasKey, searchOn: !!f.search, cc: f.cc !== false, goal, feed: f.feed.slice(-100), screens, famTv: !!f.tvT, now: Date.now() };
   }
 
   async notify(to, msg) {
@@ -130,10 +131,24 @@ export class MasachFamily {
     if (p === "/key") return json({ key: (await vapidKeys(this.ctx.storage)).pub });
     const parent = b.key && b.key === f.key;
     const kid = !parent && b.t ? Object.keys(f.kids).find((id) => f.kids[id].t === b.t) : null;
+    // A family TV (paired once by a parent): it lists the children, and the chosen child's screen opens with that child's link.
+    if (!parent && !kid && b.tv && f.tvT && b.tv === f.tvT && p === "/state") return json({ family: f.name, tv: true, kids: Object.entries(f.kids).map(([id, k]) => { const v = this.kidView(id, k, true); return { id, name: v.name, emoji: v.emoji, color: v.color, left: v.left, running: v.running, asleep: v.asleep, daily: v.daily, bonus: v.bonus, t: v.t }; }), now: Date.now() });
     if (!parent && !kid) return json({ error: "auth" }, 403);
     if (p === "/search") return json(await this.search(b, kid, parent));
     if (p === "/list") return json(await this.episodes(b));
-    if (p === "/state") { const v = this.view(kid); await this.save(); return json(v); }
+    if (p === "/state") {
+      const v = this.view(kid);
+      const scr = kid && /^[A-Za-z0-9]{6,20}$/.test(String(b.scr || "")) ? String(b.scr) : "";
+      if (scr) {
+        f.scr = f.scr || {};
+        const s = f.scr[scr] || {};
+        if (s.cmd && b.ack && b.ack === s.cmd.id) delete s.cmd;
+        f.scr[scr] = { k: kid, at: Date.now(), title: clean(b.now, 80), cmd: s.k === kid ? s.cmd : undefined };
+        for (const [x, y] of Object.entries(f.scr)) if (y.at < Date.now() - 864e5) delete f.scr[x];
+        v.cmd = f.scr[scr].cmd || null;
+      }
+      await this.save(); return json(v);
+    }
     if (p !== "/op") return json({ error: "not found" }, 404);
 
     const id = kid || (f.kids[b.k] ? b.k : ""), k = id ? f.kids[id] : null;
@@ -236,10 +251,24 @@ export class MasachFamily {
           case "searchOn": f.search = !!b.on; break;
           case "cc": f.cc = !!b.on; break;
           case "watchDel": f.watch = (f.watch || []).filter((x) => !(x.type === b.type && x.id === b.id)); break;
-          case "pairTv": { // sends one child's screen to a TV that shows a 4-digit code
-            if (!k || !/^\d{4}$/.test(String(b.code || ""))) return json({ error: "code" }, 400);
-            const r = await this.env.MASACH.get(this.env.MASACH.idFromName("pair")).fetch("https://m/pair", { method: "POST", body: JSON.stringify({ op: "give", code: b.code, link: "/#k-" + f.id + "-" + k.t }) }).then((x) => x.json());
+          case "pairTv": { // sends one child's screen (or, with k "*", the whole family's "who's watching?") to a TV that shows a 4-digit code
+            if (!(k || b.k === "*") || !/^\d{4}$/.test(String(b.code || ""))) return json({ error: "code" }, 400);
+            if (b.k === "*" && !f.tvT) f.tvT = token(16);
+            const link = b.k === "*" ? "/#tvf-" + f.id + "-" + f.tvT : "/#k-" + f.id + "-" + k.t;
+            const r = await this.env.MASACH.get(this.env.MASACH.idFromName("pair")).fetch("https://m/pair", { method: "POST", body: JSON.stringify({ op: "give", code: b.code, link }) }).then((x) => x.json());
             if (!r.ok) return json({ error: "code" }, 404);
+            break;
+          }
+          case "tvReset": f.tvT = token(16); f.scr = {}; break; // every family TV must be paired again
+          case "tvCmd": { // the phone as a remote: play one of the family's videos on that TV, or stop
+            const s = f.scr && f.scr[String(b.scr || "")];
+            if (!s || s.at < Date.now() - 90000) return json({ error: "screen" }, 404);
+            if (b.cmd === "stop") s.cmd = { id: token(6), c: "stop" };
+            else if (b.cmd === "play") {
+              const w = (f.watch || []).find((x) => x.type === (b.w && b.w.type) && x.id === (b.w && b.w.id));
+              if (!w) return json({ error: "video" }, 400);
+              s.cmd = { id: token(6), c: "play", w: { type: w.type, id: w.id, title: w.title, thumb: w.thumb || "" } };
+            } else return json({ error: "cmd" }, 400);
             break;
           }
           default: return json({ error: "op" }, 400);
