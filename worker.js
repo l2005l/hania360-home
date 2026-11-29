@@ -39,7 +39,8 @@ import KASEFETAPP, { FILES as KASEFET_FILES, IMAGES as KASEFET_IMAGES } from "./
 import KASEFET_CSP from "./kasefet/csp.js";
 import { VaultBox, vaultApi } from "./kasefet/vault.js";
 import SPORTAPP, { FILES as SPORT_FILES, IMAGES as SPORT_IMAGES } from "./sport/page.js";
-import { sportApi } from "./sport/api.js";
+import { sportApi, sportCal } from "./sport/api.js";
+import { SportHub, SportGroup } from "./sport/hub.js";
 import CHAGPAGE, { FILES as CHAG_FILES, IMAGES as CHAG_IMAGES } from "./chag/page.js";
 import LIMUDPAGE, { FILES as LIMUD_FILES, IMAGES as LIMUD_IMAGES } from "./limud/page.js";
 import { limudApi } from "./limud/api.js";
@@ -93,7 +94,7 @@ import SHIURIMAPP, { FILES as SHIURIM_FILES, IMAGES as SHIURIM_IMAGES } from "./
 import { tutorApi } from "./shiurim/tutor.js";
 import CHANUKAHAPP, { FILES as CHANUKAH_FILES, IMAGES as CHANUKAH_IMAGES } from "./chanukah/page.js";
 import { RideGroup, rideApi } from "./ride/group.js";
-export { QuizRoom, ParkHub, ShabbatHub, GiftGroup, RideGroup, FlightHub, EventRoom, StoryLimits, StatsHub, KibudCircle, PlayStore, GameRoom, MasachFamily, VaultBox, RegaRoom, ShigraFamily, LimudGroup, KitaFile, WidgetLink, HaniaBrief, HaniaSync, HaniaFrame, PartyRoom, FeedbackBox };
+export { SportHub, SportGroup, QuizRoom, ParkHub, ShabbatHub, GiftGroup, RideGroup, FlightHub, EventRoom, StoryLimits, StatsHub, KibudCircle, PlayStore, GameRoom, MasachFamily, VaultBox, RegaRoom, ShigraFamily, LimudGroup, KitaFile, WidgetLink, HaniaBrief, HaniaSync, HaniaFrame, PartyRoom, FeedbackBox };
 import BILLS, { FILES as BILLS_FILES, IMAGES as BILLS_IMAGES } from "./bills/page.js";
 const CSS = `
 :root{color-scheme:dark;font-family:Arial,"Noto Sans Hebrew",sans-serif;background:#071426;color:#f8fafc}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at 15% 85%,#351b53 0,transparent 30%),radial-gradient(circle at 80% 10%,#102c50 0,transparent 35%),#071426;color:#f8fafc}a{color:inherit}.shell{width:min(1080px,calc(100% - 32px));margin:auto;padding:34px 0 54px}.top{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:48px}.brand{display:flex;align-items:center;gap:10px;font-weight:800;text-decoration:none}
@@ -651,7 +652,7 @@ export default {
       if (/^\/f\/[A-Za-z0-9]{16}$/.test(url.pathname)) { const r = smallApp(new URL("/", url), REGAPAGE, REGA_FILES, REGA_IMAGES, "https://regatov.hania360.com/"); const h = new Headers(r.headers); h.set("x-robots-tag", "noindex"); h.set("referrer-policy", "no-referrer"); return new Response(r.body, { status: r.status, headers: h }); }
       return smallApp(url, REGAPAGE, REGA_FILES, REGA_IMAGES, "https://regatov.hania360.com/");
     }
-    if (url.hostname === "sport.hania360.com" || url.searchParams.get("app") === "sport" && /workers\.dev$/.test(url.hostname)) return url.pathname.startsWith("/api/sport/") ? sportApi(request, ctx) : url.pathname.startsWith("/api/shabbat/") ? shabbatApi(request, env || {}) : smallApp(url, SPORTAPP, SPORT_FILES, SPORT_IMAGES, "https://sport.hania360.com/");
+    if (url.hostname === "sport.hania360.com" || url.searchParams.get("app") === "sport" && /workers\.dev$/.test(url.hostname)) return url.pathname.startsWith("/api/sport/") ? sportApi(request, ctx, env) : url.pathname.startsWith("/cal/") ? sportCal(request, ctx) : url.pathname.startsWith("/api/shabbat/") ? shabbatApi(request, env || {}) : smallApp(url, SPORTAPP, SPORT_FILES, SPORT_IMAGES, "https://sport.hania360.com/");
     if (url.hostname === "shigra.hania360.com" || url.searchParams.get("app") === "shigra" && /workers\.dev$/.test(url.hostname)) return url.pathname === "/hsmart" ? shigraTimes() : url.pathname.startsWith("/api/shabbat/") ? shabbatApi(request, env || {}) : url.pathname === "/api/sipur/story" ? storyApi(request, env || {}) : url.pathname === "/api/shigra/fam" ? shigraApi(request, env || {}) : smallApp(url, SHIGRAAPP, SHIGRA_FILES, SHIGRA_IMAGES, "https://shigra.hania360.com/");
     if (url.hostname === "matalot.hania360.com" || url.searchParams.get("app") === "matalot" && /workers\.dev$/.test(url.hostname)) return url.pathname.startsWith("/api/shabbat/") ? shabbatApi(request, env || {}) : url.pathname === "/api/matalot/fam" ? shigraApi(request, env || {}, "chores") : smallApp(url, MATALOTPAGE, MATALOT_FILES, MATALOT_IMAGES, "https://matalot.hania360.com/");
     if (url.hostname === "race.hania360.com" || url.searchParams.get("app") === "race" && /workers\.dev$/.test(url.hostname)) return smallApp(url, RACEPAGE, RACE_FILES, RACE_IMAGES, "https://race.hania360.com/");

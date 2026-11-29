@@ -89,7 +89,7 @@ export class ShabbatHub {
     if (url.hostname === "internal" && p === "/internal/send") {
       if (!b || !okEndpoint(b.endpoint)) return json({ error: "endpoint" }, 400);
       const k = "f:" + (await idOf(b.endpoint));
-      await this.ctx.storage.put(k, { endpoint: b.endpoint, msg: { title: clean(b.title, 70), body: clean(b.body, 90), url: "/", at: Date.now() } });
+      await this.ctx.storage.put(k, { endpoint: b.endpoint, msg: { title: clean(b.title, 70), body: clean(b.body, 180), url: /^\/(#[a-z]+(\/\d{1,12})?)?$/.test(b.url || "") ? b.url : "/", at: Date.now() } });
       if (!(await this.wake(b.endpoint))) await this.ctx.storage.delete(k);
       return json({ ok: true });
     }
