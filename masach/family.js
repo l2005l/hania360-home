@@ -27,6 +27,20 @@ const MAX_KIDS = 6, WARN = 5 * 60000, KEEP_DAYS = 14, STAR_DAY = 60;
 const weekOf = (t = Date.now()) => { const d = IL(t), dow = new Date(d + "T12:00:00Z").getUTCDay(); return IL(t - dow * 864e5); };
 // Shabbat or a holiday now (Jerusalem's times): the parents' pushes about rewards wait until it ends.
 const resting = (t = Date.now()) => !!restNow(t, CITIES[0]);
+// Safe mode: the screens rest on Shabbat and holidays (from candle lighting until it ends, in the family's town),
+// and outside the hours the parents allowed. Returns null, or why and until when.
+const hm2m = (s) => { const m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(s || ""); return m ? +m[1] * 60 + +m[2] : null; };
+function lockOf(f, now = Date.now()) {
+  const sf = f.safe || {};
+  if (sf.shabbat) { const r = restNow(now, CITIES[sf.town] || CITIES[0]); if (r) return { why: "shabbat", name: r.name, until: r.until }; }
+  const a = hm2m(sf.from), z = hm2m(sf.to);
+  if (a != null && z != null && a !== z) {
+    const m = Math.floor(sinceMidnight() / 60000), open = a < z ? m >= a && m < z : m >= a || m < z;
+    if (!open) { const mid = now - sinceMidnight(); return { why: "hours", from: sf.from, until: mid + a * 60000 + (m >= a ? 864e5 : 0) }; }
+  }
+  return null;
+}
+const pinHash = async (fid, pin) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("masach-pin:" + fid + ":" + pin))), (x) => x.toString(16).padStart(2, "0")).join("");
 const mins = (n, lo, hi, d) => { n = Math.round(+n); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
 
 export class MasachFamily {
@@ -62,13 +76,19 @@ export class MasachFamily {
     if (g.week !== wk) { g.last = g.week ? { got: g.got || 0, done: !!g.done } : null; g.week = wk; g.got = 0; g.done = false; }
     return { title: g.title, target: g.target, got: g.got || 0, done: !!g.done, last: g.last || null };
   }
+  safeView() { const sf = this.f.safe || {}; return { shabbat: !!sf.shabbat, town: sf.town || 0, from: sf.from || "", to: sf.to || "", pin: !!sf.pin }; }
+  lockStop(lock) {
+    if (!lock) return;
+    for (const [id, k] of Object.entries(this.f.kids)) if (k.run) { k.used += Date.now() - k.run; k.run = 0; this.f.feed.push({ at: Date.now(), k: id, text: lock.why === "shabbat" ? "🕯️ " + lock.name + ": המסך נח" : "⏰ מחוץ לשעות המותרות: המסך נעצר" }); }
+  }
   view(kid) {
     const f = this.f, watch = f.watch || [], hasKey = !!(this.env && this.env.YT_KEY), search = hasKey && !!f.search;
     const goal = this.goalView();
-    const rewards = f.rewards || [], reqs = (f.reqs || []).filter((x) => !kid || x.k === kid).slice(-30);
-    if (kid) return { family: f.name, kids: [this.kidView(kid, f.kids[kid], false)], watch, search, hasKey, cc: f.cc !== false, goal, rewards, reqs, now: Date.now() };
+    const rewards = f.rewards || [], reqs = (f.reqs || []).filter((x) => !kid || x.k === kid).slice(-30), lock = lockOf(f), safe = this.safeView();
+    this.lockStop(lock);
+    if (kid) return { family: f.name, kids: [this.kidView(kid, f.kids[kid], false)], watch, search, hasKey, cc: f.cc !== false, goal, rewards, reqs, lock, safe, now: Date.now() };
     const screens = Object.entries(f.scr || {}).filter(([, s]) => s.at > Date.now() - 45000 && f.kids[s.k]).map(([scr, s]) => ({ scr, k: s.k, title: s.title || "" }));
-    return { family: f.name, kids: Object.entries(f.kids).map(([id, k]) => this.kidView(id, k, true)), watch, search, hasKey, searchOn: !!f.search, cc: f.cc !== false, goal, feed: f.feed.slice(-100), screens, famTv: !!f.tvT, rewards, reqs, wkOn: f.wkOn !== false, now: Date.now() };
+    return { family: f.name, kids: Object.entries(f.kids).map(([id, k]) => this.kidView(id, k, true)), watch, search, hasKey, searchOn: !!f.search, cc: f.cc !== false, goal, feed: f.feed.slice(-100), screens, famTv: !!f.tvT, rewards, reqs, wkOn: f.wkOn !== false, lock, safe, now: Date.now() };
   }
 
   async notify(to, msg) {
@@ -167,7 +187,7 @@ export class MasachFamily {
     const parent = b.key && b.key === f.key;
     const kid = !parent && b.t ? Object.keys(f.kids).find((id) => f.kids[id].t === b.t) : null;
     // A family TV (paired once by a parent): it lists the children, and the chosen child's screen opens with that child's link.
-    if (!parent && !kid && b.tv && f.tvT && b.tv === f.tvT && p === "/state") return json({ family: f.name, tv: true, kids: Object.entries(f.kids).map(([id, k]) => { const v = this.kidView(id, k, true); return { id, name: v.name, emoji: v.emoji, color: v.color, left: v.left, running: v.running, asleep: v.asleep, daily: v.daily, bonus: v.bonus, t: v.t }; }), now: Date.now() });
+    if (!parent && !kid && b.tv && f.tvT && b.tv === f.tvT && p === "/state") return json({ family: f.name, tv: true, kids: Object.entries(f.kids).map(([id, k]) => { const v = this.kidView(id, k, true); return { id, name: v.name, emoji: v.emoji, color: v.color, left: v.left, running: v.running, asleep: v.asleep, daily: v.daily, bonus: v.bonus, t: v.t }; }), lock: lockOf(f), now: Date.now() });
     if (!parent && !kid) return json({ error: "auth" }, 403);
     if (p === "/search") return json(await this.search(b, kid, parent));
     if (p === "/list") return json(await this.episodes(b));
@@ -190,7 +210,7 @@ export class MasachFamily {
     const id = kid || (f.kids[b.k] ? b.k : ""), k = id ? f.kids[id] : null;
     if (k) this.roll(k);
     switch (b.op) {
-      case "start": if (!k) return json({ error: "kid" }, 400); if (asleep(k) && kid) return json({ error: "bed" }, 400); if (!k.run && this.left(k) > 0) { k.run = Date.now(); k.ended = false; } break;
+      case "start": if (!k) return json({ error: "kid" }, 400); if (asleep(k) && kid) return json({ error: "bed" }, 400); if (kid && lockOf(f)) return json({ error: "lock" }, 400); if (!k.run && this.left(k) > 0) { k.run = Date.now(); k.ended = false; } break;
       case "pause": if (!k) return json({ error: "kid" }, 400); if (k.run) { k.used += Date.now() - k.run; k.run = 0; } break;
       case "sub": { // pushes: the parents hear when time is up and when minutes were earned; a child hears "5 minutes left"
         const ep = b.sub && b.sub.endpoint; if (!okEndpoint(ep)) return json({ error: "endpoint" }, 400);
@@ -268,6 +288,14 @@ export class MasachFamily {
         if (!resting()) await this.notify(["p"], { title: "🎁 " + k.name + " מבקש/ת פרס", body: r.e + " " + r.t + " · ⭐ " + r.p + ". מאשרים בבית של הילדים.", url: "https://kids.hania360.com/#rewards" });
         break;
       }
+      case "pinOk": {
+        if (!parent) return json({ error: "parent" }, 403);
+        const sf = f.safe || {}; if (!sf.pin) return json({ ok: true });
+        if ((f.pinWait || 0) > Date.now()) return json({ ok: false, wait: Math.ceil((f.pinWait - Date.now()) / 1000) });
+        const ok = (await pinHash(f.id, String(b.pin || "").slice(0, 8))) === sf.pin;
+        f.pinBad = ok ? 0 : (f.pinBad || 0) + 1; if (f.pinBad >= 5) { f.pinBad = 0; f.pinWait = Date.now() + 5 * 60000; }
+        await this.save(); return json({ ok });
+      }
       case "task": { // the child did something away from the screen and earns minutes
         if (!kid) return json({ error: "kid" }, 400);
         if (!k.bonusOn || k.tasks >= k.maxTasks || asleep(k)) return json({ error: "no bonus" }, 400);
@@ -326,6 +354,15 @@ export class MasachFamily {
             break;
           }
           case "wkOn": f.wkOn = !!b.on; break;
+          case "safe": { // safe mode: Shabbat and holidays (in which town), the allowed hours, the parents' PIN
+            const sf = f.safe = f.safe || {};
+            if (b.shabbat !== undefined) sf.shabbat = !!b.shabbat;
+            if (b.town !== undefined) sf.town = CITIES[+b.town] ? +b.town : 0;
+            if (b.from !== undefined) sf.from = hm2m(b.from) != null ? String(b.from) : "";
+            if (b.to !== undefined) sf.to = hm2m(b.to) != null ? String(b.to) : "";
+            if (b.pin !== undefined) { const pin = String(b.pin || ""); if (pin && !/^\d{4,8}$/.test(pin)) return json({ error: "pin" }, 400); sf.pin = pin ? await pinHash(f.id, pin) : ""; }
+            break;
+          }
           case "goal": { // the parents set (or clear) the weekly family challenge
             const title = clean(b.title, 40);
             if (!title) { delete f.goal; break; }

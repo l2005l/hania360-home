@@ -568,7 +568,7 @@ body.tv .read .w{font-size:min(14vh,12vw)}
   $("kSwitch").addEventListener("click", function () { if (S.tvf) { closePlayer(true); S.kid = null; S.mode = "tvf"; save(); location.hash = "tvf-" + S.tvf.f + "-" + S.tvf.tv; } });
   function kOp(body) { return api("op", Object.assign(body, kAuth())).then(drawKid).catch(function (e) { toast(e.code === "no bonus" ? "להיום כבר אין עוד דקות להרוויח" : "לא הצלחנו. מנסים שוב"); }); }
   var kCc = true;
-  function drawKid(j) { kCc = j.cc !== false; hasKey = !!j.hasKey; kData = j.kids[0]; drawWatch(j.watch || [], !!j.search); drawRead(); kAt = Date.now(); $("kWho").textContent = kData.emoji + " " + kData.name; document.documentElement.style.setProperty("--kc", kData.color); tickKid(); }
+  function drawKid(j) { kCc = j.cc !== false; hasKey = !!j.hasKey; kData = j.kids[0]; kData.lock = j.lock || null; drawWatch(j.watch || [], !!j.search); drawRead(); kAt = Date.now(); $("kWho").textContent = kData.emoji + " " + kData.name; document.documentElement.style.setProperty("--kc", kData.color); tickKid(); }
   function kLeft() { return kData ? (kData.running ? kData.left - (Date.now() - kAt) / 1000 : kData.left) : 0; }
   function beep(n) { try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); for (var i = 0; i < n; i++) { var o = audio.createOscillator(), g = audio.createGain(); o.frequency.value = 880; g.gain.value = 0.15; o.connect(g); g.connect(audio.destination); o.start(audio.currentTime + i * 0.35); o.stop(audio.currentTime + i * 0.35 + 0.18); } } catch (e) {} }
   // A bell: three soft notes, louder than the beep, repeated n times.
@@ -587,26 +587,35 @@ body.tv .read .w{font-size:min(14vh,12vw)}
     if (lastLeft != null && kData.running) { if (lastLeft > 300 && left <= 300) beep(2); if (lastLeft > 60 && left <= 60) chime(1); if (lastLeft > 0 && left <= 0) { chime(3); closePlayer(); loadKid(); } }
     tickPlayer(left);
     lastLeft = left;
-    var night = asleepNow();
-    if (night && playerEl) { closePlayer(); chime(2); }
-    $("kGo").hidden = left <= 0 || night;
-    drawBreak(left <= 0 || night, night);
+    var night = asleepNow(), lk = lockNow();
+    if ((night || lk) && playerEl) { closePlayer(); chime(2); }
+    $("kGo").hidden = left <= 0 || night || !!lk;
+    drawBreak(left <= 0 || night || !!lk, night, lk);
     drawPip(left);
     if (kData.running && left > 0) wake(true); else wake(false);
   }
   setInterval(function () { if (!$("kidv").hidden) tickKid(); }, 1000);
   function wake(on) { try { if (on && !lock && navigator.wakeLock && document.visibilityState === "visible") navigator.wakeLock.request("screen").then(function (l) { lock = l; l.addEventListener("release", function () { lock = null; }); }).catch(function () {}); if (!on && lock) { lock.release(); lock = null; } } catch (e) {} }
   var brkAct = null;
+  // Safe mode (set by the parents): the screen rests on Shabbat and holidays, and outside the allowed hours.
+  function lockNow() { var L = kData && kData.lock; return L && (!L.until || Date.now() < L.until) ? L : null; }
   function asleepNow() {
     if (!kData || !kData.bed) return false;
     var p = kData.bed.split(":"), b = +p[0] * 60 + +p[1], t = new Date().toLocaleTimeString("en-GB", { timeZone: "Asia/Jerusalem", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).split(":"), m = +t[0] * 60 + +t[1];
     return m >= b || m < 300;
   }
-  function drawBreak(on, night) {
-    var host = $("brkHost"), can = kData && kData.bonusOn && kData.tasks < kData.maxTasks && !night, mode = !on ? "" : night ? "night" : can ? "task" : "done";
+  function drawBreak(on, night, lk) {
+    var host = $("brkHost"), can = kData && kData.bonusOn && kData.tasks < kData.maxTasks && !night && !lk, mode = !on ? "" : lk ? "lock-" + lk.why : night ? "night" : can ? "task" : "done";
     if (host.getAttribute("data-mode") === mode && (mode || !host.firstChild)) return;
     host.setAttribute("data-mode", mode); host.textContent = "";
     if (!on) { brkAct = null; return; }
+    if (lk) {
+      var till = new Date(lk.until).toLocaleTimeString("he-IL", { timeZone: "Asia/Jerusalem", hour: "2-digit", minute: "2-digit" }), sh = lk.why === "shabbat", chag = sh && lk.name !== "שבת";
+      host.append(el("div", { class: "brk", role: "dialog", "aria-label": sh ? lk.name : "זמן מנוחה" }, sh
+        ? [el("div", { class: "em", text: chag ? "✨" : "🕯️" }), el("h1", (chag ? "חג שמח, " : "שבת שלום, ") + kData.name + "!"), el("p", { class: "act", text: chag ? "בחג המסך נח, וגם אנחנו." : "בשבת המסך נח, וגם אנחנו." }), el("p", { class: "lead", text: "נפגשים ב" + (chag ? "מוצאי החג" : "מוצאי שבת") + ", אחרי " + till + "." })]
+        : [el("div", { class: "em", text: "🌙" }), el("h1", "עכשיו זמן מנוחה"), el("p", { class: "act", text: "ההורים בחרו שעות למסך." }), el("p", { class: "lead", text: "המסך ייפתח ב־" + till + "." })]));
+      return;
+    }
     if (mode !== "task") {
       var eve = new Date().toLocaleTimeString("en-GB", { timeZone: "Asia/Jerusalem", hour: "2-digit", hourCycle: "h23" }) >= "18";
       host.append(el("div", { class: "brk", role: "dialog", "aria-label": night ? "לילה טוב" : "הזמן נגמר" }, mode === "night"
