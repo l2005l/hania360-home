@@ -81,6 +81,11 @@ h2{font-size:18px;font-weight:700}
 .addrow{display:flex;gap:8px}
 .addrow input{flex:1;min-width:0;border:0;border-radius:12px;padding:12px 14px;background:var(--surface);color:var(--ink)}
 .addrow button{flex:none;border:0;border-radius:12px;padding:0 16px;background:var(--ink);color:var(--surface);font-weight:700}
+.addrow .cam{background:var(--brand-soft);color:var(--brand);font-size:20px;padding:0 12px}
+.scan .chips{display:flex;flex-wrap:wrap;gap:6px}.scan .chips button{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:99px;padding:7px 12px;font:inherit;font-size:14px}
+.scan .chips button[aria-pressed="true"]{background:var(--brand);color:var(--on-brand);border-color:var(--brand)}
+.scan .scanimg{max-height:220px;border-radius:12px;object-fit:contain;justify-self:start}
+.scan input[type=date],.scan select{font:inherit;padding:9px 10px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
 .addrow .mic{background:var(--brand-soft);color:var(--brand);font-size:20px;padding:0 12px}.addrow .mic.on{background:var(--late);color:#fff;animation:micp 1.2s ease-in-out infinite}
 @keyframes micp{50%{box-shadow:0 0 0 8px color-mix(in srgb,var(--late) 25%,transparent)}}
 /* cars by plate */
@@ -420,7 +425,7 @@ textarea.vedit{width:100%;min-height:160px;border:1px solid var(--line);backgrou
     <div class="rings" id="areas"></div>
     <div class="add">
       <label for="smart">מה להוסיף?</label>
-      <form class="addrow" id="smartForm"><input id="smart" autocomplete="off" placeholder="למשל: דרכון נועה 05/2028"><button type="button" class="mic" id="micBtn" aria-label="להוסיף בקול" hidden>🎙️</button><button type="submit">הוספה</button></form>
+      <form class="addrow" id="smartForm"><input id="smart" autocomplete="off" placeholder="למשל: דרכון נועה 05/2028"><button type="button" class="cam" id="camBtn" aria-label="לצלם מסמך">📸</button><button type="button" class="mic" id="micBtn" aria-label="להוסיף בקול" hidden>🎙️</button><button type="submit">הוספה</button></form>
       <div class="examples" id="examples"></div>
       <div class="preview" id="preview" hidden></div>
     </div>
@@ -1613,6 +1618,70 @@ function renderBudget() {
   c.append(h("details", { class: "fine" }, h("summary", {}, v.files.length + " קבצים · " + yms.length + " חודשים"), h("ul", { class: "plist" }, Object.entries(state.budget.files).map(([k, f]) => h("li", {}, h("span", { class: "tt" }, f.name, h("small", {}, f.n + " שורות · נוסף " + short(f.at))), h("button", { class: "rowbtn", type: "button", onclick: () => { delete state.budget.files[k]; save(); renderBudget(); } }, "להסיר")))),
     h("p", { style: "margin:6px 0 0" }, "הקבצים נקראים רק בטלפון. נשמרים רק סכומים לפי סוג הוצאה וחודש, ושמות של חיובים שחוזרים.")));
 }
+// ---- A photo of a document: the phone reads the dates in it (on the phone itself, no AI service) ----------------------
+// Tesseract (Apache-2.0, served from this site) reads the picture; we look for dates and for a passport's or an ID's
+// machine-readable lines; the latest future date is offered as the expiry. The photo itself is not kept.
+const SCAN = [["passport", "🛂 דרכון"], ["id", "🪪 תעודת זהות"], ["license", "🚘 רישיון נהיגה"], ["test", "🚗 רישיון רכב (טסט)"], ["carins", "🛡️ ביטוח רכב"], ["warranty", "🧰 חשבונית או תעודת אחריות"], ["other", "📄 מסמך אחר"]];
+const EN_MON = { JAN: 1, FEB: 2, MAR: 3, APR: 4, MAY: 5, JUN: 6, JUL: 7, AUG: 8, SEP: 9, OCT: 10, NOV: 11, DEC: 12 };
+function datesIn(text) {
+  const out = new Map(), add = (y, m, d, w) => { y = +y < 100 ? 2000 + +y : +y; const x = y + "-" + pad(m) + "-" + pad(d); if (isDay(x) && y >= 1990 && y <= 2060) out.set(x, Math.max(out.get(x) || 0, w || 1)); };
+  const T = text.toUpperCase().replace(/[Oo](?=\d)|(?<=\d)[Oo]/g, "0");
+  // machine-readable lines (passport: 2 × 44, ID card: 3 × 30); the expiry is YYMMDD at a fixed place
+  const mrz = T.split(/\n/).map((l) => l.replace(/\s+/g, "").replace(/[«]/g, "<")).filter((l) => /^[A-Z0-9<]{28,46}$/.test(l) && l.includes("<"));
+  for (let i = 0; i < mrz.length; i++) {
+    const l = mrz[i];
+    if (l.length >= 42 && /^[A-Z0-9<]{9}\d[A-Z<]{3}\d{6}\d[MF<]\d{6}/.test(l)) { const e = l.slice(21, 27); add(e.slice(0, 2), e.slice(2, 4), e.slice(4, 6), 5); }
+    else if (l.length >= 28 && l.length <= 32 && /^\d{6}\d[MF<]\d{6}/.test(l)) { const e = l.slice(8, 14); add(e.slice(0, 2), e.slice(2, 4), e.slice(4, 6), 5); }
+  }
+  let m; const re1 = /(\d{1,2})\s?[./-]\s?(\d{1,2})\s?[./-]\s?(\d{4}|\d{2})(?!\d)/g; while ((m = re1.exec(T))) add(m[3], m[2], m[1]);
+  const re2 = /(\d{4})[./-](\d{1,2})[./-](\d{1,2})/g; while ((m = re2.exec(T))) add(m[1], m[2], m[3]);
+  const re3 = /(\d{1,2})\s?(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)[A-Z]*\s?[/ ]?\s?(\d{4}|\d{2})(?!\d)/g; while ((m = re3.exec(T))) add(m[3], EN_MON[m[2]], m[1], 2);
+  return [...out.entries()].map(([d, w]) => ({ d, w })).sort((a, b) => a.d.localeCompare(b.d));
+}
+let tessP = null;
+const loadTess = () => tessP || (tessP = new Promise((ok, no) => { if (window.Tesseract) return ok(); const sc = document.createElement("script"); sc.src = "/ocr/tesseract.min.js"; sc.onload = ok; sc.onerror = () => { tessP = null; no(new Error("load")); }; document.head.append(sc); }));
+async function prepImage(file) {
+  const bmp = await createImageBitmap(file), k = Math.min(1, 2200 / Math.max(bmp.width, bmp.height)), c = document.createElement("canvas");
+  c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  const x = c.getContext("2d"); x.filter = "grayscale(1) contrast(1.35)"; x.drawImage(bmp, 0, 0, c.width, c.height); return c;
+}
+async function ocr(file, onProgress) {
+  await loadTess();
+  const abs = (p) => location.origin + p;
+  const w = await Tesseract.createWorker("eng", 1, { workerPath: abs("/ocr/worker.min.js"), corePath: abs("/ocr/core"), langPath: abs("/ocr/lang"), gzip: true, logger: (m) => { if (m.status === "recognizing text" && onProgress) onProgress(m.progress); } });
+  try { const img = await prepImage(file); const r = await w.recognize(img); return r.data.text || ""; } finally { w.terminate(); }
+}
+function openScan() {
+  let kind = "passport", person = state.people[0] ? state.people[0].id : "";
+  const body = h("div", { class: "sec scan" }), st = h("p", { class: "fine", role: "status", style: "margin:0" });
+  const kinds = h("div", { class: "chips" }, SCAN.map(([k, n]) => h("button", { type: "button", "aria-pressed": String(k === kind), onclick: (e) => { kind = k; for (const b of kinds.children) b.setAttribute("aria-pressed", String(b === e.currentTarget)); who.hidden = !KINDS[k].person; } }, n)));
+  const who = h("div", { class: "chips" }, state.people.map((p) => h("button", { type: "button", "aria-pressed": String(p.id === person), onclick: (e) => { person = p.id; for (const b of who.children) b.setAttribute("aria-pressed", String(b === e.currentTarget)); } }, p.name)));
+  const res = h("div", { class: "sec" }), prev = h("img", { alt: "", hidden: true, class: "scanimg" });
+  const pick = h("input", { type: "file", accept: "image/*", capture: "environment", hidden: true, onchange: async (e) => {
+    const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+    prev.src = URL.createObjectURL(f); prev.hidden = false; res.textContent = ""; st.textContent = "קוראים את התאריכים, בטלפון עצמו... (בפעם הראשונה זה לוקח קצת יותר)";
+    try {
+      const text = await ocr(f, (p) => { st.textContent = "קוראים... " + Math.round(p * 100) + "%"; });
+      const ds = datesIn(text), fut = ds.filter((x) => x.d >= today);
+      let best = kind === "warranty" ? null : (fut.slice().sort((a, b) => b.w - a.w || b.d.localeCompare(a.d))[0] || null);
+      st.textContent = ds.length ? "מצאנו " + ds.length + (ds.length === 1 ? " תאריך" : " תאריכים") + ". בוחרים את הנכון:" : "לא מצאנו תאריך בתמונה. מצלמים שוב, קרוב ובאור טוב, או מקלידים.";
+      const inp = h("input", { type: "date", value: best ? best.d : "", "aria-label": "התאריך" });
+      const years = h("select", { "aria-label": "כמה שנים אחריות" }, [1, 2, 3, 5].map((n) => h("option", { value: String(n) }, n === 1 ? "שנה אחריות" : n + " שנות אחריות")));
+      res.append(...[
+        ds.length ? h("div", { class: "chips" }, ds.map((x) => h("button", { type: "button", "aria-pressed": String(best && x.d === best.d), onclick: (ev) => { inp.value = x.d; for (const b of ev.currentTarget.parentNode.children) b.setAttribute("aria-pressed", String(b === ev.currentTarget)); } }, short(x.d)))) : null,
+        field(kind === "warranty" ? "תאריך הקנייה" : "בתוקף עד", inp), kind === "warranty" ? years : null,
+        h("button", { class: "btn", type: "button", onclick: () => {
+          let d = inp.value; if (!isDay(d)) { toast("בוחרים תאריך"); return; }
+          if (kind === "warranty") d = addMonths(d, 12 * +years.value);
+          closeSheet(); openItem({ kind, person: KINDS[kind].person ? person : undefined, date: d, title: kind === "warranty" ? "אחריות" : undefined });
+        } }, "המשך ←")].filter(Boolean));
+    } catch (err) { st.textContent = err && err.message === "load" ? "אין חיבור כרגע. בפעם הראשונה צריך אינטרנט כדי לטעון את הקורא." : "לא הצלחנו לקרוא את התמונה. מנסים שוב."; }
+  } });
+  body.append(h("b", {}, "מה מצלמים?"), kinds, who, h("button", { class: "btn", type: "button", onclick: () => pick.click() }, "📷 לצלם או לבחור תמונה"), pick, prev, st, res,
+    h("p", { class: "fine", style: "margin:0" }, "התמונה נקראת בטלפון ולא נשלחת לשום מקום, ולא נשמרת. בדרכון ובתעודת זהות חכמה כדאי לצלם את השורות עם ה־<<< בתחתית."));
+  who.hidden = !KINDS[kind].person;
+  sheet("📸 צילום מסמך", body);
+}
 let filter = "all";
 const FILTERS = [["all", "הכול"], ["vac", "חופשות"], ["kids", "ילדים"], ["docs", "מסמכים"], ["car", "רכב"], ["bday", "ימי הולדת"], ["bills", "חשבונות"]];
 function yearEvents() {
@@ -2325,8 +2394,8 @@ let start = "now"; try { start = sessionStorage.getItem(KEY + "-tab") || "now"; 
 if (/^#(now|family|home|year)$/.test(location.hash)) start = location.hash.slice(1);
 go(start);
 setTimeout(refreshCars, 2500);
-$("boardBtn").addEventListener("click", boardSetup); $("bClose").addEventListener("click", closeBoard);
+$("boardBtn").addEventListener("click", boardSetup); $("camBtn").addEventListener("click", openScan); $("bClose").addEventListener("click", closeBoard);
 if (location.hash === "#board") openBoard();
-window.__haniaHome = { parseSmart, spokenDate, lookupCar, nextCharge, chargesBetween, nextVacation, state: () => state };
+window.__haniaHome = { parseSmart, spokenDate, lookupCar, datesIn, nextCharge, chargesBetween, nextVacation, state: () => state };
 })();
 </script>
