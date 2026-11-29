@@ -1,4 +1,5 @@
 import { groupApi } from "./group.js";
+import { dafApi } from "./dafai.js";
 // HaniaLimud's server side: help with the day's learning, from Workers AI.
 // The text itself comes from Sefaria (fetched here by its ref, never from the browser), so every answer is grounded
 // in the actual daf or halacha. The answers are labelled as AI help on the page, and are not a halachic ruling.
@@ -91,6 +92,7 @@ export async function limudApi(request, env, ctx) {
   const url = new URL(request.url);
   if (request.method === "OPTIONS") return new Response(null, { headers: { "access-control-allow-origin": "*", "access-control-allow-methods": "POST", "access-control-allow-headers": "content-type" } });
   if (url.pathname === "/api/limud/group" && request.method === "POST") return groupApi(request, env);
+  if (url.pathname === "/api/limud/daf" && request.method === "POST") return dafApi(request, env);
   if (!env.AI) return json({ error: "unavailable" }, 503);
   if (url.pathname === "/api/limud/table" && request.method === "POST") return table(request, env, ctx);
   if (url.pathname !== "/api/limud/ai" || request.method !== "POST") return json({ error: "not found" }, 404);

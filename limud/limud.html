@@ -71,6 +71,42 @@ input[type=time],select{font:inherit;border:1.5px solid var(--line);border-radiu
 a{color:var(--k)}
 @media print{header,.tabs,#rem,#credit,.hero .nav,.row .btn,.toast{display:none!important}body{background:#fff;padding:0}.card{box-shadow:none;break-inside:avoid}.hero{color:#000;background:none;box-shadow:none;padding:0}}
 :focus-visible{outline:3px solid var(--k2);outline-offset:2px}
+/* the daf explained: in brief, as a conversation, to listen to, a quiz */
+.modes{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:5px;position:sticky;top:6px;z-index:5;box-shadow:0 8px 18px -14px rgba(35,53,110,.6)}
+.modes button{appearance:none;border:0;background:none;border-radius:12px;padding:10px 2px;font:inherit;font-weight:800;font-size:15px;cursor:pointer;color:var(--muted)}
+.modes button[aria-selected="true"]{background:color-mix(in srgb,var(--k2) 22%,#fff);color:#5B3C08}
+.brief{background:linear-gradient(160deg,#FFFDF8,color-mix(in srgb,var(--k2) 10%,#FFFDF8))}
+.bh{display:flex;align-items:center;gap:8px;justify-content:space-between}.lvl{font-size:12.5px;font-weight:800;border-radius:99px;padding:3px 10px;background:color-mix(in srgb,var(--k) 10%,#fff);color:var(--k)}
+.topic{font:700 21px/1.45 var(--serif);margin:0}.intro,.take{margin:0;line-height:1.7}.take{padding:10px 12px;border-radius:14px;background:#FFF5DC}
+.pts{margin:0;padding-inline-start:22px;display:grid;gap:6px;line-height:1.65}.pts li::marker{color:var(--k2);font-weight:900}
+.sugya{display:grid;gap:10px;padding:8px 0 14px;border-bottom:1px dashed var(--line)}.sugya:last-child{border:0}
+.sugya h3{font:700 19px var(--serif);color:var(--k)}
+.flow{display:flex;flex-wrap:wrap;gap:2px;font-size:15px;opacity:.85}
+.bubs{display:grid;gap:8px}
+.bub{display:flex;gap:8px;align-items:flex-end;max-width:92%}.bub.l{justify-self:end;flex-direction:row-reverse}.bub.r{justify-self:start}
+.bub .av{flex:none;width:34px;height:34px;border-radius:50%;color:#fff;display:grid;place-items:center;font-weight:900;font-size:15px}
+.bub .bt{background:#fff;border:1px solid var(--line);border-radius:18px;padding:9px 12px;display:grid;gap:3px;box-shadow:0 1px 2px rgba(27,34,56,.05)}
+.bub.r .bt{border-end-start-radius:6px}.bub.l .bt{border-end-end-radius:6px;background:color-mix(in srgb,var(--k) 4%,#fff)}
+.bub.g{justify-self:stretch;max-width:100%}.bub.g .bt{width:100%;background:#F3F1EA;border-style:dashed}
+.bub.src{justify-self:stretch;max-width:100%}.bub.src .bt{width:100%;background:#FFF6E0;border-color:#EBD5A0}
+.bub.end .bt{border:2px solid #1E9E6A;background:#EEF9F3}
+.bub .who{display:flex;gap:8px;align-items:center;font-size:13.5px}.bub .kind{font-size:12px;font-weight:700;color:var(--muted)}
+.bub .k-קושיה{color:#B4361B}.bub .k-תירוץ{color:#1E7E54}.bub .k-מסקנה{color:#1E7E54}.bub .k-ראיה{color:#2F5BD3}
+.bub p{margin:0;font-size:16.5px;line-height:1.65}
+.bottom{margin:0;padding:10px 12px;border-radius:14px;background:#EEF9F3;line-height:1.65}
+.pod .ph{display:flex;gap:12px;align-items:center}.hosts{display:flex}.hosts span{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:900;font-size:19px;border:3px solid var(--paper)}
+.hosts .y{background:var(--k)}.hosts .n{background:#B4478F;margin-inline-start:-12px}
+.ctl{display:flex;gap:12px;justify-content:center;align-items:center}.ctl .btn{font-size:22px;padding:10px 18px}.ctl .play{font-size:30px;width:74px;height:74px;border-radius:50%;padding:0}
+.tr{display:grid;gap:6px;max-height:52vh;overflow:auto;padding:4px;border-radius:14px;background:#fff;border:1px solid var(--line)}
+.tr p{margin:0;padding:8px 10px;border-radius:12px;line-height:1.65;cursor:pointer}.tr p b{color:var(--k)}.tr p.n b{color:#B4478F}
+.tr p.on{background:color-mix(in srgb,var(--k2) 22%,#fff)}
+.novoice{margin:0;padding:10px 12px;border-radius:12px;background:#FFF5DC;font-size:14.5px;line-height:1.6}
+.quiz .q,.yday .q{font:700 19px/1.5 var(--serif);margin:0}
+.opts{display:grid;gap:8px}.opt{appearance:none;text-align:start;font:inherit;font-size:16px;font-weight:600;padding:12px 14px;border-radius:14px;border:1.5px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+.opt.ok{border-color:#1E9E6A;background:#EEF9F3}.opt.no{border-color:#C2311F;background:#FCE9E6}
+.why{margin:0;color:var(--muted);line-height:1.6}.why:empty{display:none}
+.big{font-size:34px;font-weight:900;text-align:center}
+.yday{border:1.5px dashed color-mix(in srgb,var(--k) 30%,#fff)}
 </style>
 <div class="wrap">
   <header><a class="logo" href="https://yahadut.hania360.com/"><img src="/icons/icon-192.png" alt=""><span>Hania<b>Limud</b></span></a><span class="sp"></span><span class="streak" id="streak"></span></header>
@@ -190,7 +226,7 @@ a{color:var(--k)}
     var b1 = el("button", { class: "btn small", type: "button", text: kind === "daf" ? "✨ הסבר פשוט של הדף" : "✨ בשפה פשוטה" }), b2 = el("button", { class: "btn small ghost", type: "button", text: "❓ שאלות חזרה" });
     b1.onclick = function () { ask("explain", b1); }; b2.onclick = function () { ask("quiz", b2); };
     var f = el("form", { class: "row", onsubmit: function (e) { e.preventDefault(); ask("ask"); } }, [q, el("button", { class: "btn small", type: "submit", text: "לשאול" })]);
-    return el("section", { class: "card ai" }, [el("h2", "🤝 חברותא: עזרה בלימוד"), el("div", { class: "row" }, [b1, b2]), f, ans,
+    return el("section", { class: "card ai" }, [el("h2", kind === "daf" ? "🤝 שאלה על הדף" : "🤝 חברותא: עזרה בלימוד"), kind === "daf" ? null : el("div", { class: "row" }, [b1, b2]), f, ans,
       el("p", { class: "fine", text: "התשובות נכתבות בבינה מלאכותית שקוראת את הטקסט של היום. יכולות להיות בהן טעויות, ולהלכה למעשה שואלים רב." })]);
   }
 
@@ -214,7 +250,7 @@ a{color:var(--k)}
   function dotted(it) { return it.url || String(it.ref).replace(/ (\d+)(?::(\d+))?(-[\d:]+)?$/, function (m, a, b, c) { return "." + a + (b ? "." + b : "") + (c ? c.replace(":", ".") : ""); }).replace(/ /g, "_"); }
   var seq = 0;
   function render() {
-    var my = ++seq; drawStreak();
+    var my = ++seq; drawStreak(); if (TAB !== "daf" || S.dv !== "pod") podStop();
     ["daf", "hal", "par", "how"].forEach(function (t) { $("t-" + t).setAttribute("aria-selected", String(t === TAB)); });
     try { history.replaceState(null, "", TAB === "daf" ? location.pathname : "#" + TAB); } catch (e) {}
     var main = $("main");
@@ -247,10 +283,153 @@ a{color:var(--k)}
         });
         if (!card.querySelector(".seg")) card.append(el("p", { class: "load", text: "הטקסט לא נטען. נסו שוב." }));
         card.append(doneBtn("daf", "הדף", it.displayValue.he));
-        $("main").replaceChildren(siyum(it), card, together(), aiBox(ref, "daf"),
+        var dv = S.dv || "chat", view = dv === "text" ? card : dv === "pod" ? podView(ref, he) : dv === "quiz" ? quizView(ref, it) : el("div", { style: "display:grid;gap:14px" }, [chatView(ref), doneBtn("daf", "הדף", it.displayValue.he)]);
+        $("main").replaceChildren(siyum(it), yesterdayCard(), briefCard(ref, he), modesRow(), view, together(), aiBox(ref, "daf"),
           el("p", { class: "fine" }, ["ללימוד בהרחבה: ", el("a", { href: "https://www.sefaria.org.il/" + encodeURIComponent(ref + "a") + "?lang=he", target: "_blank", rel: "noopener", text: "הדף בספריא" }), " · ",
             el("a", { href: "https://www.sefaria.org.il/" + encodeURIComponent(ref + "a") + "?lang=he&with=Steinsaltz", target: "_blank", rel: "noopener", text: "עם כל המפרשים" })]));
       });
+  }
+
+  // ---- the daf explained in other ways (limud/dafai.js): in brief, as a conversation, to listen to, a quiz ----
+  // Written once by AI from the Steinsaltz explanation and kept for everyone; the last few are also kept on this phone.
+  var DAI = {}, DLS = "hanialimud-dai";
+  function daiKeep(k, v) { try { var c = JSON.parse(localStorage.getItem(DLS) || "{}"); c[k] = { v: v, t: Date.now() }; var ks = Object.keys(c).sort(function (a, b) { return c[b].t - c[a].t; }); ks.slice(24).forEach(function (x) { delete c[x]; }); localStorage.setItem(DLS, JSON.stringify(c)); } catch (e) {} }
+  function daiHave(k) { try { var c = JSON.parse(localStorage.getItem(DLS) || "{}"); return c[k] ? c[k].v : null; } catch (e) { return null; } }
+  function dai(ref, part, amud) {
+    var k = ref + ":" + part + (amud || ""), have = daiHave(k);
+    if (have) return Promise.resolve(have);
+    if (!DAI[k]) DAI[k] = fetch("/api/limud/daf", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ref: ref, part: part, amud: amud }) })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) { daiKeep(k, j); return j; }).catch(function (e) { delete DAI[k]; throw e; });
+    return DAI[k];
+  }
+  function daiFail(box, again) { box.replaceChildren(el("p", { class: "load", text: "לא הצלחנו להכין את זה עכשיו." }), el("button", { class: "btn small ghost", type: "button", text: "לנסות שוב", onclick: again })); }
+  var AIFINE = "נכתב בבינה מלאכותית לפי ביאור הרב שטיינזלץ על הדף. יכולות להיות טעויות; הטקסט עצמו בלשונית ״גמרא״.";
+
+  // the daf in brief: what it is about, what to know first, the main points, one idea to take
+  function briefCard(ref, he) {
+    var box = el("section", { class: "card brief" }), bar = loadBar("קוראים את הדף ומסכמים", 25);
+    box.append(el("h2", "🎯 הדף בקצרה"), bar.el);
+    var go = function () {
+      dai(ref, "brief").then(function (b) {
+        bar.done();
+        box.replaceChildren(el("div", { class: "bh" }, [el("h2", "🎯 הדף בקצרה"), b.level ? el("span", { class: "lvl", text: b.level }) : null]),
+          el("p", { class: "topic", text: b.topic }), b.intro ? el("p", { class: "intro" }, [el("b", "לפני שמתחילים: "), b.intro]) : null,
+          el("ol", { class: "pts" }, b.points.map(function (p) { return el("li", { text: p }); })),
+          b.takeaway ? el("p", { class: "take" }, [el("b", "💡 לקחת מהדף: "), b.takeaway]) : null,
+          el("div", { class: "row" }, [el("button", { class: "btn small ghost", type: "button", text: "📤 לשלוח לחברותא", onclick: function () {
+            var t = "📜 " + he + "\n" + b.topic + "\n\n" + b.points.map(function (p, i) { return (i + 1) + ". " + p; }).join("\n") + (b.takeaway ? "\n\n💡 " + b.takeaway : "") + "\n\nHaniaLimud · limud.hania360.com";
+            window.open("https://wa.me/?text=" + encodeURIComponent(t), "_blank", "noopener"); } })]),
+          el("p", { class: "fine", text: AIFINE }));
+      }).catch(function () { bar.fail(); daiFail(box, function () { box.replaceChildren(el("h2", "🎯 הדף בקצרה"), (bar = loadBar("קוראים את הדף ומסכמים", 25)).el); go(); }); });
+    };
+    go(); return box;
+  }
+
+  // the daf as a conversation: who says what, and what kind of move it is (a question, an objection, an answer...)
+  var KIC = { "מקור": "📜", "שאלה": "❓", "קושיה": "⚡", "תירוץ": "💡", "ראיה": "🔎", "דעה": "🗣️", "הסבר": "ℹ️", "מסקנה": "✅" };
+  var HUE = ["#2F5BD3", "#B4478F", "#0E8A69", "#C25E1A", "#6A4FD1", "#0F7C9E", "#9A3B3B", "#4F7A1F"];
+  function hue(s) { var x = 0; for (var i = 0; i < s.length; i++) x = (x * 31 + s.charCodeAt(i)) >>> 0; return HUE[x % HUE.length]; }
+  function sugyaEl(s) {
+    var sides = {}, n = 0;
+    var bubbles = s.lines.map(function (l) {
+      var who = l.who, g = /^הגמרא|^גמרא/.test(who), src = /משנה|ברייתא|מקור|פסוק|תורה/.test(who), side = g || src ? "" : (sides[who] == null ? (sides[who] = n++ % 2) : sides[who]) ? "l" : "r";
+      return el("div", { class: "bub " + (g ? "g" : src ? "src" : side) + (l.kind === "מסקנה" ? " end" : "") }, [
+        g || src ? null : el("span", { class: "av", style: "background:" + hue(who), text: who.replace(/^(רב|רבי|רבן|מר)\s+/, "").charAt(0) || "?" }),
+        el("div", { class: "bt" }, [el("div", { class: "who" }, [el("b", { text: who, style: g || src ? null : "color:" + hue(who) }), el("span", { class: "kind k-" + l.kind, text: (KIC[l.kind] || "") + " " + l.kind })]), el("p", { text: l.text })])]);
+    });
+    return el("div", { class: "sugya" }, [el("h3", { text: s.title }), el("div", { class: "flow", "aria-label": "מהלך הסוגיה" }, s.lines.map(function (l, i) { return el("span", { title: l.kind, text: (KIC[l.kind] || "•") + (i < s.lines.length - 1 ? " ›" : "") }); })),
+      el("div", { class: "bubs" }, bubbles), s.end ? el("p", { class: "bottom" }, [el("b", "📌 בשורה התחתונה: "), s.end]) : null]);
+  }
+  function chatView(ref) {
+    var w = el("div", { style: "display:grid;gap:14px" });
+    ["a", "b"].forEach(function (am) {
+      var sec = el("section", { class: "card chat" }), bar = loadBar("כותבים את העמוד כשיחה", 40);
+      sec.append(el("div", { class: "amud", text: am === "a" ? "עמוד א׳" : "עמוד ב׳" }), bar.el); w.append(sec);
+      var go = function () {
+        dai(ref, "chat", am).then(function (c) { bar.done(); sec.replaceChildren.apply(sec, [el("div", { class: "amud", text: am === "a" ? "עמוד א׳" : "עמוד ב׳" })].concat(c.sugyot.map(sugyaEl))); })
+          .catch(function (e) { bar.fail(); if (String(e && e.message) === "404") { sec.remove(); return; } daiFail(sec, function () { sec.replaceChildren((bar = loadBar("כותבים את העמוד כשיחה", 40)).el); go(); }); });
+      };
+      go();
+    });
+    w.append(el("p", { class: "fine", text: "📜 מקור · ❓ שאלה · ⚡ קושיה · 💡 תירוץ · 🔎 ראיה · ✅ מסקנה. " + AIFINE }));
+    return w;
+  }
+
+  // listening: two voices, Yoav explains and Noam asks, read by the phone's Hebrew voice, line after line
+  var POD = { i: 0, on: false, gen: 0, lines: null, ref: "", wake: null };
+  function heVoices() { try { return speechSynthesis.getVoices().filter(function (v) { return /^(he|iw)/i.test(v.lang); }); } catch (e) { return []; } }
+  if ("speechSynthesis" in window) try { speechSynthesis.addEventListener("voiceschanged", function () { if (TAB === "daf" && S.dv === "pod" && !POD.on) render(); }); } catch (e) {}
+  function podStop() { POD.on = false; POD.gen++; try { speechSynthesis.cancel(); } catch (e) {} try { if (POD.wake) POD.wake.release(); } catch (e) {} POD.wake = null; }
+  function podView(ref, he) {
+    var box = el("section", { class: "card pod" }), bar = loadBar("כותבים את הפרק", 60);
+    box.append(el("h2", "🎧 להאזין לדף"), bar.el);
+    var go = function () { dai(ref, "pod").then(function (p) { bar.done(); drawPod(box, ref, he, p); }).catch(function () { bar.fail(); daiFail(box, function () { box.replaceChildren(el("h2", "🎧 להאזין לדף"), (bar = loadBar("כותבים את הפרק", 60)).el); go(); }); }); };
+    go(); return box;
+  }
+  function drawPod(box, ref, he, p) {
+    if (POD.ref !== ref) { podStop(); POD.i = 0; POD.ref = ref; }
+    POD.lines = p.lines;
+    var vs = heVoices(), words = p.lines.reduce(function (s, l) { return s + l.t.split(/\s+/).length; }, 0), mins = Math.max(1, Math.round(words / 130 / (S.ps || 1)));
+    var list = el("div", { class: "tr" }, p.lines.map(function (l, i) { return el("p", { class: l.s === "נועם" ? "n" : "y", "data-i": String(i), onclick: function () { POD.i = i; if (POD.on) speak(); else mark(); } }, [el("b", { text: l.s + ": " }), l.t]); }));
+    var play = el("button", { class: "btn play", type: "button", "aria-label": "לנגן" }), pos = el("span", { class: "fine" });
+    var mark = function () { [].forEach.call(list.children, function (x, i) { x.classList.toggle("on", i === POD.i); }); var c = list.children[POD.i]; if (c && POD.on) c.scrollIntoView({ block: "nearest", behavior: "smooth" }); pos.textContent = "שורה " + (POD.i + 1) + " מתוך " + p.lines.length + " · " + (mins === 1 ? "כדקה" : "כ־" + mins + " דקות"); play.textContent = POD.on ? "⏸" : "▶"; play.setAttribute("aria-label", POD.on ? "עצירה" : "לנגן"); };
+    var voiceOf = function (s) { var y = vs[0], n = vs[1] || vs[0]; return s === "נועם" ? { v: n, p: vs[1] ? 1.05 : 1.25 } : { v: y, p: vs[1] ? 1 : 0.92 }; };
+    var speak = function () {
+      var g = ++POD.gen; try { speechSynthesis.cancel(); } catch (e) {}
+      if (POD.i >= p.lines.length) { podStop(); POD.i = 0; mark(); S.pod = S.pod || {}; S.pod[ref] = 1; save(); toast("🎧 סיימתם את הפרק. כל הכבוד!"); return; }
+      mark();
+      setTimeout(function () { if (g !== POD.gen) return; var l = p.lines[POD.i], vo = voiceOf(l.s), u = new SpeechSynthesisUtterance(l.t); u.lang = "he-IL"; if (vo.v) u.voice = vo.v; u.pitch = vo.p; u.rate = S.ps || 1;
+        u.onend = function () { if (g !== POD.gen || !POD.on) return; POD.i++; setTimeout(speak, l.s === p.lines[Math.min(POD.i, p.lines.length - 1)].s ? 150 : 380); };
+        u.onerror = function (e) { if (g !== POD.gen) return; if (e && e.error === "interrupted") return; POD.on = false; mark(); };
+        speechSynthesis.speak(u); }, 60);
+    };
+    play.onclick = function () { if (POD.on) { podStop(); mark(); return; } POD.on = true; try { if (navigator.wakeLock) navigator.wakeLock.request("screen").then(function (w) { POD.wake = w; }).catch(function () {}); } catch (e) {} speak(); };
+    var step = function (d) { POD.i = Math.max(0, Math.min(p.lines.length - 1, POD.i + d)); if (POD.on) speak(); else mark(); };
+    var speeds = el("div", { class: "row" }, [0.9, 1, 1.15, 1.3].map(function (x) { return el("button", { class: "chip", type: "button", "aria-pressed": String((S.ps || 1) === x), text: "×" + x, onclick: function () { S.ps = x; save(); [].forEach.call(speeds.children, function (b) { b.setAttribute("aria-pressed", String(b.textContent === "×" + x)); }); if (POD.on) speak(); } }); }));
+    try { if ("mediaSession" in navigator) { navigator.mediaSession.metadata = new MediaMetadata({ title: p.title || he, artist: "HaniaLimud · הדף היומי", album: he }); navigator.mediaSession.setActionHandler("play", function () { if (!POD.on) play.onclick(); }); navigator.mediaSession.setActionHandler("pause", function () { if (POD.on) play.onclick(); }); navigator.mediaSession.setActionHandler("nexttrack", function () { step(1); }); navigator.mediaSession.setActionHandler("previoustrack", function () { step(-1); }); } } catch (e) {}
+    box.replaceChildren(el("div", { class: "ph" }, [el("div", { class: "hosts", "aria-hidden": "true" }, [el("span", { class: "y", text: "י" }), el("span", { class: "n", text: "נ" })]), el("div", null, [el("h2", { text: "🎧 " + (p.title || "הדף היומי בשיחה") }), el("p", { class: "fine", style: "margin:0", text: he + " · יואב מסביר, נועם שואל" })])]),
+      vs.length ? el("div", { class: "ctl" }, [el("button", { class: "btn ghost", type: "button", "aria-label": "השורה הקודמת", text: "⏮", onclick: function () { step(-1); } }), play, el("button", { class: "btn ghost", type: "button", "aria-label": "השורה הבאה", text: "⏭", onclick: function () { step(1); } })])
+        : el("p", { class: "novoice", text: "בטלפון הזה עוד אין קול בעברית, אז בינתיים קוראים. באנדרואיד: הגדרות ← מערכת ← שפה וקלט ← המרת טקסט לדיבור ← מנוע Google ← להתקין עברית. באייפון: הגדרות ← נגישות ← תוכן מוקרא ← קולות ← עברית." }),
+      vs.length ? el("div", { class: "row", style: "justify-content:space-between" }, [speeds, pos]) : null, list,
+      el("p", { class: "fine", text: "הפרק נכתב בבינה מלאכותית לפי ביאור הרב שטיינזלץ, ומוקרא בקול של הטלפון. כדאי להשאיר את המסך דלוק בזמן ההאזנה." }));
+    mark();
+  }
+
+  // a quiz, one question at a time, with why the answer is right
+  function quizView(ref, it) {
+    var box = el("section", { class: "card quiz" }), bar = loadBar("כותבים שאלות על הדף", 25);
+    box.append(el("h2", "❓ חידון על הדף"), bar.el);
+    var go = function () { dai(ref, "quiz").then(function (z) { bar.done(); runQuiz(box, ref, z.q, it); }).catch(function () { bar.fail(); daiFail(box, function () { box.replaceChildren(el("h2", "❓ חידון על הדף"), (bar = loadBar("כותבים שאלות על הדף", 25)).el); go(); }); }); };
+    go(); return box;
+  }
+  function runQuiz(box, ref, qs, it) {
+    var i = 0, score = 0;
+    var draw = function () {
+      if (i >= qs.length) { S.qz = S.qz || {}; S.qz[ref] = score; save();
+        box.replaceChildren(el("h2", "❓ חידון על הדף"), el("div", { class: "big", text: score === qs.length ? "🏆 " + score + " מתוך " + qs.length + "!" : score + " מתוך " + qs.length }),
+          el("p", { style: "margin:0;text-align:center", text: score === qs.length ? "מושלם. הדף אצלך." : score >= qs.length - 1 ? "יפה מאוד!" : "כדאי לעבור שוב על השיחה, ולנסות שוב." }),
+          el("div", { class: "row", style: "justify-content:center" }, [el("button", { class: "btn ghost", type: "button", text: "🔄 שוב", onclick: function () { i = 0; score = 0; draw(); } })]), doneBtn("daf", "הדף", it.displayValue.he)); return; }
+      var q = qs[i], order = [0, 1, 2].sort(function () { return Math.random() - 0.5; }), done = false, why = el("p", { class: "why" }), nx = el("button", { class: "btn", type: "button", hidden: "", text: i + 1 < qs.length ? "השאלה הבאה ←" : "סיום ←", onclick: function () { i++; draw(); } });
+      var opts = order.map(function (k) { return el("button", { class: "opt", type: "button", text: q.o[k], onclick: function () { if (done) return; done = true; var ok = k === q.a; if (ok) score++;
+        opts.forEach(function (b, j) { if (order[j] === q.a) b.classList.add("ok"); }); if (!ok) this.classList.add("no"); why.textContent = (ok ? "✅ נכון! " : "✗ לא בדיוק. ") + q.why; nx.hidden = false; nx.focus(); } }); });
+      box.replaceChildren(el("div", { class: "bh" }, [el("h2", "❓ חידון על הדף"), el("span", { class: "fine", text: (i + 1) + " / " + qs.length })]), el("p", { class: "q", text: q.q }), el("div", { class: "opts" }, opts), why, nx);
+    };
+    draw();
+  }
+
+  // remembering yesterday: one question from yesterday's daf, before today's
+  function yesterdayCard() {
+    var box = el("section", { class: "card yday", hidden: "" }), d = new Date(DAY.getTime() - 864e5);
+    calendar(d).then(function (c) { if (!c.daf) return; var r = dotted(c.daf); return dai(r, "quiz").then(function (z) {
+      var q = z.q[(d.getDate() + d.getMonth()) % z.q.length], done = false, why = el("p", { class: "why" });
+      var opts = q.o.map(function (o, k) { return el("button", { class: "opt", type: "button", text: o, onclick: function () { if (done) return; done = true; opts[q.a].classList.add("ok"); if (k !== q.a) this.classList.add("no"); why.textContent = (k === q.a ? "✅ זוכרים! " : "✗ ") + q.why; } }); });
+      box.replaceChildren(el("div", { class: "bh" }, [el("h2", "🔁 זוכרים מאתמול?"), el("span", { class: "fine", text: c.daf.displayValue.he })]), el("p", { class: "q", text: q.q }), el("div", { class: "opts" }, opts), why);
+      box.hidden = false; }); }).catch(function () {});
+    return box;
+  }
+  function modesRow() {
+    var ms = [["chat", "💬 שיחה"], ["text", "📖 גמרא"], ["pod", "🎧 להאזין"], ["quiz", "❓ חידון"]];
+    return el("div", { class: "modes", role: "tablist", "aria-label": "איך ללמוד את הדף" }, ms.map(function (m) { return el("button", { role: "tab", type: "button", "aria-selected": String((S.dv || "chat") === m[0]), text: m[1], onclick: function () { if (S.dv === m[0]) return; if (m[0] !== "pod") podStop(); S.dv = m[0]; save(); render(); } }); }));
   }
 
   // ---- the halacha ----
