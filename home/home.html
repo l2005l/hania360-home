@@ -205,6 +205,8 @@ nav.tabs button[aria-selected="true"]{color:var(--brand)}
 .contacts .c span{flex:1;min-width:0}
 .contacts .c bdi{direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums}
 .inl{display:flex;gap:6px;flex-wrap:wrap}
+.bnav{display:flex;align-items:center;justify-content:space-between;gap:10px}.bnav b{font-size:16px}
+.money b.up{color:var(--late)}.money b.down{color:var(--ok)}
 /* holidays */
 .pbar{height:10px;border-radius:99px;background:var(--sunk);overflow:hidden}.pbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--brand),#B4478F)}
 .plist{display:grid;gap:6px;list-style:none;margin:0;padding:0}.plist li{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:12px;background:var(--sunk)}
@@ -456,6 +458,7 @@ textarea.vedit{width:100%;min-height:160px;border:1px solid var(--line);backgrou
       <div class="money"><div><small>בממוצע בחודש</small><b class="num" id="mMonth"></b></div><div><small>בשנה</small><b class="num" id="mYear"></b></div></div>
       <div class="bars" id="bars"></div>
     </div>
+    <div class="card budget" id="budgetCard"></div>
     <div class="sec"><div class="sechead"><h2>חשבונות ומנויים</h2><small id="billCount"></small></div><ul class="rows" id="bills"></ul></div>
     <div class="sec"><div class="sechead"><h2>הרכב</h2><button class="btn small sec2" type="button" data-add="test">+ לרכב</button></div><div class="card cars" id="carsCard"></div><ul class="rows" id="car"></ul></div>
     <div class="sec"><div class="sechead"><h2>אחריות ותזכורות</h2><button class="btn small sec2" type="button" data-add="warranty">+ אחריות</button></div><ul class="rows" id="misc"></ul></div>
@@ -1200,7 +1203,8 @@ function renderPerks() {
   if (kids.some((p) => p.school === "maon")) out.push({ ic: "🧸", t: "מעון יום מוכר", s: "במעונות בפיקוח הממשלה אפשר לקבל הנחה בשכר הלימוד. בודקים זכאות ורישום", link: KZ + "רישום_למעון_יום_מוכר" });
   $("perksSec").hidden = !out.length && !state.people.some((p) => p.kind === "adult");
   if (state.people.some((p) => p.kind === "adult" && !p.profile)) out.push({ ic: "✨", t: "יש לכם תואר, שחרור מהצבא או מילואים?", s: "מוסיפים פרטים בעריכה של כל מבוגר, ובודקים אם מגיעות לכם נקודות זיכוי", action: "פרטים" });
-  for (const o of out) ul.append(rowEl({ ...o, lvl: o.st === "back" ? "soon" : "info", whenText: "", action: o.action ? h("button", { class: "rowbtn", type: "button", onclick: () => { const p = state.people.find((x) => x.kind === "adult" && !x.profile); go("family"); openPerson(p, null, true); } }, o.action) : h("a", { class: "rowbtn link", href: o.link, target: "_blank", rel: "noopener" }, "לבדוק") }));
+  out.push(...morePerks());
+  for (const o of out) ul.append(rowEl({ ...o, lvl: o.st === "back" ? "soon" : "info", whenText: "", action: o.fn ? h("button", { class: "rowbtn", type: "button", onclick: o.fn }, o.fnText) : o.action ? h("button", { class: "rowbtn", type: "button", onclick: () => { const p = state.people.find((x) => x.kind === "adult" && !x.profile); go("family"); openPerson(p, null, true); } }, o.action) : h("a", { class: "rowbtn link", href: o.link, target: "_blank", rel: "noopener" }, "לבדוק") }));
 }
 function renderRecap() {
   const c = $("recap"); c.textContent = "";
@@ -1464,6 +1468,151 @@ function boardSetup() {
   sheet("📺 לוח משפחתי", body);
 }
 addEventListener("hashchange", () => { if (location.hash === "#board") openBoard(); else if (!$("board").hidden) closeBoard(); });
+// ---- More of what the family may be entitled to (general information, with a link to read and check) -------------
+const KZS = (q) => "https://www.kolzchut.org.il/w/he/index.php?search=" + encodeURIComponent(q);
+function morePerks() {
+  const out = [], kids = kidsOf(), adults = state.people.filter((p) => p.kind === "adult"), ages = kids.map((p) => ({ p, a: ageOf(p) }));
+  if (adults.length) out.push({ ic: "💰", t: "בדיקת החזר מס: 8 שאלות", s: "עבודה חלק מהשנה, שני מעסיקים, תרומות, תואר... אפשר לבקש עד 6 שנים אחורה, לבד ובלי עמלה", fn: refundCheck, fnText: "לבדוק" });
+  const ar = [];
+  if (adults.some((p) => p.profile && p.profile.single) && kids.length) ar.push("הורה יחיד");
+  if (adults.some((p) => p.profile && isDay(p.profile.aliyah || "") && days(p.profile.aliyah) > -730)) ar.push("עולים חדשים");
+  if (adults.some((p) => p.profile && p.profile.disability) || kids.some((p) => p.disability)) ar.push("נכות או ילד עם מוגבלות");
+  if (adults.some((p) => { const a = ageOf(p); return a != null && (p.gender === "girl" ? a >= 62 : a >= 67); })) ar.push("גיל פרישה");
+  if (ar.length) out.push({ ic: "🧾", t: "הנחה בארנונה (" + ar.join(", ") + ")", s: "כל עירייה קובעת את ההנחות שלה. מגישים בקשה בעירייה, וההנחה נכנסת לחשבון", link: KZS("הנחה בארנונה") });
+  if (kids.length) out.push({ ic: "💰", t: "קצבת ילדים", s: "נכנסת לבד מביטוח לאומי. בודקים שהיא מגיעה על כל ילד" + (kids.some((p) => p.disability) ? ", ושיש גם קצבת ילד נכה" : ""), link: KZS("קצבת ילדים") });
+  if (ages.some((x) => x.a != null && x.a < 1)) out.push({ ic: "🎉", t: "מענק לידה ודמי לידה", s: "מביטוח לאומי, אחרי הלידה. בודקים שהגיעו", link: KZS("מענק לידה") });
+  if (ages.some((x) => x.a != null && x.a < 18)) out.push({ ic: "🏫", t: "טיפולי שיניים לילדים עד גיל 18", s: "בסל הבריאות, דרך קופת החולים. בודקים מתי הייתה הבדיקה האחרונה", link: KZS("טיפולי שיניים לילדים") });
+  if (ages.some((x) => x.a != null && x.a >= 5 && x.a < 18)) out.push({ ic: "🎉", t: "רב־קו עם פרופיל ילד או נוער", s: "הנחה בתחבורה הציבורית. מעדכנים את הפרופיל בכרטיס של כל ילד", link: KZS("רב-קו פרופיל נוער") });
+  if (ages.some((x) => x.a != null && x.a >= 3 && x.a <= 8)) out.push({ ic: "🧸", t: "צהרון מסובסד (ניצנים)", s: "לגנים ולכיתות א׳–ב׳, ביישובים שבתוכנית. בודקים בעירייה", link: KZS("צהרונים ניצנים") });
+  if (adults.some((p) => { const a = ageOf(p); return a != null && (p.gender === "girl" ? a >= 62 : a >= 67); })) out.push({ ic: "🫶", t: "קצבת זקנה", s: "גברים מגיל 67, נשים מגיל 62 ומעלה (עולה בהדרגה). מגישים תביעה בביטוח לאומי", link: KZS("קצבת זקנה") });
+  if (adults.some((p) => p.profile && p.profile.combat)) out.push({ ic: "🪖", t: "מענקים למשרתי מילואים ולבני הזוג", s: "יש מענקים, החזרים והטבות למילואימניקים ולמשפחות. בודקים מה מגיע", link: KZS("הטבות למשרתי מילואים") });
+  if (state.people.length) out.push({ ic: "✅", t: "מספר הנפשות בחשבון המים", s: "לכל נפש יש כמות מים בתעריף המוזל. בודקים שמספר הנפשות בחשבון נכון (" + state.people.length + ")", link: KZS("מכסת מים לנפש") });
+  if (adults.length) out.push({ ic: "✨", t: "כספים שנשכחו: פנסיה, ביטוח וקופות", s: "האתר ״הר הכסף״ של משרד האוצר מראה כספים על שמכם שלא ידעתם עליהם", link: "https://itur.mof.gov.il/" });
+  return out;
+}
+function refundCheck() {
+  const Q = ["באחת מ־6 השנים האחרונות עבדתי רק חלק מהשנה", "החלפתי עבודה, או עבדתי אצל שני מעסיקים באותו זמן", "תרמתי לעמותות, ויש לי קבלות", "שילמתי לבד על ביטוח חיים, או הפקדתי לפנסיה כעצמאי/ת", "סיימתי תואר, השתחררתי או עשיתי מילואים, ולא עדכנתי את המעסיק", "נולד לנו ילד, או שיש לנו ילד עם מוגבלות", "משכתי כסף מקופת גמל או מפנסיה, ונוכה מס", "גרתי ביישוב שמזכה בהטבת מס"];
+  const res = h("div", { class: "blk", role: "status" });
+  const boxes = Q.map((q) => h("input", { type: "checkbox", onchange: () => draw() }));
+  const draw = () => { const n = boxes.filter((b) => b.checked).length; res.textContent = ""; res.append(n ? h("b", {}, "✅ שווה לבדוק החזר מס (" + n + " סיבות)") : h("b", {}, "נראה שלא, אבל שווה לעבור על השאלות שוב בשנה הבאה."), n ? h("p", { class: "fine", style: "margin:0" }, "מגישים לבד, באזור האישי באתר רשות המסים, בלי לשלם עמלה לחברות. אפשר עד 6 שנים אחורה.") : null, n ? h("a", { class: "btn small", href: KZS("החזר מס הכנסה לשכירים"), target: "_blank", rel: "noopener" }, "איך מבקשים") : null); };
+  draw();
+  sheet("💰 בדיקת החזר מס", h("div", { class: "sosbig" }, h("p", { class: "fine", style: "margin:0" }, "מסמנים מה קרה לכם או לבני הזוג. נשאר רק בטלפון."), h("ul", { class: "kit" }, Q.map((q, i) => h("li", {}, boxes[i], h("label", {}, q)))), res));
+}
+
+// ---- Where the money goes: a bank or credit card file, read on this phone only --------------------------------------
+// The file never leaves the phone. Only the sums by month and by kind of spending are kept (and charges that repeat).
+const BCAT = [
+  ["health", "💊 בריאות ופארם", /סופר.?פארם|ניו.?פארם|מכבי|כללית|מאוחדת|לאומית|רופא|מרפא|שיני|אופטי|מרקחת|פארם/i],
+  ["super", "🛒 סופר ומכולת", /שופרסל|רמי לוי|ויקטורי|יוחננוף|אושר עד|מגה |טיב טעם|יינות ביתן|חצי חינם|קרפור|carrefour|מחסני השוק|סופר|מכולת|מרכול|am:?pm|פרש מרקט|קשת טעמים|ירקות|פירות|מאפי|קצב/i],
+  ["food", "🍽️ מסעדות וקפה", /מסעד|קפה|cafe|coffee|ארומה|פיצ|בורגר|burger|מקדונלד|שווארמ|פלאפל|סושי|וולט|wolt|תן ביס|10bis|cibus|סיבוס|גלידה|בייגל/i],
+  ["subs", "🔁 מנויים", /netflix|נטפליקס|spotify|ספוטיפיי|apple\.com|itunes|google|youtube|disney|prime video|icloud|microsoft|openai|chatgpt|dropbox|adobe|canva|audible|storytel|סטוריטל/i],
+  ["phone", "📱 תקשורת", /פרטנר|partner|סלקום|cellcom|פלאפון|pelephone|הוט |hot mobile|בזק|bezeq|yes |גולן טלקום|we4g|אקספון|xphone|סטינג|נטוויז|019|012 |013 /i],
+  ["bills", "🏛️ חשבונות ועירייה", /עירי|ארנונה|חברת החשמל|חשמל|מקורות|תאגיד|מי |מים|סופרגז|אמישראגז|פזגז|גז |ועד בית/i],
+  ["insurance", "🛡️ ביטוח", /ביטוח|הראל|מגדל|כלל |הפניקס|מנורה|איילון|הכשרה|ליברה|שירביט/i],
+  ["fuel", "⛽ דלק וחניה", /דלק|פז |סונול|דור אלון|yellow|חניון|חניה|פנגו|pango|סלופארק|cellopark|כביש 6|נתיבי/i],
+  ["transport", "🚌 תחבורה", /רב.?קו|מוביט|moovit|רכבת|אגד|גט טקסי|gett|uber|yango|יאנגו|מונית/i],
+  ["kids", "🧸 ילדים וחינוך", /חוג|גן |צהרון|בית ספר|בי"ס|ספרי|צעצוע|toys|קייטנ|מתנ"ס|שיעור/i],
+  ["clothes", "👕 ביגוד והנעלה", /zara|זארה|h&m|קסטרו|castro|רנואר|גולף|fox|פוקס|נעל|adidas|אדידס|nike|נייקי|shein|terminal x|טרמינל|ביגוד|אופנ/i],
+  ["home", "🛋️ לבית", /ikea|איקאה|ace|אייס|הום סנטר|מחסני חשמל|ksp|באג|כלי בית|טמבור|ריהוט/i],
+  ["online", "📦 קניות ברשת", /aliexpress|עלי ?אקספרס|amazon|אמזון|ebay|paypal|temu/i],
+  ["leisure", "🎟️ פנאי וחופשות", /סינמה|קולנוע|planet|לונה|מוזיאון|הופע|eventim|לאן|מלון|hotel|booking|airbnb|אל על|elal|ישראייר|ארקיע|טיס/i],
+  ["cash", "💵 מזומן והעברות", /משיכ|כספומט|מזומן|bit |ביט|פייבוקס|paybox|העברה/i],
+  ["other", "📎 אחר", /$^/],
+];
+const BCN = Object.fromEntries(BCAT.map(([id, n]) => [id, n]));
+const catOf = (desc, given) => { const s = " " + String(desc || "") + " " + String(given || "") + " "; for (const [id, , re] of BCAT) if (re.test(s)) return id; return "other"; };
+const merchKey = (s) => String(s || "").replace(/\d{3,}/g, " ").replace(/[*#"'״׳.,()\-_/\\]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 30);
+state.budget = state.budget && typeof state.budget === "object" ? state.budget : { files: {} };
+// a table: header row with a date, a description and an amount (or debit and credit, in a bank's file)
+function readTable(rows) {
+  const norm = (v) => String(v == null ? "" : v).replace(/\s+/g, " ").trim();
+  let hi = -1, col = {};
+  for (let i = 0; i < Math.min(rows.length, 40) && hi < 0; i++) {
+    const r = rows[i].map(norm), f = (re) => r.findIndex((x) => re.test(x));
+    const date = f(/^תאריך (העסקה|עסקה|רכישה|ביצוע)|^תאריך$|^תאריך פעולה|^תאריך ערך|תאריך/), desc = f(/שם בית ה?עסק|בית עסק|תיאור|תאור|פרטים|הפעולה|אופן ביצוע|שם/), amt = f(/סכום חיוב|סכום החיוב|סכום ב?ש"?ח|סכום/), debit = f(/^חובה|בחובה/), credit = f(/^זכות|בזכות/), cat = f(/ענף|קטגורי/), kind = f(/סוג עסקה|סוג/);
+    if (date >= 0 && desc >= 0 && (amt >= 0 || debit >= 0)) { hi = i; col = { date, desc, amt, debit, credit, cat, kind }; }
+  }
+  if (hi < 0) return null;
+  const out = [];
+  const num = (v) => { if (typeof v === "number") return v; let s = norm(v).replace(/[₪,\s]|ש"ח/g, ""); const neg = /^\(.*\)$/.test(s) || /-$/.test(s); s = s.replace(/[()]/g, "").replace(/-$/, ""); const n = parseFloat(s); return isNaN(n) ? null : neg ? -Math.abs(n) : n; };
+  const day = (v) => { if (v instanceof Date && !isNaN(v)) return iso(new Date(Date.UTC(v.getFullYear(), v.getMonth(), v.getDate(), 12))); if (typeof v === "number" && v > 30000 && v < 70000) return iso(new Date(Date.UTC(1899, 11, 30 + v, 12))); const s = norm(v); let m = s.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{2,4})/); if (m) { const y = m[3].length === 2 ? "20" + m[3] : m[3], d = y + "-" + pad(m[2]) + "-" + pad(m[1]); return isDay(d) ? d : null; } m = s.match(/^(\d{4})-(\d{2})-(\d{2})/); return m && isDay(m[0]) ? m[0] : null; };
+  for (const r of rows.slice(hi + 1)) {
+    const d = day(r[col.date]), desc = norm(r[col.desc]); if (!d || !desc || /סה"?כ|סך הכל|יתרה/.test(desc)) continue;
+    let a = null;
+    if (col.amt >= 0) a = num(r[col.amt]);
+    if ((a == null || a === 0) && col.debit >= 0) { const dv = num(r[col.debit]), cv = col.credit >= 0 ? num(r[col.credit]) : null; a = dv ? Math.abs(dv) : cv ? -Math.abs(cv) : null; }
+    if (a == null || a === 0) continue;
+    out.push({ d, desc, a, cat: col.cat >= 0 ? norm(r[col.cat]) : "", fixed: col.kind >= 0 && /קבע/.test(norm(r[col.kind])) });
+  }
+  // a bank's file with one signed amount column: money out is negative there
+  if (col.amt >= 0 && col.debit < 0 && out.length && out.filter((x) => x.a < 0).length > out.length * 0.6) for (const x of out) x.a = -x.a;
+  return out;
+}
+const hashOf = (s) => { let x = 2166136261; for (let i = 0; i < s.length; i++) { x ^= s.charCodeAt(i); x = Math.imul(x, 16777619); } return (x >>> 0).toString(36); };
+let xlsxP = null;
+const loadXlsx = () => xlsxP || (xlsxP = new Promise((ok, no) => { if (window.XLSX) return ok(); const sc = document.createElement("script"); sc.src = "/xlsx.js"; sc.onload = ok; sc.onerror = () => { xlsxP = null; no(new Error("load")); }; document.head.append(sc); }));
+async function readFile(f) {
+  const buf = await f.arrayBuffer(), u8 = new Uint8Array(buf);
+  let rows;
+  if (/\.(xlsx|xls)$/i.test(f.name) || (u8[0] === 0x50 && u8[1] === 0x4b) || (u8[0] === 0xd0 && u8[1] === 0xcf)) {
+    await loadXlsx(); const wb = XLSX.read(u8, { type: "array", cellDates: true });
+    rows = []; for (const n of wb.SheetNames) rows.push(...XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: "" }));
+  } else {
+    let text = new TextDecoder("utf-8").decode(u8); if (/�/.test(text)) text = new TextDecoder("windows-1255").decode(u8);
+    const lines = text.replace(/^﻿/, "").split(/\r?\n/), sep = [",", ";", "\t"].map((c) => [c, (lines.slice(0, 20).join("\n").match(new RegExp(c === "\t" ? "\t" : c, "g")) || []).length]).sort((a, b) => b[1] - a[1])[0][0];
+    rows = lines.map((l) => { const out = []; let cur = "", q = false; for (let i = 0; i < l.length; i++) { const ch = l[i]; if (q) { if (ch === '"' && l[i + 1] === '"') { cur += '"'; i++; } else if (ch === '"') q = false; else cur += ch; } else if (ch === '"') q = true; else if (ch === sep) { out.push(cur); cur = ""; } else cur += ch; } out.push(cur); return out; });
+  }
+  const tx = readTable(rows);
+  return { tx, hash: hashOf(f.name + ":" + buf.byteLength + ":" + Array.from(u8.slice(0, 2000)).join(",")) };
+}
+function addBudgetFile(name, tx, hash) {
+  const months = {}, rec = {}; let income = 0;
+  for (const x of tx) {
+    const ym = x.d.slice(0, 7);
+    if (x.a < 0) { income += -x.a; continue; }
+    const c = catOf(x.desc, x.cat); (months[ym] = months[ym] || {})[c] = Math.round(((months[ym] || {})[c] || 0) + x.a);
+    const k = merchKey(x.desc); if (!k) continue; const r = rec[k] = rec[k] || { c, m: {}, fixed: false }; r.m[ym] = Math.round((r.m[ym] || 0) + x.a); if (x.fixed) r.fixed = true;
+  }
+  state.budget.files[hash] = { name: name.slice(0, 40), at: today, n: tx.length, months, rec, income: Math.round(income) };
+  save();
+}
+function budgetView() {
+  const files = Object.values(state.budget.files || {}), months = {}, rec = {};
+  for (const f of files) { for (const [ym, cats] of Object.entries(f.months)) { const m = months[ym] = months[ym] || {}; for (const [c, v] of Object.entries(cats)) m[c] = (m[c] || 0) + v; } for (const [k, r] of Object.entries(f.rec || {})) { const x = rec[k] = rec[k] || { c: r.c, m: {}, fixed: false }; for (const [ym, v] of Object.entries(r.m)) x.m[ym] = (x.m[ym] || 0) + v; x.fixed = x.fixed || r.fixed; } }
+  // charges that repeat: in at least 2 different months, at about the same amount (or a standing order)
+  const repeat = Object.entries(rec).map(([k, r]) => { const v = Object.values(r.m); return { k, c: r.c, n: v.length, avg: Math.round(v.reduce((s, x) => s + x, 0) / v.length), lo: Math.min(...v), hi: Math.max(...v), fixed: r.fixed }; })
+    .filter((x) => x.n >= 2 && x.avg >= 5 && (x.fixed || ["subs", "phone", "insurance", "bills", "kids"].includes(x.c) && x.hi <= x.lo * 1.25 + 5)).sort((a, b) => b.avg - a.avg);
+  return { months, repeat, files };
+}
+let budgetMonth = null;
+function renderBudget() {
+  const c = $("budgetCard"); if (!c) return; c.textContent = "";
+  const pick = h("input", { type: "file", accept: ".csv,.xlsx,.xls,.txt,text/csv", hidden: true, onchange: async (e) => {
+    const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+    if (f.size > 8e6) { toast("הקובץ גדול מדי"); return; }
+    toast("קוראים את הקובץ, רק בטלפון...");
+    try { const { tx, hash } = await readFile(f); if (!tx || !tx.length) { toast("לא מצאנו עסקאות בקובץ. מורידים מהאתר של הבנק או האשראי פירוט בקובץ Excel או CSV"); return; } addBudgetFile(f.name, tx, hash); budgetMonth = null; renderBudget(); toast("נקראו " + tx.length + " עסקאות"); }
+    catch (err) { toast(err && err.message === "load" ? "אין חיבור כרגע. מנסים שוב" : "לא הצלחנו לקרוא את הקובץ"); }
+  } });
+  c.append(h("div", { class: "sechead" }, h("h2", {}, "💳 לאן הולך הכסף"), h("button", { class: "btn small", type: "button", onclick: () => pick.click() }, "+ קובץ")), pick);
+  const v = budgetView(), yms = Object.keys(v.months).sort();
+  if (!yms.length) { c.append(h("p", { class: "fine", style: "margin:0" }, "מורידים מהאתר של חברת האשראי או של הבנק את פירוט החודש (Excel או CSV), ומעלים כאן. הקובץ נקרא רק בטלפון ולא נשלח לשום מקום; נשמרים רק סכומים לפי סוג הוצאה וחודש."), h("button", { class: "btn", type: "button", onclick: () => pick.click() }, "📄 לבחור קובץ")); return; }
+  if (!budgetMonth || !v.months[budgetMonth]) budgetMonth = yms[yms.length - 1];
+  const i = yms.indexOf(budgetMonth), prev = yms[i - 1], m = v.months[budgetMonth], pm = prev ? v.months[prev] : null;
+  const tot = Object.values(m).reduce((s, x) => s + x, 0), ptot = pm ? Object.values(pm).reduce((s, x) => s + x, 0) : 0;
+  const mName = (ym) => MONTHS[+ym.slice(5) - 1] + " " + ym.slice(0, 4);
+  c.append(h("div", { class: "bnav" }, h("button", { class: "rowbtn", type: "button", disabled: i <= 0, "aria-label": "החודש הקודם", onclick: () => { budgetMonth = yms[i - 1]; renderBudget(); } }, "→"), h("b", {}, mName(budgetMonth)), h("button", { class: "rowbtn", type: "button", disabled: i >= yms.length - 1, "aria-label": "החודש הבא", onclick: () => { budgetMonth = yms[i + 1]; renderBudget(); } }, "←")));
+  const diff = pm && ptot ? Math.round((tot - ptot) / ptot * 100) : null;
+  c.append(h("div", { class: "money" }, h("div", {}, h("small", {}, "יצא בחודש"), h("b", { class: "num" }, ils(tot))), diff != null ? h("div", {}, h("small", {}, "לעומת " + mName(prev).split(" ")[0]), h("b", { class: "num " + (diff > 0 ? "up" : "down") }, h("bdi", { dir: "ltr" }, (diff > 0 ? "+" : "") + diff + "%"))) : null));
+  const cats = Object.entries(m).sort((a, b) => b[1] - a[1]), max = cats.length ? cats[0][1] : 1;
+  c.append(h("div", { class: "bars" }, cats.map(([id, val]) => { const i2 = h("i"); i2.style.width = Math.max(4, val / max * 100) + "%"; const p = pm && pm[id] ? Math.round((val - pm[id]) / pm[id] * 100) : null; return h("div", { class: "bar" }, h("span", {}, BCN[id] || id), h("span", { class: "tr" }, i2), h("span", { class: "num muted" }, ils(val) + (p != null && Math.abs(p) >= 20 ? (p > 0 ? " ▲" : " ▼") : ""))); })));
+  const bills = state.items.filter((x) => x.kind === "bill"), known = (k) => bills.some((b) => { const t = merchKey(b.title); return t && (k.includes(t) || t.includes(k)); });
+  const rep = v.repeat.slice(0, 12);
+  if (rep.length) c.append(h("b", {}, "🔁 חיובים שחוזרים כל חודש"), h("ul", { class: "rows" }, rep.map((r) => rowEl({ ic: "🔁", lvl: !known(r.k) && r.c === "subs" ? "soon" : "info", t: r.k + " · " + ils(r.avg), s: (BCN[r.c] || "") + " · ב־" + r.n + " חודשים" + (known(r.k) ? " · ברשימת החשבונות" : r.c === "subs" ? " · עדיין משתמשים בזה?" : ""), whenText: "",
+    action: known(r.k) ? null : h("button", { class: "rowbtn", type: "button", onclick: () => { state.items.push({ id: uid(), kind: "bill", title: r.k, amount: r.avg, freq: 1, cat: { subs: "tv", phone: "phone", insurance: "insurance", bills: "home", kids: "kids", health: "health", fuel: "car" }[r.c] || "other", date: today }); save(); render(); toast("נוסף לחשבונות: " + r.k); } }, "+ לחשבונות") }))));
+  c.append(h("details", { class: "fine" }, h("summary", {}, v.files.length + " קבצים · " + yms.length + " חודשים"), h("ul", { class: "plist" }, Object.entries(state.budget.files).map(([k, f]) => h("li", {}, h("span", { class: "tt" }, f.name, h("small", {}, f.n + " שורות · נוסף " + short(f.at))), h("button", { class: "rowbtn", type: "button", onclick: () => { delete state.budget.files[k]; save(); renderBudget(); } }, "להסיר")))),
+    h("p", { style: "margin:6px 0 0" }, "הקבצים נקראים רק בטלפון. נשמרים רק סכומים לפי סוג הוצאה וחודש, ושמות של חיובים שחוזרים.")));
+}
 let filter = "all";
 const FILTERS = [["all", "הכול"], ["vac", "חופשות"], ["kids", "ילדים"], ["docs", "מסמכים"], ["car", "רכב"], ["bday", "ימי הולדת"], ["bills", "חשבונות"]];
 function yearEvents() {
@@ -2168,7 +2317,7 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeSheet
 function render() {
   $("demoBar").hidden = !state.demo;
   renderNow(); renderPerks(); renderFamily(); renderHome(); renderBoxes(); renderOff(); renderYear();
-  renderPrep(); renderPrepAll(); renderSmart(); drawBoard();
+  renderPrep(); renderPrepAll(); renderSmart(); drawBoard(); renderBudget();
   careAuto();
 }
 render();
