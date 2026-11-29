@@ -445,6 +445,7 @@ textarea.vedit{width:100%;min-height:160px;border:1px solid var(--line);backgrou
 
   <!-- FAMILY -->
   <section id="v-family" class="sec" aria-label="משפחה" hidden>
+    <div class="card" id="shareCard"></div>
     <div class="sechead"><h2>בני הבית</h2><button class="btn small" type="button" id="addPerson">+ בן משפחה</button></div>
     <div class="people" id="people"></div>
     <div class="sec"><div class="sechead"><h2>השלבים הבאים של הילדים</h2><small>מחושב מתאריך הלידה</small></div><div class="card" id="milestones"></div></div>
@@ -715,12 +716,18 @@ function sample() {
 let state;
 try { state = JSON.parse(localStorage.getItem(KEY) || "null"); } catch { state = null; }
 if (!state || !Array.isArray(state.people) || !Array.isArray(state.items)) state = sample();
-state.cover = state.cover || {}; state.log = state.log || []; state.voices = Array.isArray(state.voices) ? state.voices : [];
-state.boxes = Array.isArray(state.boxes) ? state.boxes : []; state.wallets = state.wallets || {}; state.off = state.off || { dur: 2, cost: 1 };
-state.kit = Object.assign({ checks: {}, contacts: [], pickup: {}, meet: "" }, state.kit || {});
-state.cars = Array.isArray(state.cars) ? state.cars : [];
-state.kit.shelter = state.kit.shelter || {}; state.care = state.care || {};
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} };
+// every part the code expects, with its empty value (also after a merge with the shared home)
+function fixState(s) {
+  s.people = Array.isArray(s.people) ? s.people : []; s.items = Array.isArray(s.items) ? s.items : [];
+  s.cover = s.cover || {}; s.log = Array.isArray(s.log) ? s.log : []; s.voices = Array.isArray(s.voices) ? s.voices : [];
+  s.boxes = Array.isArray(s.boxes) ? s.boxes : []; s.wallets = s.wallets || {}; s.off = s.off || { dur: 2, cost: 1 };
+  s.kit = Object.assign({ checks: {}, contacts: [], pickup: {}, meet: "" }, s.kit || {}); s.kit.shelter = s.kit.shelter || {};
+  s.cars = Array.isArray(s.cars) ? s.cars : []; s.care = s.care || {}; s.prep = s.prep || {};
+  s.budget = s.budget && typeof s.budget === "object" && s.budget.files ? s.budget : { files: {} };
+  return s;
+}
+fixState(state);
+const save = () => { try { shareTrack(); localStorage.setItem(KEY, JSON.stringify(state)); } catch {} shareSoon(); };
 const personOf = (id) => state.people.find((p) => p.id === id);
 const kidsOf = () => state.people.filter((p) => p.kind === "child");
 
@@ -1355,7 +1362,6 @@ function holidays() {
   list.sort((a, b) => a.date.localeCompare(b.date));
   prepCache = { at: today, list }; return list;
 }
-state.prep = state.prep || {};
 const prepOf = (hd) => (state.prep[hd.id] = state.prep[hd.id] || { d: {}, w: {}, add: [] });
 const tasksOf = (hd) => hd.t.map(([id, t, area, before]) => ({ id, t, area, due: addDays(hd.date, -before) })).concat(prepOf(hd).add.map((x) => ({ ...x, due: x.due || addDays(hd.date, -1), mine: true })));
 const prepNow = () => holidays().find((hd) => { const n = days(hd.date); return n <= hd.win && n >= -1; });
@@ -1527,7 +1533,6 @@ const BCAT = [
 const BCN = Object.fromEntries(BCAT.map(([id, n]) => [id, n]));
 const catOf = (desc, given) => { const s = " " + String(desc || "") + " " + String(given || "") + " "; for (const [id, , re] of BCAT) if (re.test(s)) return id; return "other"; };
 const merchKey = (s) => String(s || "").replace(/\d{3,}/g, " ").replace(/[*#"'״׳.,()\-_/\\]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 30);
-state.budget = state.budget && typeof state.budget === "object" ? state.budget : { files: {} };
 // a table: header row with a date, a description and an amount (or debit and credit, in a bank's file)
 function readTable(rows) {
   const norm = (v) => String(v == null ? "" : v).replace(/\s+/g, " ").trim();
@@ -1682,6 +1687,160 @@ function openScan() {
   who.hidden = !KINDS[kind].person;
   sheet("📸 צילום מסמך", body);
 }
+// ---- The shared home: both parents (and the tablet on the fridge) see and change the same home ------------------------
+// Each phone keeps the whole home; changes go up encrypted (the key lives only in the joining link) and come down to the
+// others. Each record (a person, an item, a box, a car) and each part of the home remembers when it was last changed,
+// so two phones that changed different things both keep their changes, and the later change of the same thing wins.
+var SHKEY = KEY + "-share", share = null, lastRecs = null, shareT = 0, syncing = false, shareErr = "";
+try { share = JSON.parse(localStorage.getItem(SHKEY) || "null"); } catch { share = null; }
+const SYNC_ARR = ["people", "items", "boxes", "cars"], LOCAL_KEYS = new Set(["voices", "demo", "_m"]);
+function recsOf(st) { const out = {}; for (const a of SYNC_ARR) for (const r of st[a] || []) if (r && r.id) out[a + ":" + r.id] = r; for (const k of Object.keys(st)) if (!SYNC_ARR.includes(k) && !LOCAL_KEYS.has(k)) out["k:" + k] = st[k]; return out; }
+function jsonMap(r) { const o = {}; for (const [k, v] of Object.entries(r)) o[k] = JSON.stringify(v); return o; }
+function shareTrack() {
+  if (!share) return;
+  const now = Date.now(), cur = recsOf(state), m = state._m = state._m || { t: {}, del: {} };
+  if (!lastRecs) { lastRecs = jsonMap(cur); return; }
+  for (const [k, v] of Object.entries(cur)) { const j = JSON.stringify(v); if (lastRecs[k] !== j) { m.t[k] = now; delete m.del[k]; lastRecs[k] = j; } }
+  for (const k of Object.keys(lastRecs)) if (!(k in cur)) { m.del[k] = now; delete m.t[k]; delete lastRecs[k]; }
+}
+function shareSoon() { if (!share) return; clearTimeout(shareT); shareT = setTimeout(shareSync, 1500); }
+function saveShare() { try { if (share) localStorage.setItem(SHKEY, JSON.stringify(share)); else localStorage.removeItem(SHKEY); } catch {} }
+function payloadOf(st) { const o = {}; for (const [k, v] of Object.entries(st)) if (k === "_m" || !LOCAL_KEYS.has(k)) o[k] = v; return o; }
+async function unseal(ct, keyStr) { const raw = unb64u(ct), key = await crypto.subtle.importKey("raw", unb64u(keyStr), "AES-GCM", false, ["decrypt"]); return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: raw.slice(0, 12) }, key, raw.slice(12)))); }
+// local L and remote R: per record, the later change wins (on the same time, the shared copy); a later delete removes it
+function mergeStates(L, R) {
+  const Lm = L._m || {}, Rm = R._m || {}, Lt = Lm.t || {}, Rt = Rm.t || {}, Ld = Lm.del || {}, Rd = Rm.del || {}, lr = recsOf(L), rr = recsOf(R), m = { t: {}, del: {} }, keep = {};
+  for (const k of new Set([...Object.keys(lr), ...Object.keys(rr), ...Object.keys(Ld), ...Object.keys(Rd)])) {
+    const lt = Lt[k] || 0, rt = Rt[k] || 0, del = Math.max(Ld[k] || 0, Rd[k] || 0);
+    let val, t = 0;
+    if (k in rr && (!(k in lr) || rt >= lt)) { val = rr[k]; t = rt; } else if (k in lr) { val = lr[k]; t = lt; }
+    if (val !== undefined && del > t) val = undefined;
+    if (val === undefined) { if (del) m.del[k] = del; } else { keep[k] = val; if (t) m.t[k] = t; }
+  }
+  const st = {};
+  for (const [k, v] of Object.entries(L)) if (LOCAL_KEYS.has(k) && k !== "_m") st[k] = v;
+  for (const [k, v] of Object.entries(keep)) if (k.startsWith("k:")) st[k.slice(2)] = v;
+  for (const a of SYNC_ARR) { const ids = []; for (const src of [L[a] || [], R[a] || []]) for (const r of src) if (r && r.id && keep[a + ":" + r.id] && !ids.includes(r.id)) ids.push(r.id); st[a] = ids.map((id) => keep[a + ":" + id]); }
+  const old = Date.now() - 120 * 864e5; for (const k of Object.keys(m.del)) if (m.del[k] < old) delete m.del[k];
+  st._m = m; st.demo = false;
+  return fixState(st);
+}
+const api2 = (op, body) => fetch("/api/share/" + op, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+const devName = () => /iPhone|iPad/.test(navigator.userAgent) ? "אייפון" : /Android/.test(navigator.userAgent) ? (/Mobile/.test(navigator.userAgent) ? "אנדרואיד" : "טאבלט") : /SMART-TV|Tizen|Web0S|webOS|TV/.test(navigator.userAgent) ? "טלוויזיה" : "מחשב";
+function shareGone() { share = null; saveShare(); lastRecs = null; renderShare(); toast("הבית המשותף נסגר. המידע נשאר בטלפון הזה"); }
+async function shareSync() {
+  if (!share || syncing) return;
+  if ($("sheetHost").firstChild) { shareSoon(); return; } // not while something is being edited
+  syncing = true;
+  try {
+    for (let tries = 0; tries < 3; tries++) {
+      const r = await api2("get", { id: share.id, w: share.w, v: share.v });
+      if (r.status === 404 || r.status === 403) { syncing = false; shareGone(); return; }
+      if (!r.ok) throw new Error("net");
+      const j = await r.json();
+      if (!j.same) {
+        const R = await unseal(j.ct, share.k), before = JSON.stringify(payloadOf(state));
+        state = mergeStates(state, R); share.v = j.v; share.sent = JSON.stringify(payloadOf(R)); lastRecs = jsonMap(recsOf(state));
+        try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {}
+        if (JSON.stringify(payloadOf(state)) !== before) render();
+      }
+      const body = JSON.stringify(payloadOf(state));
+      if (body === share.sent) break;
+      const pr = await api2("put", { id: share.id, w: share.w, base: share.v, ct: await seal(JSON.parse(body), share.k) });
+      if (pr.status === 409) continue;
+      if (!pr.ok) throw new Error("net");
+      share.v = (await pr.json()).v; share.sent = body; break;
+    }
+    share.at = Date.now(); shareErr = ""; saveShare(); planPush();
+  } catch { shareErr = "net"; }
+  syncing = false; renderShare();
+}
+async function shareCreate() {
+  const k = b64u(crypto.getRandomValues(new Uint8Array(32))), body = JSON.stringify(payloadOf(state));
+  const r = await api2("new", { ct: await seal(JSON.parse(body), k) }); if (!r.ok) throw new Error("net");
+  const j = await r.json(); share = { id: j.id, w: j.w, k, v: j.v, sent: body, dev: devName(), at: Date.now() }; lastRecs = jsonMap(recsOf(state)); saveShare();
+}
+const joinLink = () => location.origin.replace(/^http:/, "https:") + "/#join-" + share.id + "-" + share.w + "-" + share.k;
+async function joinFromHash() {
+  const m = location.hash.match(/^#join-([A-Za-z0-9]{12})-([A-Za-z0-9]{24})-([A-Za-z0-9_-]{43})$/); if (!m) return;
+  history.replaceState(null, "", location.pathname);
+  if (share && share.id === m[1]) { toast("הטלפון הזה כבר מחובר לבית הזה"); return; }
+  let R, v;
+  try { const r = await api2("get", { id: m[1], w: m[2], v: 0 }); if (!r.ok) throw 0; const j = await r.json(); R = await unseal(j.ct, m[3]); v = j.v; } catch { toast("הקישור לא עובד. מבקשים מבן או בת הזוג קישור חדש"); return; }
+  const fam = R.family || "הבית המשותף", empty = state.demo || (!state.people.length && !state.items.length);
+  const join = (mode) => {
+    closeSheet();
+    share = { id: m[1], w: m[2], k: m[3], v, sent: JSON.stringify(payloadOf(R)), dev: devName(), at: Date.now() };
+    state = mergeStates(mode === "replace" ? { voices: state.voices, demo: false } : state, R); lastRecs = jsonMap(recsOf(state));
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {}
+    saveShare(); render(); go("now"); shareSync(); toast("🔄 מחוברים: " + fam);
+  };
+  sheet("🔄 להצטרף ל" + fam + "?", h("div", { class: "sec" }, h("p", { style: "margin:0" }, "מעכשיו הטלפון הזה רואה ומעדכן את אותו בית: מסמכים, רכב, חשבונות, ילדים, הכנות לחג ועוד."),
+    empty ? h("button", { class: "btn", type: "button", onclick: () => join("replace") }, "להצטרף")
+      : [h("button", { class: "btn", type: "button", onclick: () => join("merge") }, "להצטרף, ולצרף גם את מה שכבר כתוב כאן"), h("button", { class: "btn sec2", type: "button", onclick: () => join("replace") }, "להצטרף בלי מה שכתוב בטלפון הזה")]));
+}
+// ---- Reminders on the phones: at 08:30, never on Shabbat or a holiday (the server sees only these lines) --------------
+function remindPlan() {
+  const out = [], end = addDays(today, 45), rel = (n) => (n === 0 ? "היום" : n === 1 ? "מחר" : "בעוד " + n + " ימים");
+  const add = (d, t) => { if (d >= today && d <= end) out.push({ d, t: t.slice(0, 118) }); };
+  for (const it of state.items) {
+    if (it.kind === "bill") { if (it.end) add(addDays(it.end, -14), "🔁 " + it.title + " מתחדש בעוד שבועיים: זה הזמן לבדוק הצעות"); continue; }
+    const k = KINDS[it.kind]; if (!it.date || !k) continue;
+    for (const b of [...new Set([Math.min(k.lead, 60), 7, 1, 0])].filter((x) => x <= k.lead)) add(addDays(it.date, -b), k.ic + " " + titleOf(it) + (k.group === "docs" ? ": התוקף נגמר " : ": ") + rel(b));
+  }
+  for (const p of state.people) { const b = nextBirthday(p); if (b) { add(addDays(b.d, -1), "🎂 מחר יום הולדת " + b.age + " ל" + p.name); add(b.d, "🎂 היום יום הולדת " + b.age + " ל" + p.name + "!"); } }
+  for (const hd of holidays()) add(addDays(hd.date, -hd.win), hd.ic + " מתחילים להתכונן ל" + hd.n + ": הרשימה מחכה ב־HaniaHome");
+  for (const kx of KIT) { const due = kitDue(kx); if (due) add(due, "🎒 תיק חירום: " + kx.short); }
+  return out.sort((a, b) => a.d.localeCompare(b.d)).slice(0, 80);
+}
+async function planPush(force) {
+  if (!share || !state.remind) return;
+  const plan = remindPlan(), hsh = hashOf(JSON.stringify(plan) + ":" + (state.town || 0));
+  if (!force && share.planH === hsh) return;
+  try { const r = await api2("plan", { id: share.id, w: share.w, plan, town: state.town || 0 }); if (r.ok) { share.planH = hsh; saveShare(); } } catch {}
+}
+async function pushOn() {
+  if (!("serviceWorker" in navigator) || !("PushManager" in window) || !window.Notification) { toast(/iPhone|iPad/.test(navigator.userAgent) ? "באייפון: מוסיפים את HaniaHome למסך הבית (שיתוף ← הוספה למסך הבית), ופותחים משם" : "הדפדפן הזה לא תומך בהתראות"); return; }
+  if ((await Notification.requestPermission()) !== "granted") { toast("צריך לאשר התראות בהגדרות הדפדפן"); return; }
+  try {
+    const reg = await navigator.serviceWorker.ready, kr = await (await api2("key", { id: share.id, w: share.w })).json();
+    let sub = await reg.pushManager.getSubscription(); if (sub) await sub.unsubscribe().catch(() => {});
+    sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: unb64u(kr.key) });
+    const r = await api2("sub", { id: share.id, w: share.w, endpoint: sub.endpoint, dev: devName() }); if (!r.ok) throw 0;
+    const c = await caches.open("haniahome-meta"); await c.put("/share-meta", new Response(JSON.stringify({ id: share.id, w: share.w })));
+    share.push = true; state.remind = true; save(); saveShare(); await planPush(true); renderShare(); toast("🔔 התזכורות יגיעו לטלפון הזה ב־08:30. לא בשבת ובחג");
+  } catch { toast("לא הצלחנו להפעיל התראות. מנסים שוב"); }
+}
+async function pushOff() {
+  try { const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription(); if (sub) { await api2("unsub", { id: share.id, w: share.w, endpoint: sub.endpoint }); await sub.unsubscribe(); } } catch {}
+  share.push = false; saveShare(); renderShare(); toast("התזכורות בטלפון הזה כבויות");
+}
+function renderShare() {
+  const c = $("shareCard"); if (!c) return; c.textContent = "";
+  c.append(h("div", { class: "sechead" }, h("h2", {}, "🔄 בית משותף"), share ? h("small", {}, shareErr ? "⚠️ אין חיבור, ננסה שוב" : syncing ? "מתעדכן..." : "✓ מעודכן") : null));
+  if (!share) {
+    c.append(h("p", { class: "fine", style: "margin:0" }, "שני ההורים (וגם הטאבלט שעל המקרר) רואים ומעדכנים את אותו בית. המידע עובר מוצפן, ורק מי שיש לו את הקישור יכול לקרוא אותו."),
+      h("button", { class: "btn", type: "button", onclick: async (e) => { if (state.demo) { toast("זאת משפחה לדוגמה. מתחילים עם המשפחה שלכם, ואז משתפים"); return; } e.target.disabled = true; try { await shareCreate(); renderShare(); inviteSheet(); } catch { toast("אין חיבור. מנסים שוב"); e.target.disabled = false; } } }, "👥 לשתף עם בן או בת הזוג"));
+    return;
+  }
+  c.append(h("p", { class: "fine", style: "margin:0" }, "כל שינוי כאן מגיע לשאר המכשירים בבית תוך כמה שניות." + (share.at ? " עודכן " + new Date(share.at).toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" }) + "." : "")),
+    h("div", { class: "btns" },
+      h("button", { class: "btn small", type: "button", onclick: inviteSheet }, "📤 להזמין"),
+      share.push ? h("button", { class: "btn small sec2", type: "button", onclick: pushOff }, "🔔 תזכורות פעילות כאן · לכבות") : h("button", { class: "btn small", type: "button", onclick: pushOn }, "🔔 תזכורות לטלפון הזה"),
+      h("button", { class: "btn small sec2", type: "button", onclick: () => { if (!confirm("לנתק את הטלפון הזה מהבית המשותף? המידע נשאר בו, אבל לא יתעדכן.")) return; if (share.push) pushOff(); share = null; lastRecs = null; saveShare(); renderShare(); toast("הטלפון נותק"); } }, "לנתק את הטלפון הזה")),
+    h("details", { class: "fine" }, h("summary", {}, "עוד"), h("button", { class: "btn small danger", type: "button", style: "margin-top:8px", onclick: async () => { if (!confirm("לסגור את הבית המשותף לכולם? כל מכשיר ישאיר אצלו את המידע, אבל לא יתעדכן יותר.")) return; try { await api2("del", { id: share.id, w: share.w }); } catch {} share = null; lastRecs = null; saveShare(); renderShare(); toast("הבית המשותף נסגר"); } }, "לסגור את הבית המשותף לכולם")));
+}
+function inviteSheet() {
+  const link = joinLink(), msg = "🏠 הצטרפות לבית שלנו ב־HaniaHome (מסמכים, רכב, חשבונות וילדים, אצל שנינו): " + link;
+  sheet("📤 להזמין לבית המשותף", h("div", { class: "sec" }, h("p", { style: "margin:0" }, "שולחים את הקישור לבן או בת הזוג, או פותחים אותו בטאבלט שעל המקרר. מי שפותח אותו מצטרף לבית."),
+    h("div", { class: "lnk", style: "direction:ltr;text-align:left;font-size:12px;word-break:break-all;padding:8px 10px;border-radius:10px;background:var(--sunk)" }, link),
+    h("div", { class: "btns" }, h("a", { class: "btn", href: "https://wa.me/?text=" + encodeURIComponent(msg), target: "_blank", rel: "noopener" }, "📤 לשלוח בוואטסאפ"),
+      h("button", { class: "btn sec2", type: "button", onclick: () => { (navigator.clipboard ? navigator.clipboard.writeText(link) : Promise.reject()).then(() => toast("הקישור הועתק"), () => toast("מסמנים ומעתיקים")); } }, "העתקה")),
+    h("p", { class: "fine", style: "margin:0" }, "🔒 הקישור הוא המפתח: מי שיש לו אותו רואה ומשנה את הבית. שולחים רק לבני הבית.")));
+}
+if (share) lastRecs = jsonMap(recsOf(state));
+setInterval(() => { if (share && document.visibilityState === "visible") shareSync(); }, 45000);
+document.addEventListener("visibilitychange", () => { if (share && document.visibilityState === "visible") shareSync(); });
 let filter = "all";
 const FILTERS = [["all", "הכול"], ["vac", "חופשות"], ["kids", "ילדים"], ["docs", "מסמכים"], ["car", "רכב"], ["bday", "ימי הולדת"], ["bills", "חשבונות"]];
 function yearEvents() {
@@ -2359,7 +2518,7 @@ $("addPerson").addEventListener("click", () => openPerson(null));
 let armed = false;
 $("startOwn").addEventListener("click", (e) => {
   if (!armed) { armed = true; e.currentTarget.textContent = "ללחוץ שוב: הדוגמה תימחק"; return; }
-  state = { demo: false, family: "", people: [], items: [], cover: {}, log: [], voices: state.voices || [], boxes: state.boxes || [], wallets: {}, off: state.off, kit: { checks: {}, contacts: [], pickup: {}, meet: "", shelter: {} }, cars: [], care: {} }; save(); render(); go("family"); openPerson(null, "adult");
+  state = { demo: false, family: "", people: [], items: [], cover: {}, log: [], voices: state.voices || [], boxes: state.boxes || [], wallets: {}, off: state.off, kit: { checks: {}, contacts: [], pickup: {}, meet: "", shelter: {} }, cars: [], care: {}, prep: {}, budget: { files: {} } }; save(); render(); go("family"); openPerson(null, "adult");
 });
 let tt;
 function toast(t) { const x = $("toast"); x.textContent = t; x.hidden = false; clearTimeout(tt); tt = setTimeout(() => { x.hidden = true; }, 2400); }
@@ -2386,7 +2545,7 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeSheet
 function render() {
   $("demoBar").hidden = !state.demo;
   renderNow(); renderPerks(); renderFamily(); renderHome(); renderBoxes(); renderOff(); renderYear();
-  renderPrep(); renderPrepAll(); renderSmart(); drawBoard(); renderBudget();
+  renderPrep(); renderPrepAll(); renderSmart(); drawBoard(); renderBudget(); renderShare();
   careAuto();
 }
 render();
@@ -2396,6 +2555,7 @@ go(start);
 setTimeout(refreshCars, 2500);
 $("boardBtn").addEventListener("click", boardSetup); $("camBtn").addEventListener("click", openScan); $("bClose").addEventListener("click", closeBoard);
 if (location.hash === "#board") openBoard();
-window.__haniaHome = { parseSmart, spokenDate, lookupCar, datesIn, nextCharge, chargesBetween, nextVacation, state: () => state };
+joinFromHash(); if (share) setTimeout(shareSync, 800);
+window.__haniaHome = { parseSmart, spokenDate, lookupCar, datesIn, shareSync, remindPlan, mergeStates, save: () => save(), nextCharge, chargesBetween, nextVacation, state: () => state };
 })();
 </script>
