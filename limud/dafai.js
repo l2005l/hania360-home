@@ -1,16 +1,19 @@
 // HaniaLimud: the daf yomi explained in other ways, written once by Workers AI and kept for everyone.
-//   brief – what the daf is about: the background, the main points, one idea to take
-//   chat  – each amud as a conversation: who says what (the Mishnah, the Gemara, Rav, Shmuel...), question, answer, proof
-//   pod   – a two-voice "podcast" script: Yoav explains, Noam asks (read aloud on the phone)
-//   quiz  – five multiple-choice questions, with why the answer is right
-// The AI reads only the Steinsaltz Hebrew explanation of the daf (from Sefaria). Everything is labelled on the page as
-// AI help that may have mistakes. One Durable Object keeps what was written (a daf is learned again only in 7.5 years,
-// so it is kept), writes each part once even when many ask at the same moment, and every night prepares tomorrow's daf.
+// To stay close to the text, the AI only does a small job: it rewrites the Steinsaltz explanation passage by passage
+// (who speaks, what kind of move, what is said, in simple words) and groups the passages into topics. Everything else
+// is built from those lines:
+//   chat  – each amud as a conversation (the Mishnah, the Gemara, Rav, Shmuel...): question, objection, answer, proof
+//   brief – what the daf is about, what to know first, the main points, one idea to take (AI, from the lines)
+//   quiz  – five multiple-choice questions with why the answer is right (AI, from the lines)
+//   pod   – a two-voice episode built from the lines themselves (Yoav tells, Noam asks), read aloud on the phone
+// A speaker the AI names must appear in that passage, or it becomes "the Gemara". Everything is labelled on the page
+// as AI help. One Durable Object keeps what was written (a daf comes again only in 7.5 years), writes each part once
+// even when many ask together, and every night at 01:30 prepares tomorrow's daf.
 // POST /api/limud/daf {ref: "Bekhorot.55", part: "brief"|"chat"|"pod"|"quiz", amud: "a"|"b" (chat only)}
 
 const AI_MODEL = "@cf/google/gemma-4-26b-a4b-it";
 const AI_FALLBACK = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
-const VER = "1";
+const VER = "2";
 const TRACTATES = ["Berakhot", "Shabbat", "Eruvin", "Pesachim", "Shekalim", "Yoma", "Sukkah", "Beitzah", "Rosh_Hashanah", "Taanit", "Megillah", "Moed_Katan", "Chagigah", "Yevamot", "Ketubot", "Nedarim", "Nazir", "Sotah", "Gittin", "Kiddushin", "Bava_Kamma", "Bava_Metzia", "Bava_Batra", "Sanhedrin", "Makkot", "Shevuot", "Avodah_Zarah", "Horayot", "Zevachim", "Menachot", "Chullin", "Bekhorot", "Arakhin", "Temurah", "Keritot", "Meilah", "Kinnim", "Tamid", "Middot", "Niddah"];
 const json = (o, s = 200, cache) => Response.json(o, { status: s, headers: { "cache-control": cache || "no-store" } });
 const out = (o) => o && (o.response ?? (o.choices && o.choices[0] && o.choices[0].message && o.choices[0].message.content));
@@ -21,83 +24,124 @@ const holy = (t) => String(t).replace(/יהוה|יקוק|ה'(?=[\s,.:;!?]|$)/g, 
 const cut = (t, len) => { t = holy(strip(t)).replace(/\*\*/g, ""); if (t.length <= len) return t; const a = t.slice(0, len), p = Math.max(a.lastIndexOf(". "), a.lastIndexOf("? "), a.lastIndexOf("! ")); return p > len * 0.5 ? a.slice(0, p + 1) : a.slice(0, a.lastIndexOf(" ")) + "..."; };
 function loose(t) { if (t && typeof t === "object") return t; const s = String(t || ""), a = s.search(/[[{]/), b = Math.max(s.lastIndexOf("}"), s.lastIndexOf("]")); if (a < 0 || b < a) return null; try { return JSON.parse(s.slice(a, b + 1)); } catch { return null; } }
 
-async function sefaria(ref, version) {
-  const r = await fetch("https://www.sefaria.org/api/v3/texts/" + encodeURIComponent(ref) + "?version=" + encodeURIComponent(version) + "&return_format=text_only", { cf: { cacheTtl: 86400, cacheEverything: true } });
-  if (!r.ok) return "";
-  const j = await r.json().catch(() => null);
-  return j && j.versions && j.versions[0] ? flat(j.versions[0].text) : "";
-}
-const steinsaltz = async (amud) => (await sefaria("Steinsaltz on " + amud, "hebrew")).replace(/\s+/g, " ");
 
-const SYS = "אתה מלמד גמרא מנוסה וחם, שמסביר את הדף היומי לאנשים עסוקים בעברית ישראלית פשוטה ומדויקת. " +
-  "נשענים רק על הטקסט שניתן: ביאור הרב שטיינזלץ על הדף, שבו התרגום של הארמית בסוגריים מרובעים. " +
-  "לא ממציאים מקורות, אמוראים, מעשים או מסקנות שלא כתובים בטקסט. את שמות החכמים כותבים בדיוק כמו בטקסט. " +
-  "בלי ארמית לא מתורגמת, בלי מונחים בלי הסבר, בלי סימני Markdown. את השם כותבים ה׳. מחזירים JSON תקין בלבד, בלי שום טקסט לפניו או אחריו.";
+const SYS = "אתה מלמד גמרא מנוסה, שמסביר את הדף היומי בעברית ישראלית פשוטה ומדויקת. " +
+  "נשענים רק על הטקסט שניתן: ביאור הרב שטיינזלץ, שבו התרגום של הארמית בסוגריים מרובעים. " +
+  "לא ממציאים מקורות, חכמים, מעשים או מסקנות. את שמות החכמים כותבים בדיוק כמו בטקסט. " +
+  "בלי ארמית לא מתורגמת, בלי סימני Markdown. את השם כותבים ה׳. מחזירים JSON תקין בלבד.";
+// 1. each amud, passage by passage: who speaks, what kind of move, what he says in simple words (one line a passage)
+const ASK_LINES = "לפניך קטעים ממוספרים מהביאור לעמוד אחד. לכל קטע כתוב שורה אחת: מי מדבר בקטע, איזה מהלך זה, ומה נאמר בו בעברית פשוטה (משפט או שניים, עד 40 מילים). " +
+  "מי מדבר: \"המשנה\" אם זו משנה, \"הברייתא\" אם זו ברייתא (תנו רבנן, תניא), \"הגמרא\" אם הגמרא שואלת או מקשה או מסיקה, או שם החכם כפי שהוא כתוב בקטע (למשל רב יוסף, אביי, רבא). " +
+  "סוג המהלך, אחד מאלה: מקור, שאלה, קושיה, תירוץ, ראיה, דעה, הסבר, מסקנה. " +
+  "בנוסף: חלק את הקטעים לנושאים (1 עד 4 נושאים), ולכל נושא תן כותרת קצרה ושורה תחתונה: מה יצא ממנו. " +
+  'החזר JSON במבנה הזה בדיוק: {"lines":[{"n":1,"who":"...","kind":"...","text":"..."}],"topics":[{"from":1,"title":"...","end":"..."}]}';
+// 2. from those lines: the daf in brief, and a quiz
 const ASK = {
-  brief: "החזר JSON במבנה הזה בדיוק:\n" +
-    '{"topic":"על מה הדף, במשפט אחד קצר","intro":"2 עד 3 משפטים: מה צריך לדעת לפני שמתחילים (הרקע, המושגים)","points":["3 עד 5 נקודות: הדברים המרכזיים בדף, לפי הסדר, כל אחת משפט אחד"],"takeaway":"רעיון אחד שאפשר לקחת מהדף, משפט אחד","level":"קל או בינוני או קשה"}',
-  chat: "כתוב את העמוד הזה כשיחה בין הדוברים, כדי שיהיה קל לעקוב מי אומר מה ולמה. החזר JSON במבנה הזה בדיוק:\n" +
-    '{"sugyot":[{"title":"כותרת קצרה לנושא","lines":[{"who":"מי אומר: המשנה / הברייתא / הגמרא / שם החכם כמו בטקסט","kind":"אחד מאלה: מקור, שאלה, קושיה, תירוץ, ראיה, דעה, הסבר, מסקנה","text":"מה הוא אומר, במשפט אחד או שניים פשוטים, עד 35 מילים"}],"end":"שורה תחתונה: מה יצא מהנושא הזה"}]}\n' +
-    "עד 3 נושאים, ובכל נושא 4 עד 12 שורות לפי סדר הגמרא. כשהגמרא שואלת או מקשה, הדובר הוא \"הגמרא\". כשמובאת משנה או ברייתא, הדובר הוא \"המשנה\" או \"הברייתא\".",
-  pod: "כתוב פרק של פודקאסט קצר (6 עד 8 דקות האזנה) על הדף הזה, כשיחה בין שני מגישים: יואב, שמסביר את הדף, ונועם, שלא מכיר את הדף ושואל שאלות טובות של אדם סקרן. " +
-    "מתחילים בברכת שלום קצרה ובמה שילמדו היום, עוברים על הדף לפי הסדר עם דוגמאות מהחיים כשמתאים, ומסיימים בסיכום של שלוש נקודות ובפרידה קצרה. " +
-    "משפטים קצרים שנוח לשמוע, בלי רשימות ובלי סוגריים. החזר JSON במבנה הזה בדיוק:\n" +
-    '{"title":"שם קצר לפרק","lines":[{"s":"יואב או נועם","t":"מה הוא אומר, עד 45 מילים"}]}\n24 עד 40 שורות.',
-  quiz: "כתוב 5 שאלות אמריקאיות לחזרה על הדף, על הדברים החשובים בו ולפי הסדר. לכל שאלה 3 תשובות, רק אחת נכונה לפי הטקסט, והאחרות סבירות אבל לא נכונות. החזר JSON במבנה הזה בדיוק:\n" +
-    '{"q":[{"q":"השאלה","o":["תשובה","תשובה","תשובה"],"a":0,"why":"משפט אחד: למה זאת התשובה, לפי הדף"}]}\n' +
-    "המספר a הוא מקום התשובה הנכונה ברשימה (0, 1 או 2). לא תמיד 0.",
+  brief: 'לפניך הדף כולו בשורות קצרות. החזר JSON במבנה הזה בדיוק: {"topic":"על מה הדף, במשפט אחד","intro":"2 משפטים: מה צריך לדעת לפני שמתחילים","points":["3 עד 5 נקודות מרכזיות לפי הסדר, משפט אחד כל אחת"],"takeaway":"רעיון אחד לקחת מהדף, משפט אחד","level":"קל או בינוני או קשה"}',
+  quiz: 'לפניך הדף כולו בשורות קצרות. כתוב 5 שאלות אמריקאיות לחזרה על הדברים החשובים, לפי הסדר. לכל שאלה 3 תשובות; רק אחת נכונה לפי השורות, והאחרות סבירות אבל לא נכונות. ' +
+    'החזר JSON במבנה הזה בדיוק: {"q":[{"q":"השאלה","o":["תשובה","תשובה","תשובה"],"a":0,"why":"משפט אחד: למה זאת התשובה"}]}. המספר a הוא מקום התשובה הנכונה (0, 1 או 2), לא תמיד 0.',
 };
-const LIMIT = { brief: [16000, 800], chat: [13000, 2600], pod: [16000, 3400], quiz: [16000, 1400] };
 const KINDS = ["מקור", "שאלה", "קושיה", "תירוץ", "ראיה", "דעה", "הסבר", "מסקנה"];
 
-// keep only what the page can show, in the lengths it expects; null if the answer is not usable
-function shape(part, o) {
-  if (!o || typeof o !== "object") return null;
-  if (part === "brief") {
-    const r = { topic: cut(o.topic, 140), intro: cut(o.intro, 420), points: (Array.isArray(o.points) ? o.points : []).map((x) => cut(x, 220)).filter(Boolean).slice(0, 5), takeaway: cut(o.takeaway, 220), level: /קל|בינוני|קשה/.test(o.level) ? String(o.level).match(/קל|בינוני|קשה/)[0] : "" };
-    return r.topic && r.points.length >= 2 ? r : null;
-  }
-  if (part === "chat") {
-    const sug = (Array.isArray(o.sugyot) ? o.sugyot : []).slice(0, 4).map((s) => ({ title: cut(s && s.title, 80),
-      lines: (Array.isArray(s && s.lines) ? s.lines : []).map((l) => ({ who: cut(l && l.who, 30) || "הגמרא", kind: KINDS.find((k) => String(l && l.kind || "").includes(k)) || "הסבר", text: cut(l && l.text, 320) })).filter((l) => l.text).slice(0, 14),
-      end: cut(s && s.end, 240) })).filter((s) => s.lines.length >= 2);
-    return sug.length ? { sugyot: sug } : null;
-  }
-  if (part === "pod") {
-    const lines = (Array.isArray(o.lines) ? o.lines : []).map((l) => ({ s: /נועם/.test(l && l.s) ? "נועם" : "יואב", t: cut(l && l.t, 400) })).filter((l) => l.t).slice(0, 48);
-    return lines.length >= 10 ? { title: cut(o.title, 80), lines } : null;
-  }
-  if (part === "quiz") {
-    const q = (Array.isArray(o.q) ? o.q : []).map((x) => ({ q: cut(x && x.q, 220), o: (Array.isArray(x && x.o) ? x.o : []).map((y) => cut(y, 140)).slice(0, 3), a: Number(x && x.a), why: cut(x && x.why, 260) }))
-      .filter((x) => x.q && x.o.length === 3 && x.o.every(Boolean) && x.a >= 0 && x.a <= 2).slice(0, 6);
-    return q.length >= 3 ? { q } : null;
-  }
-  return null;
+async function segments(amud) {
+  const r = await fetch("https://www.sefaria.org/api/v3/texts/" + encodeURIComponent("Steinsaltz on " + amud) + "?version=hebrew&return_format=text_only", { cf: { cacheTtl: 86400, cacheEverything: true } });
+  if (!r.ok) return [];
+  const j = await r.json().catch(() => null), t = j && j.versions && j.versions[0] ? j.versions[0].text : [];
+  return (Array.isArray(t) ? t : [t]).map(flat).map((x) => x.replace(/\s+/g, " ").trim()).filter(Boolean);
 }
-
-async function write(env, ref, part, amud) {
-  const amudim = part === "chat" ? [ref + amud] : [ref + "a", ref + "b"];
-  const text = (await Promise.all(amudim.map(steinsaltz))).map((t, i) => (amudim.length > 1 ? (i ? "עמוד ב:\n" : "עמוד א:\n") : "") + t).join("\n\n");
-  if (text.replace(/\s/g, "").length < 200) return { error: "no text" };
-  const [max, tokens] = LIMIT[part], why = [];
-  for (const [m, n] of [[AI_MODEL, max], [AI_MODEL, Math.round(max * 0.65)], [AI_FALLBACK, Math.round(max * 0.65)]]) {
-    const messages = [{ role: "system", content: SYS }, { role: "user", content: "הטקסט (" + amudim.join(", ") + "):\n" + text.slice(0, n) + "\n\n" + ASK[part] }];
+async function ask(env, user, tokens, temp, check) {
+  const why = [];
+  for (const m of [AI_MODEL, AI_MODEL, AI_FALLBACK]) {
     let raw = "";
-    try { raw = out(await env.AI.run(m, { messages, max_tokens: tokens, temperature: part === "pod" ? 0.6 : 0.3 })); } catch (e) { why.push(String(e && e.message || e).slice(0, 100)); continue; }
-    const r = shape(part, loose(raw));
-    if (r) return { data: r };
+    try { raw = out(await env.AI.run(m, { messages: [{ role: "system", content: SYS }, { role: "user", content: user }], max_tokens: tokens, temperature: temp })); } catch (e) { why.push(String(e && e.message || e).slice(0, 100)); continue; }
+    const r = check(loose(raw)); if (r) return { data: r };
     why.push("shape: " + String(raw || "").slice(0, 80));
   }
   return { error: "busy", why };
 }
+// one amud as a conversation; the speaker must be named in the passage (otherwise it is the Gemara speaking)
+async function writeChat(env, amud) {
+  const seg = await segments(amud);
+  if (seg.join("").replace(/\s/g, "").length < 150) return { error: "no text" };
+  const S = seg.map((x) => x.slice(0, 1400)), body = S.map((x, i) => "[" + (i + 1) + "] " + x).join("\n");
+  return ask(env, "העמוד: " + amud + "\n" + body.slice(0, 15000) + "\n\n" + ASK_LINES, 2600, 0.2, (o) => {
+    if (!o || !Array.isArray(o.lines)) return null;
+    const lines = o.lines.map((l, i) => {
+      const n = Math.max(1, Math.min(S.length, Number(l && l.n) || i + 1)), src = S[n - 1] || "";
+      let who = cut(l && l.who, 30) || "הגמרא";
+      if (!/^(המשנה|הברייתא|הגמרא|הפסוק|משנה|ברייתא)$/.test(who)) { const bare = who.replace(/^(רב|רבי|רבן|מר)\s+/, ""); if (!src.includes(bare)) who = "הגמרא"; }
+      return { n, who, kind: KINDS.find((k) => String(l && l.kind || "").includes(k)) || "הסבר", text: cut(l && l.text, 330) };
+    }).filter((l) => l.text);
+    if (lines.length < Math.min(3, S.length)) return null;
+    const tops = (Array.isArray(o.topics) ? o.topics : []).map((t) => ({ from: Number(t && t.from) || 1, title: cut(t && t.title, 80), end: cut(t && t.end, 240) })).filter((t) => t.title).sort((a, b) => a.from - b.from);
+    if (!tops.length || tops[0].from > lines[0].n) tops.unshift({ from: lines[0].n, title: tops.length ? "פתיחה" : "הדף", end: "" });
+    const sugyot = tops.map((t, k) => ({ title: t.title, end: t.end, lines: lines.filter((l) => l.n >= t.from && (k + 1 >= tops.length || l.n < tops[k + 1].from)).map((l) => ({ who: l.who, kind: l.kind, text: l.text })) })).filter((x) => x.lines.length);
+    return sugyot.length ? { sugyot } : null;
+  });
+}
+const linesText = (chats) => chats.map((c, i) => (chats.length > 1 ? (i ? "עמוד ב:\n" : "עמוד א:\n") : "") + c.sugyot.map((s) => "# " + s.title + "\n" + s.lines.map((l) => l.who + " (" + l.kind + "): " + l.text).join("\n") + (s.end ? "\nבשורה התחתונה: " + s.end : "")).join("\n")).join("\n\n");
+function shapeBrief(o) {
+  if (!o || typeof o !== "object") return null;
+  const r = { topic: cut(o.topic, 140), intro: cut(o.intro, 420), points: (Array.isArray(o.points) ? o.points : typeof o.points === "string" ? o.points.split(/\n+/) : []).map((x) => cut(x, 220)).filter(Boolean).slice(0, 5), takeaway: cut(o.takeaway, 220), level: (String(o.level || "").match(/קל|בינוני|קשה/) || [""])[0] };
+  return r.topic && r.points.length >= 2 ? r : null;
+}
+// without the AI: the topics' titles and bottom lines
+const plainBrief = (chats) => { const ss = chats.flatMap((c) => c.sugyot); return { topic: ss.map((s) => s.title).slice(0, 2).join(" · "), intro: "", points: ss.map((s) => s.end || s.title).slice(0, 5), takeaway: "", level: "" }; };
+function shapeQuiz(o) {
+  const q = (Array.isArray(o && o.q) ? o.q : []).map((x) => ({ q: cut(x && x.q, 220), o: (Array.isArray(x && x.o) ? x.o : []).map((y) => cut(y, 140)).slice(0, 3), a: Number(x && x.a), why: cut(x && x.why, 260) }))
+    .filter((x) => x.q && x.o.length === 3 && x.o.every(Boolean) && new Set(x.o).size === 3 && x.a >= 0 && x.a <= 2).slice(0, 6);
+  return q.length >= 3 ? { q } : null;
+}
+// The episode is built from the daf's own lines (nothing is added that is not in them): Yoav tells, Noam asks
+// what a listener would ask at each move. A short opening and closing come from the brief.
+const NOAM = { "מקור": (w) => "מה כתוב " + (/ברייתא/.test(w) ? "בברייתא" : /משנה/.test(w) ? "במשנה" : "במקור") + "?", "שאלה": () => "ומה הגמרא שואלת?", "קושיה": () => "רגע, אז מה הקושיה?", "תירוץ": () => "ואיך עונים על זה?", "ראיה": () => "יש לזה ראיה?", "דעה": (w) => (/^הגמרא/.test(w) ? "ומה הגמרא אומרת?" : "ומה אומר " + w + "?"), "מסקנה": () => "אז מה יוצא בסוף?" };
+function buildPod(he, brief, chats) {
+  const L = [], y = (t) => L.push({ s: "יואב", t }), n = (t) => L.push({ s: "נועם", t });
+  y("שלום, ברוכים הבאים לדף היומי. איתי נועם, והיום אנחנו ב" + he + ".");
+  n("שלום יואב. על מה הדף של היום?");
+  y(brief.topic.replace(/[.!?]?$/, ".") + (brief.intro ? " " + brief.intro : ""));
+  chats.forEach((c, ci) => {
+    if (chats.length > 1) y(ci ? "עוברים לעמוד ב׳." : "נתחיל בעמוד א׳.");
+    c.sugyot.forEach((s) => {
+      n("מה הנושא עכשיו?"); y(s.title + ".");
+      let last = "";
+      s.lines.forEach((l) => { const q = NOAM[l.kind]; if (q && l.kind !== last) n(q(l.who)); last = l.kind; y((l.who === "הגמרא" || /^(המשנה|הברייתא)$/.test(l.who) || l.kind === "דעה" ? "" : l.who + " אומר: ") + l.text); });
+      if (s.end) { n("אז בשורה התחתונה?"); y(s.end); }
+    });
+  });
+  n("לפני שנסיים, תסכם לי?");
+  y("שלוש נקודות: " + brief.points.slice(0, 3).map((p, i) => ["ראשית", "שנית", "ושלישית"][i] + ", " + p.replace(/\.$/, "")).join(". ") + ".");
+  if (brief.takeaway) { n("ומה לוקחים מזה הביתה?"); y(brief.takeaway); }
+  n("תודה יואב. נתראה מחר בדף הבא!"); y("להתראות, ולימוד מהנה.");
+  return { title: he, lines: L.map((x) => ({ s: x.s, t: holy(x.t) })) };
+}
+const HE_TR = { Berakhot: "ברכות", Shabbat: "שבת", Eruvin: "עירובין", Pesachim: "פסחים", Shekalim: "שקלים", Yoma: "יומא", Sukkah: "סוכה", Beitzah: "ביצה", Rosh_Hashanah: "ראש השנה", Taanit: "תענית", Megillah: "מגילה", Moed_Katan: "מועד קטן", Chagigah: "חגיגה", Yevamot: "יבמות", Ketubot: "כתובות", Nedarim: "נדרים", Nazir: "נזיר", Sotah: "סוטה", Gittin: "גיטין", Kiddushin: "קידושין", Bava_Kamma: "בבא קמא", Bava_Metzia: "בבא מציעא", Bava_Batra: "בבא בתרא", Sanhedrin: "סנהדרין", Makkot: "מכות", Shevuot: "שבועות", Avodah_Zarah: "עבודה זרה", Horayot: "הוריות", Zevachim: "זבחים", Menachot: "מנחות", Chullin: "חולין", Bekhorot: "בכורות", Arakhin: "ערכין", Temurah: "תמורה", Keritot: "כריתות", Meilah: "מעילה", Kinnim: "קינים", Tamid: "תמיד", Middot: "מידות", Niddah: "נדה" };
+const G1 = ["", "א", "ב", "ג", "ד", "ה", "ו", "ז", "ח", "ט"], G10 = ["", "י", "כ", "ל", "מ", "נ", "ס", "ע", "פ", "צ"], G100 = ["", "ק", "ר"];
+const gem = (n) => { const r = n % 100, s = G100[Math.floor(n / 100)] + (r === 15 ? "טו" : r === 16 ? "טז" : G10[Math.floor(r / 10)] + G1[r % 10]); return s.length > 1 ? s.slice(0, -1) + "״" + s.slice(-1) : s + "׳"; };
+const heName = (ref) => { const [t, d] = ref.split("."); return "מסכת " + (HE_TR[t] || t) + " דף " + gem(+d); };
 
 export class LimudAI {
   constructor(ctx, env) { this.ctx = ctx; this.env = env; this.busy = new Map(); }
   async get(ref, part, amud) {
     const k = VER + ":" + part + ":" + ref + (part === "chat" ? amud : "");
     const have = await this.ctx.storage.get(k); if (have) return { data: have };
-    if (!this.busy.has(k)) this.busy.set(k, (async () => { try { const r = await write(this.env, ref, part, amud); if (r.data) await this.ctx.storage.put(k, r.data); return r; } finally { this.busy.delete(k); } })());
+    if (!this.busy.has(k)) this.busy.set(k, (async () => { try { const r = await this.write(ref, part, amud); if (r.data) await this.ctx.storage.put(k, r.data); return r; } finally { this.busy.delete(k); } })());
     return this.busy.get(k);
+  }
+  // the two amudim as conversations (an amud without text, like the last daf's second side, is left out)
+  async chats(ref) {
+    const [a, b] = await Promise.all([this.get(ref, "chat", "a"), this.get(ref, "chat", "b")]);
+    if (a.error && a.error !== "no text") return { error: a.error }; if (b.error && b.error !== "no text") return { error: b.error };
+    const c = [a.data, b.data].filter(Boolean); return c.length ? { data: c } : { error: "no text" };
+  }
+  async write(ref, part, amud) {
+    if (part === "chat") return writeChat(this.env, ref + amud);
+    const ch = await this.chats(ref); if (ch.error) return ch;
+    const txt = linesText(ch.data).slice(0, 12000);
+    if (part === "brief") { const r = await ask(this.env, txt + "\n\n" + ASK.brief, 900, 0.3, shapeBrief); return r.data ? r : { data: plainBrief(ch.data) }; }
+    if (part === "quiz") return ask(this.env, txt + "\n\n" + ASK.quiz, 1500, 0.3, shapeQuiz);
+    if (part === "pod") { const br = await this.get(ref, "brief"); return { data: buildPod(heName(ref), br.data || plainBrief(ch.data), ch.data) }; }
+    return { error: "bad" };
   }
   async fetch(req) {
     const b = await req.json().catch(() => ({}));
