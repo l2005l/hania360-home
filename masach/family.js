@@ -7,6 +7,10 @@
 // opens that child's screen.
 
 import { okEndpoint, subId, vapidKeys, wake } from "../lib/webpush.js";
+import { AV_ITEMS } from "../lib/kidsday.js";
+import { restNow } from "../lib/homeme.js";
+import { evening, addDay } from "../now/widget.js";
+import { CITIES } from "../lib/cities.js";
 
 const clean = (s, n) => String(s == null ? "" : s).replace(/[\u0000-\u001f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, n);
 const token = (n) => { const a = new Uint8Array(n); crypto.getRandomValues(a); return Array.from(a, (x) => "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789"[x % 57]).join(""); };
@@ -21,6 +25,8 @@ const COLORS = ["#FF7A59", "#3BA3FF", "#21B573", "#B66DFF", "#FFB020", "#FF5D8F"
 const MAX_KIDS = 6, WARN = 5 * 60000, KEEP_DAYS = 14, STAR_DAY = 60;
 // The Sunday that starts this week in Israel (YYYY-MM-DD).
 const weekOf = (t = Date.now()) => { const d = IL(t), dow = new Date(d + "T12:00:00Z").getUTCDay(); return IL(t - dow * 864e5); };
+// Shabbat or a holiday now (Jerusalem's times): the parents' pushes about rewards wait until it ends.
+const resting = (t = Date.now()) => !!restNow(t, CITIES[0]);
 const mins = (n, lo, hi, d) => { n = Math.round(+n); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
 
 export class MasachFamily {
@@ -44,7 +50,7 @@ export class MasachFamily {
   kidView(id, k, withToken) {
     this.roll(k);
     const o = { id, name: k.name, emoji: k.emoji, color: k.color, daily: k.daily, bonus: k.bonus, bonusOn: k.bonusOn, bonusMin: k.bonusMin, maxTasks: k.maxTasks, tasks: k.tasks, running: !!k.run, left: Math.round(this.left(k) / 1000), used: Math.round(this.used(k) / 1000), hist: k.hist, bed: k.bed || "", asleep: asleep(k), read: k.read || 0,
-      stars: k.stars || 0, grade: k.grade || "", starOn: k.starOn !== false, starRate: k.starRate || 10, starCap: k.starCap || 30, sRedeem: k.sRedeem || 0, sEarn: k.sEarn || 0, sHist: k.sHist || {} };
+      stars: k.stars || 0, life: k.life != null ? k.life : k.stars || 0, items: k.items || [], wear: k.wear || {}, grade: k.grade || "", starOn: k.starOn !== false, starRate: k.starRate || 10, starCap: k.starCap || 30, sRedeem: k.sRedeem || 0, sEarn: k.sEarn || 0, sHist: k.sHist || {} };
     if (withToken) o.t = k.t;
     return o;
   }
@@ -59,22 +65,46 @@ export class MasachFamily {
   view(kid) {
     const f = this.f, watch = f.watch || [], hasKey = !!(this.env && this.env.YT_KEY), search = hasKey && !!f.search;
     const goal = this.goalView();
-    if (kid) return { family: f.name, kids: [this.kidView(kid, f.kids[kid], false)], watch, search, hasKey, cc: f.cc !== false, goal, now: Date.now() };
+    const rewards = f.rewards || [], reqs = (f.reqs || []).filter((x) => !kid || x.k === kid).slice(-30);
+    if (kid) return { family: f.name, kids: [this.kidView(kid, f.kids[kid], false)], watch, search, hasKey, cc: f.cc !== false, goal, rewards, reqs, now: Date.now() };
     const screens = Object.entries(f.scr || {}).filter(([, s]) => s.at > Date.now() - 45000 && f.kids[s.k]).map(([scr, s]) => ({ scr, k: s.k, title: s.title || "" }));
-    return { family: f.name, kids: Object.entries(f.kids).map(([id, k]) => this.kidView(id, k, true)), watch, search, hasKey, searchOn: !!f.search, cc: f.cc !== false, goal, feed: f.feed.slice(-100), screens, famTv: !!f.tvT, now: Date.now() };
+    return { family: f.name, kids: Object.entries(f.kids).map(([id, k]) => this.kidView(id, k, true)), watch, search, hasKey, searchOn: !!f.search, cc: f.cc !== false, goal, feed: f.feed.slice(-100), screens, famTv: !!f.tvT, rewards, reqs, wkOn: f.wkOn !== false, now: Date.now() };
   }
 
   async notify(to, msg) {
     const f = this.f, v = await vapidKeys(this.ctx.storage);
     for (const [id, s] of Object.entries(f.subs)) {
       if (!to.includes(s.r)) continue;
-      s.msg = { title: msg.title, body: msg.body, url: s.r === "p" ? "/#p-" + f.id + "-" + f.key : "/#k-" + f.id + "-" + (f.kids[s.r] && f.kids[s.r].t) };
+      s.msg = { title: msg.title, body: msg.body, url: msg.url || (s.r === "p" ? "/#p-" + f.id + "-" + f.key : "/#k-" + f.id + "-" + (f.kids[s.r] && f.kids[s.r].t)) };
       if (!(await wake(v, s.endpoint, "https://masach.hania360.com"))) delete f.subs[id];
     }
+  }
+  // The weekly summary for the parents: an hour after Shabbat ends (Jerusalem), or after a holiday that follows it.
+  weekDue(wk) {
+    let at = evening(addDay(wk, 6), CITIES[0][1], CITIES[0][2], 8.5) + 3600000;
+    for (let i = 0; i < 3; i++) { const r = restNow(at, CITIES[0]); if (!r) break; at = r.until + 3600000; }
+    return at;
+  }
+  weekPending() {
+    const f = this.f, now = Date.now();
+    if (f.wkOn === false || !Object.values(f.subs).some((s) => s.r === "p")) return [];
+    return [...new Set([weekOf(now - 3 * 864e5), weekOf(now)])].filter((wk) => f.wkSent !== wk && (!f.wkSent || wk > f.wkSent)).map((wk) => ({ wk, at: this.weekDue(wk) })).filter((x) => x.at > now - 2 * 864e5);
+  }
+  weekText(wk) {
+    const days = Array.from({ length: 7 }, (_, i) => addDay(wk, i)), today = IL();
+    return Object.values(this.f.kids).map((k) => {
+      this.roll(k);
+      let m = 0, st = 0, n = 0;
+      for (const d of days) { if (d > today) continue; n++; m += d === today ? Math.round(this.used(k) / 60000) : (k.hist[d] || 0); st += d === today ? k.sEarn || 0 : (k.sHist || {})[d] || 0; }
+      return k.emoji + " " + k.name + ": " + Math.round(m / Math.max(1, n)) + " דק׳ מסך ביום · ⭐ " + st;
+    }).join(" | ");
   }
   // The next moment something happens: five minutes left, or time is up, for any running clock.
   async schedule() {
     let next = 0;
+    // a family that has not had a summary yet starts with the coming Saturday night (not one about a week already over)
+    if (this.f.wkSent === undefined) { const wk = weekOf(); this.f.wkSent = Date.now() < this.weekDue(wk) ? weekOf(Date.now() - 7 * 864e5) : wk; await this.save(); }
+    for (const w of this.weekPending()) if (w.at > Date.now() && (!next || w.at < next)) next = w.at;
     for (const k of Object.values(this.f.kids)) {
       if (!k.run) continue;
       const left = this.left(k), at = Date.now() + (left > WARN && !k.warned ? left - WARN : left > 60000 && !k.warned1 ? left - 60000 : Math.max(0, left));
@@ -104,6 +134,11 @@ export class MasachFamily {
         k.warned = true;
         await this.notify([id], { title: "⏳ עוד 5 דקות מסך", body: k.name + ", כדאי לסיים את מה שמתחילים." });
       }
+    }
+    for (const w of this.weekPending()) {
+      if (w.at > Date.now() + 1000) continue;
+      this.f.wkSent = w.wk;
+      await this.notify(["p"], { title: "📊 השבוע של הילדים", body: this.weekText(w.wk), url: "https://kids.hania360.com/#week" });
     }
     this.tidy(); await this.save(); await this.schedule();
   }
@@ -147,6 +182,7 @@ export class MasachFamily {
         for (const [x, y] of Object.entries(f.scr)) if (y.at < Date.now() - 864e5) delete f.scr[x];
         v.cmd = f.scr[scr].cmd || null;
       }
+      if (parent && !(await this.ctx.storage.getAlarm())) await this.schedule();
       await this.save(); return json(v);
     }
     if (p !== "/op") return json({ error: "not found" }, 404);
@@ -159,7 +195,7 @@ export class MasachFamily {
       case "sub": { // pushes: the parents hear when time is up and when minutes were earned; a child hears "5 minutes left"
         const ep = b.sub && b.sub.endpoint; if (!okEndpoint(ep)) return json({ error: "endpoint" }, 400);
         f.subs[await subId(ep)] = { endpoint: ep, r: parent ? "p" : kid, msg: null };
-        await this.save(); return json({ ok: true });
+        await this.save(); await this.schedule(); return json({ ok: true });
       }
       case "unsub": if (b.endpoint) delete f.subs[await subId(b.endpoint)]; await this.save(); return json({ ok: true });
       case "star": { // stars from learning and routines in HaniaKids (English, math, homework, the evening routine)
@@ -167,6 +203,7 @@ export class MasachFamily {
         const n = mins(b.n, 1, 10, 1), src = clean(b.src, 24) || "לימוד";
         if ((k.sEarn || 0) >= STAR_DAY) return json(Object.assign(this.view(kid), { capped: true }));
         const add = Math.min(n, STAR_DAY - (k.sEarn || 0));
+        k.life = (k.life != null ? k.life : k.stars || 0) + add;
         k.stars = (k.stars || 0) + add; k.sEarn = (k.sEarn || 0) + add;
         if (f.goal && this.goalView() && !f.goal.done) {
           f.goal.got = (f.goal.got || 0) + add;
@@ -193,6 +230,42 @@ export class MasachFamily {
         f.feed.push({ at: Date.now(), k: id, text: "⭐ 10 כוכבים → +" + rate + " דק׳" });
         await this.save();
         await this.notify(["p"], { title: "⭐ " + k.name + " המיר/ה כוכבים", body: "10 כוכבים מלמידה → " + rate + " דקות מסך" });
+        break;
+      }
+      case "buy": { // something for the character, once, with stars
+        if (!k) return json({ error: "kid" }, 400);
+        const it = AV_ITEMS.find((x) => x[0] === b.item); if (!it) return json({ error: "item" }, 400);
+        k.items = k.items || []; k.wear = k.wear || {};
+        if (!k.items.includes(it[0])) {
+          if ((k.stars || 0) < it[4]) return json({ error: "few stars" }, 400);
+          if (k.life == null) k.life = k.stars || 0;
+          k.stars -= it[4]; k.items.push(it[0]);
+          f.feed.push({ at: Date.now(), k: id, text: "🛍️ " + it[1] + " " + it[2] + " לדמות · ⭐ " + it[4] });
+        }
+        k.wear[it[3]] = it[0];
+        break;
+      }
+      case "wear": { // put on (or take off) something already bought
+        if (!k) return json({ error: "kid" }, 400);
+        const slot = ["hat", "acc", "bg"].includes(b.slot) ? b.slot : ""; if (!slot) return json({ error: "slot" }, 400);
+        k.wear = k.wear || {};
+        const it = AV_ITEMS.find((x) => x[0] === b.item && x[3] === slot);
+        if (it && (k.items || []).includes(it[0])) k.wear[slot] = it[0]; else delete k.wear[slot];
+        break;
+      }
+      case "ask": { // a reward from the parents' list: the stars are held until a parent answers
+        if (!k) return json({ error: "kid" }, 400);
+        const r = (f.rewards || []).find((x) => x.id === b.r); if (!r) return json({ error: "reward" }, 404);
+        f.reqs = f.reqs || [];
+        if (f.reqs.some((x) => x.k === id && x.r === r.id && x.st === "wait")) return json({ error: "waiting" }, 400);
+        if ((k.stars || 0) < r.p) return json({ error: "few stars" }, 400);
+        if (k.life == null) k.life = k.stars || 0;
+        k.stars -= r.p;
+        f.reqs.push({ id: token(8), k: id, r: r.id, e: r.e, t: r.t, p: r.p, at: Date.now(), st: "wait" });
+        f.reqs = f.reqs.filter((x) => x.st === "wait" || x.at > Date.now() - 30 * 864e5).slice(-40);
+        f.feed.push({ at: Date.now(), k: id, text: "🎁 ביקש/ה: " + r.e + " " + r.t + " (⭐ " + r.p + ")" });
+        await this.save();
+        if (!resting()) await this.notify(["p"], { title: "🎁 " + k.name + " מבקש/ת פרס", body: r.e + " " + r.t + " · ⭐ " + r.p + ". מאשרים בבית של הילדים.", url: "https://kids.hania360.com/#rewards" });
         break;
       }
       case "task": { // the child did something away from the screen and earns minutes
@@ -233,6 +306,26 @@ export class MasachFamily {
             break;
           }
           case "family": f.name = clean(b.name, 30); break;
+          case "rewardAdd": { // the parents' list of rewards a child can ask for with stars
+            f.rewards = f.rewards || [];
+            if (f.rewards.length >= 20) return json({ error: "full" }, 400);
+            const t = clean(b.t, 30); if (!t) return json({ error: "title" }, 400);
+            const e = /^\p{Extended_Pictographic}[\u{FE0F}\u{200D}\p{Extended_Pictographic}]*$/u.test(String(b.e || "")) && String(b.e).length <= 8 ? String(b.e) : "🎁";
+            f.rewards.push({ id: token(6), e, t, p: mins(b.p, 5, 2000, 30) });
+            break;
+          }
+          case "rewardDel": f.rewards = (f.rewards || []).filter((x) => x.id !== b.id); break;
+          case "answer": { // yes: the reward is theirs (the stars are spent); no: the stars go back
+            const q = (f.reqs || []).find((x) => x.id === b.id && x.st === "wait"); if (!q) return json({ error: "request" }, 404);
+            const kk = f.kids[q.k];
+            q.st = b.ok ? "ok" : "no"; q.done = Date.now();
+            if (!b.ok && kk) kk.stars = (kk.stars || 0) + q.p;
+            if (kk) f.feed.push({ at: Date.now(), k: q.k, text: b.ok ? "🎁 קיבל/ה: " + q.e + " " + q.t : "↩️ " + q.t + ": לא עכשיו, ⭐ " + q.p + " חזרו" });
+            await this.save();
+            if (kk && !resting()) await this.notify([q.k], { title: b.ok ? "🎉 אישרו לך: " + q.e + " " + q.t : "↩️ " + q.t + ": לא עכשיו", body: b.ok ? "כל הכבוד על הכוכבים!" : "הכוכבים חזרו לארנק שלך." });
+            break;
+          }
+          case "wkOn": f.wkOn = !!b.on; break;
           case "goal": { // the parents set (or clear) the weekly family challenge
             const title = clean(b.title, 40);
             if (!title) { delete f.goal; break; }
