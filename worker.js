@@ -41,6 +41,7 @@ import { VaultBox, vaultApi } from "./kasefet/vault.js";
 import SPORTAPP, { FILES as SPORT_FILES, IMAGES as SPORT_IMAGES } from "./sport/page.js";
 import { sportApi, sportCal } from "./sport/api.js";
 import { SportHub, SportGroup } from "./sport/hub.js";
+import { HomeCard, homeCardApi, homeCardPage } from "./lib/homecard.js";
 import CHAGPAGE, { FILES as CHAG_FILES, IMAGES as CHAG_IMAGES } from "./chag/page.js";
 import LIMUDPAGE, { FILES as LIMUD_FILES, IMAGES as LIMUD_IMAGES } from "./limud/page.js";
 import { limudApi } from "./limud/api.js";
@@ -94,7 +95,7 @@ import SHIURIMAPP, { FILES as SHIURIM_FILES, IMAGES as SHIURIM_IMAGES } from "./
 import { tutorApi } from "./shiurim/tutor.js";
 import CHANUKAHAPP, { FILES as CHANUKAH_FILES, IMAGES as CHANUKAH_IMAGES } from "./chanukah/page.js";
 import { RideGroup, rideApi } from "./ride/group.js";
-export { SportHub, SportGroup, QuizRoom, ParkHub, ShabbatHub, GiftGroup, RideGroup, FlightHub, EventRoom, StoryLimits, StatsHub, KibudCircle, PlayStore, GameRoom, MasachFamily, VaultBox, RegaRoom, ShigraFamily, LimudGroup, KitaFile, WidgetLink, HaniaBrief, HaniaSync, HaniaFrame, PartyRoom, FeedbackBox };
+export { HomeCard, SportHub, SportGroup, QuizRoom, ParkHub, ShabbatHub, GiftGroup, RideGroup, FlightHub, EventRoom, StoryLimits, StatsHub, KibudCircle, PlayStore, GameRoom, MasachFamily, VaultBox, RegaRoom, ShigraFamily, LimudGroup, KitaFile, WidgetLink, HaniaBrief, HaniaSync, HaniaFrame, PartyRoom, FeedbackBox };
 import BILLS, { FILES as BILLS_FILES, IMAGES as BILLS_IMAGES } from "./bills/page.js";
 const CSS = `
 :root{color-scheme:dark;font-family:Arial,"Noto Sans Hebrew",sans-serif;background:#071426;color:#f8fafc}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at 15% 85%,#351b53 0,transparent 30%),radial-gradient(circle at 80% 10%,#102c50 0,transparent 35%),#071426;color:#f8fafc}a{color:inherit}.shell{width:min(1080px,calc(100% - 32px));margin:auto;padding:34px 0 54px}.top{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:48px}.brand{display:flex;align-items:center;gap:10px;font-weight:800;text-decoration:none}
@@ -598,7 +599,7 @@ export default {
     if (url.hostname === "hania360.com" && url.pathname.startsWith("/og/")) { const r = ogImage(url); if (r) return r; }
     if (url.hostname === "hania360.com" && url.pathname === "/stats") return statsPage(request, env || {}, url);
     // One address for search engines: www.hania360.com moves to hania360.com.
-    if (url.hostname === "home.hania360.com" || url.searchParams.get("app") === "home" && /workers\.dev$/.test(url.hostname)) return url.pathname === "/api/plate" ? plateProxy(url, ctx) : homeApp(url);
+    if (url.hostname === "home.hania360.com" || url.searchParams.get("app") === "home" && /workers\.dev$/.test(url.hostname)) return url.pathname === "/api/plate" ? plateProxy(url, ctx) : url.pathname.startsWith("/api/card/") ? homeCardApi(request, env) : /^\/c\/[A-Za-z0-9]{12}\/?$/.test(url.pathname) ? homeCardPage() : homeApp(url);
     // The three combined apps, and the small page through which each app shows them a few numbers.
     // HaniaKasefet: the personal vault. Encrypted on the phone; strict security headers, no analytics, no outside scripts.
     if (url.hostname === "kasefet.hania360.com" || url.searchParams.get("app") === "kasefet" && /workers\.dev$/.test(url.hostname)) {

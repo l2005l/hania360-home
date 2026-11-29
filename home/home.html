@@ -205,6 +205,14 @@ nav.tabs button[aria-selected="true"]{color:var(--brand)}
 .contacts .c span{flex:1;min-width:0}
 .contacts .c bdi{direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums}
 .inl{display:flex;gap:6px;flex-wrap:wrap}
+.inl select{flex:1;min-width:110px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg);color:var(--ink);font:inherit}
+.sosn{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.sosn a{display:grid;justify-items:center;padding:8px 4px;border-radius:12px;background:var(--sunk);text-decoration:none;color:var(--ink);font-size:12.5px;font-weight:600}.sosn a b{font-size:19px;color:var(--late)}
+.sosbig{display:grid;gap:12px}.sosbig .blk{display:grid;gap:6px;padding:12px;border-radius:14px;background:var(--sunk)}.sosbig .blk b{font-size:15px}
+.sosbig .alrg{color:var(--late);font-weight:700}.sosbig a.tel{display:flex;justify-content:space-between;align-items:center;gap:8px;text-decoration:none;color:var(--ink);padding:8px 10px;border-radius:10px;background:var(--surface);font-weight:600}
+.sosbig a.tel bdi{direction:ltr;unicode-bidi:isolate}
+.care{gap:10px}.care .lnk{direction:ltr;text-align:left;font-size:12.5px;word-break:break-all;padding:8px 10px;border-radius:10px;background:var(--sunk);user-select:all}
+.care textarea{width:100%;border:1px solid var(--line);border-radius:12px;padding:9px 11px;background:var(--bg);color:var(--ink);font:inherit;resize:vertical}
+.care .chks{display:flex;flex-wrap:wrap;gap:6px 14px}.care .chks label{display:flex;gap:6px;align-items:center;font-size:14.5px}
 .inl input{flex:1;min-width:110px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg)}
 .recap{background:var(--ink);color:var(--surface);border:0}
 .recap h2{font-family:var(--f-display);font-weight:400;font-size:24px}
@@ -408,6 +416,7 @@ textarea.vedit{width:100%;min-height:160px;border:1px solid var(--line);backgrou
     <div class="card wallet" id="walletCard"></div>
     <div class="card voices" id="voiceCard"></div>
     <div class="card" id="kitCard"></div>
+    <div class="card care" id="careCard"></div>
   </section>
 
   <!-- HOME -->
@@ -670,6 +679,7 @@ state.cover = state.cover || {}; state.log = state.log || []; state.voices = Arr
 state.boxes = Array.isArray(state.boxes) ? state.boxes : []; state.wallets = state.wallets || {}; state.off = state.off || { dur: 2, cost: 1 };
 state.kit = Object.assign({ checks: {}, contacts: [], pickup: {}, meet: "" }, state.kit || {});
 state.cars = Array.isArray(state.cars) ? state.cars : [];
+state.kit.shelter = state.kit.shelter || {}; state.care = state.care || {};
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} };
 const personOf = (id) => state.people.find((p) => p.id === id);
 const kidsOf = () => state.people.filter((p) => p.kind === "child");
@@ -1012,7 +1022,7 @@ function renderFamily() {
   }
   renderWallets();
   renderVoices();
-  renderKit();
+  renderKit(); renderCare();
   const bd = $("bdays"); bd.textContent = "";
   const list = state.people.map((p) => ({ p, b: nextBirthday(p) })).filter((x) => x.b).sort((a, b) => a.b.d.localeCompare(b.b.d));
   if (!list.length) bd.append(h("li", { class: "empty" }, "מוסיפים תאריך לידה, וימי ההולדת יופיעו כאן."));
@@ -1021,8 +1031,16 @@ function renderFamily() {
 function renderKit() {
   const c = $("kitCard"); c.textContent = "";
   const k = state.kit;
-  c.append(h("div", { class: "sechead" }, h("h2", {}, "תיק חירום משפחתי"), h("button", { class: "ghost", type: "button", onclick: shareKit }, "לשלוח לסבים")));
+  c.append(h("div", { class: "sechead" }, h("h2", {}, "🆘 תוכנית חירום משפחתית"), h("button", { class: "ghost", type: "button", onclick: shareKit }, "לשלוח")));
   c.append(h("p", { class: "fine", style: "margin:0" }, "נשמר בטלפון ונפתח גם בלי אינטרנט. רשימת הציוד לפי המלצות פיקוד העורף."));
+  c.append(h("button", { class: "btn", type: "button", onclick: openSos }, "🆘 כרטיס חירום: הכול במסך אחד"));
+  // the protected space, and how much time there is to reach it (from the Home Front Command's site, by the area)
+  const sh = k.shelter, shWhere = h("select", { id: "shWhere", "aria-label": "המרחב המוגן", onchange: (e) => { sh.where = e.target.value; save(); } }, SHELTER.map(([v, n]) => h("option", { value: v, selected: (sh.where || "") === v }, n)));
+  const shSec = h("select", { id: "shSec", "aria-label": "זמן להגיע", onchange: (e) => { sh.sec = e.target.value; save(); } }, SH_TIME.map(([v, n]) => h("option", { value: v, selected: (sh.sec || "") === v }, n)));
+  const shNote = h("input", { id: "shNote", value: sh.note || "", placeholder: "למשל: המקלט בבניין ממול, הקוד 1234", "aria-label": "פרטים על המרחב המוגן" });
+  shNote.addEventListener("change", () => { sh.note = shNote.value.trim().slice(0, 80); save(); });
+  c.append(h("b", {}, "🛡️ המרחב המוגן"), h("div", { class: "inl" }, shWhere, shSec), h("div", { class: "inl" }, shNote),
+    h("a", { class: "link fine", href: "https://www.oref.org.il/heb/life-saving-guidelines/", target: "_blank", rel: "noopener" }, "כמה זמן יש לכם להגיע? לפי האזור, באתר פיקוד העורף"));
   const kids = kidsOf();
   if (kids.length) c.append(h("b", {}, "מי אוסף את מי"), h("div", { class: "inl" }, kids.map((p) => { const i = h("input", { id: "pick-" + p.id, value: k.pickup[p.id] || "", placeholder: p.name + ": מי אוסף?", "aria-label": "מי אוסף את " + p.name }); i.addEventListener("change", () => { k.pickup[p.id] = i.value.trim().slice(0, 40); save(); }); return i; })));
   const meet = h("input", { id: "kitMeet", value: k.meet || "", placeholder: "למשל: אצל סבתא", "aria-label": "נקודת מפגש" });
@@ -1041,14 +1059,96 @@ function renderKit() {
     cb.addEventListener("change", () => { if (cb.checked) k.checks[it.id] = today; else delete k.checks[it.id]; save(); render(); });
     return h("li", {}, cb, h("label", { for: "kit-" + it.id }, it.t, h("small", { class: late ? "due" : "" }, at ? (late ? "הגיע הזמן לבדוק שוב (נבדק " + short(at) + ")" : "נבדק " + short(at) + " · שוב ב־" + short(due)) : "לבדוק כל " + (it.every === 12 ? "שנה" : it.every + " חודשים"))));
   })));
+  c.append(h("b", {}, "🚨 מספרי חירום"), sosNumbers());
   c.append(h("a", { class: "link fine", href: "https://www.oref.org.il/", target: "_blank", rel: "noopener" }, "ההנחיות המלאות באתר פיקוד העורף"));
+}
+const SHELTER = [["", "איפה המרחב המוגן?"], ["mamad", "ממ״ד בדירה"], ["mamak", "ממ״ק בקומה"], ["miklat", "מקלט בבניין"], ["public", "מקלט ציבורי"], ["stairs", "חדר מדרגות פנימי"], ["room", "חדר פנימי בלי חלונות"]];
+const SH_TIME = [["", "כמה זמן יש להגיע?"], ["0", "מיידי"], ["15", "15 שניות"], ["30", "30 שניות"], ["45", "45 שניות"], ["60", "דקה"], ["90", "דקה וחצי"], ["180", "3 דקות"]];
+const SOS = [["101", "מד״א"], ["100", "משטרה"], ["102", "כבאות"], ["104", "פיקוד העורף"], ["106", "מוקד עירוני"], ["1201", "ער״ן, עזרה נפשית"]];
+function sosNumbers() { return h("div", { class: "sosn" }, SOS.slice(0, 4).map(([n, t]) => h("a", { href: "tel:" + n }, h("b", {}, n), t))); }
+function shelterText() { const sh = state.kit.shelter || {}, w = (SHELTER.find((x) => x[0] === sh.where) || [])[1], t = (SH_TIME.find((x) => x[0] === sh.sec) || [])[1]; return [sh.where ? w : "", sh.note || "", sh.sec ? "יש " + t + " להגיע" : ""].filter(Boolean).join(" · "); }
+const telOf = (p) => String(p || "").replace(/[^\d+]/g, "");
+// everything for an emergency on one screen: where to go, who to call, who is allergic to what
+// ---- The page for grandparents and the babysitter: what they need, encrypted, behind one link -----------------------
+// The key is made here and lives only in the link (after the #); the server keeps text it cannot read.
+const b64u = (u8) => { let t = ""; for (let i = 0; i < u8.length; i++) t += String.fromCharCode(u8[i]); return btoa(t).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+const unb64u = (s) => { s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; return Uint8Array.from(atob(s), (c) => c.charCodeAt(0)); };
+async function seal(obj, keyStr) {
+  const key = await crypto.subtle.importKey("raw", unb64u(keyStr), "AES-GCM", false, ["encrypt"]), iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(JSON.stringify(obj))));
+  const all = new Uint8Array(12 + ct.length); all.set(iv); all.set(ct, 12); return b64u(all);
+}
+const ageText = (p) => { const a = ageOf(p); if (a == null) return null; const g = p.gender === "girl" ? "בת" : p.gender === "boy" ? "בן" : "בן/בת"; if (a >= 1) return g + " " + a; const mo = Math.max(1, Math.round(-days(p.birth) / 30.4)); return g + " " + mo + " חודשים"; };
+function carePayload() {
+  const c = state.care, kids = kidsOf().filter((p) => !c.kids || c.kids.includes(p.id));
+  return { family: state.family || "",
+    kids: kids.map((p) => { const hl = p.health || {}; return { name: p.name, age: ageText(p), ic: p.gender === "girl" ? "👧" : p.gender === "boy" ? "👦" : "🧒", allergy: hl.allergy || "", meds: hl.meds || "", cond: hl.cond || "", blood: hl.blood || "", notes: hl.notes || "" }; }),
+    phones: c.phones === false ? [] : state.people.filter((p) => p.kind === "adult" && p.health && p.health.phone).map((p) => ({ name: p.name, phone: p.health.phone })),
+    contacts: c.contacts === false ? [] : state.kit.contacts.slice(0, 12), routine: c.routine || "", address: c.address || "", house: c.house || "",
+    meet: c.sos === false ? "" : state.kit.meet || "", shelter: c.sos === false ? "" : shelterText() };
+}
+const careLink = () => location.origin.replace(/^http:/, "https:") + "/c/" + state.care.id + "#" + state.care.k;
+let careT = 0, careBusy = false;
+// after any change, the page follows by itself (a few seconds later)
+function careAuto() {
+  const c = state.care; if (!c.id || state.demo) return;
+  const body = JSON.stringify(carePayload()); if (body === c.last) return;
+  clearTimeout(careT); careT = setTimeout(async () => {
+    if (careBusy) return; careBusy = true;
+    try { const r = await fetch("/api/card/put", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: c.id, w: c.w, ct: await seal(JSON.parse(body), c.k) }) }); if (r.ok) { c.last = body; c.at = today; save(); } else if (r.status === 404) { delete c.id; save(); renderCare(); } } catch {}
+    careBusy = false;
+  }, 2500);
+}
+async function careCreate() {
+  const c = state.care, k = b64u(crypto.getRandomValues(new Uint8Array(32))), payload = carePayload();
+  const r = await fetch("/api/card/new", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ct: await seal(payload, k) }) });
+  if (!r.ok) throw new Error(r.status);
+  const j = await r.json(); Object.assign(c, { id: j.id, w: j.w, k, last: JSON.stringify(payload), at: today }); save();
+}
+function renderCare() {
+  const box = $("careCard"); if (!box) return; box.textContent = "";
+  const c = state.care, kids = kidsOf();
+  box.append(h("div", { class: "sechead" }, h("h2", {}, "👵 דף לסבתא ולמטפלת")));
+  box.append(h("p", { class: "fine", style: "margin:0" }, "קישור אחד עם מה שהם צריכים: אלרגיות ותרופות של הילדים, טלפונים, סדר היום ומה עושים בחירום. המידע מוצפן, ורק מי שיש לו את הקישור יכול לקרוא. הדף מתעדכן לבד כשמשנים כאן."));
+  const chk = (label, on, set) => h("label", {}, h("input", { type: "checkbox", checked: on, onchange: (e) => { set(e.target.checked); save(); careAuto(); } }), label);
+  if (kids.length) box.append(h("b", {}, "על מי"), h("div", { class: "chks" }, kids.map((p) => chk(p.name, !c.kids || c.kids.includes(p.id), (on) => { const cur = c.kids || kids.map((x) => x.id); c.kids = on ? cur.concat(p.id) : cur.filter((x) => x !== p.id); }))));
+  box.append(h("div", { class: "chks" }, chk("📞 הטלפונים של ההורים", c.phones !== false, (on) => { c.phones = on; }), chk("☎️ טלפונים חשובים", c.contacts !== false, (on) => { c.contacts = on; }), chk("🆘 מרחב מוגן ונקודת מפגש", c.sos !== false, (on) => { c.sos = on; })));
+  const ta = (key, ph, rows) => { const t = h("textarea", { rows: rows || "3", maxlength: "600", placeholder: ph }, c[key] || ""); t.addEventListener("change", () => { c[key] = t.value.trim().slice(0, 600); save(); careAuto(); }); return t; };
+  box.append(field("🕰️ סדר היום", ta("routine", "למשל: 13:00 איסוף מהגן, 16:00 ארוחה, 19:30 מקלחת ושינה")), field("🏠 כתובת", ta("address", "רחוב, מספר, קומה, קוד לבניין", "1")), field("📝 על הבית", ta("house", "איפה המפתח, הרשת האלחוטית, מה עושים עם הכלב")));
+  const noPhones = !state.people.some((p) => p.kind === "adult" && p.health && p.health.phone);
+  if (noPhones && c.phones !== false) box.append(h("p", { class: "fine", style: "margin:0" }, "💡 את הטלפונים של ההורים מוסיפים בעריכה של כל אחד מכם, ב״בריאות ובחירום״."));
+  if (!c.id) {
+    box.append(h("button", { class: "btn", type: "button", onclick: async (e) => { if (state.demo) { toast("זאת משפחה לדוגמה. מתחילים עם המשפחה שלכם, ואז יוצרים קישור"); return; } e.target.disabled = true; try { await careCreate(); renderCare(); toast("🔗 הקישור מוכן"); } catch { toast("אין חיבור. מנסים שוב"); e.target.disabled = false; } } }, "🔗 ליצור קישור"));
+    return;
+  }
+  const link = careLink(), msg = "המידע שלנו בשבילך (טלפונים, אלרגיות, סדר יום): " + link;
+  box.append(h("div", { class: "lnk" }, link), h("div", { class: "btns" },
+    h("a", { class: "btn small", href: "https://wa.me/?text=" + encodeURIComponent(msg), target: "_blank", rel: "noopener" }, "📤 לשלוח בוואטסאפ"),
+    h("button", { class: "btn small sec2", type: "button", onclick: () => { (navigator.clipboard ? navigator.clipboard.writeText(link) : Promise.reject()).then(() => toast("הקישור הועתק"), () => toast("מסמנים ומעתיקים את הקישור")); } }, "העתקה"),
+    h("a", { class: "btn small sec2", href: link, target: "_blank", rel: "noopener" }, "👀 לראות"),
+    h("button", { class: "btn small sec2", type: "button", onclick: async (e) => { if (!confirm("לבטל את הקישור? מי שקיבל אותו כבר לא יוכל לפתוח.")) return; try { await fetch("/api/card/del", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: c.id, w: c.w }) }); } catch {} ["id", "w", "k", "last", "at"].forEach((x) => delete c[x]); save(); renderCare(); toast("הקישור בוטל"); } }, "🗑️ לבטל")),
+    h("p", { class: "fine", style: "margin:0" }, c.at ? "עודכן " + (c.at === today ? "היום" : short(c.at)) : ""));
+}
+function openSos() {
+  const k = state.kit, out = [];
+  const sh = shelterText(); out.push(h("div", { class: "blk" }, h("b", {}, "🛡️ המרחב המוגן"), sh || h("span", { class: "fine" }, "עוד לא כתבתם. ממלאים בתוכנית החירום.")));
+  if (k.meet) out.push(h("div", { class: "blk" }, h("b", {}, "📍 נקודת מפגש אם אין קשר"), k.meet));
+  const pick = kidsOf().filter((p) => k.pickup[p.id]); if (pick.length) out.push(h("div", { class: "blk" }, h("b", {}, "🚸 מי אוסף את מי"), pick.map((p) => h("div", {}, p.name + ": " + k.pickup[p.id]))));
+  const hp = state.people.filter((p) => p.health && (p.health.allergy || p.health.meds || p.health.cond || p.health.blood));
+  if (hp.length) out.push(h("div", { class: "blk" }, h("b", {}, "🩺 בריאות"), hp.map((p) => h("div", {}, h("b", {}, p.name + ": "), p.health.allergy ? h("span", { class: "alrg" }, "⚠️ אלרגיה: " + p.health.allergy + " ") : null, p.health.meds ? "💊 " + p.health.meds + " " : "", p.health.cond ? "🩺 " + p.health.cond + " " : "", p.health.blood ? h("span", {}, "🩸 ", h("bdi", { dir: "ltr" }, p.health.blood)) : ""))));
+  const phones = state.people.filter((p) => p.health && p.health.phone).map((p) => ({ name: p.name, phone: p.health.phone })).concat(k.contacts);
+  if (phones.length) out.push(h("div", { class: "blk" }, h("b", {}, "📞 טלפונים"), phones.map((c) => h("a", { class: "tel", href: "tel:" + telOf(c.phone) }, h("span", {}, c.name), h("bdi", {}, c.phone + " 📞")))));
+  out.push(h("div", { class: "blk" }, h("b", {}, "🚨 מספרי חירום"), h("div", { class: "sosn" }, SOS.map(([n, t]) => h("a", { href: "tel:" + n }, h("b", {}, n), t)))));
+  sheet("🆘 כרטיס חירום", h("div", { class: "sosbig" }, out, h("p", { class: "fine", style: "margin:0" }, "שומרים את HaniaHome במסך הבית: הכרטיס נפתח גם בלי אינטרנט.")));
 }
 function kitText() {
   const k = state.kit, lines = ["🎒 תיק חירום · " + (state.family || "המשפחה"), ""];
   const pick = kidsOf().filter((p) => k.pickup[p.id]).map((p) => "• " + p.name + ": " + k.pickup[p.id]);
   if (pick.length) lines.push("מי אוסף את מי:", ...pick, "");
   if (k.meet) lines.push("נקודת מפגש אם אין קשר: " + k.meet, "");
+  if (shelterText()) lines.push("המרחב המוגן: " + shelterText(), "");
   if (k.contacts.length) lines.push("טלפונים:", ...k.contacts.map((c) => "• " + c.name + ": " + c.phone), "");
+  lines.push("מספרי חירום: מד״א 101 · משטרה 100 · כבאות 102 · פיקוד העורף 104", "");
   lines.push("HaniaHome · home.hania360.com");
   return lines.join("\n");
 }
@@ -1687,7 +1787,21 @@ function openPerson(p, kind, openMore) {
     h("label", { class: "chk" }, single, "הורה יחיד/ה"),
     h("label", { class: "chk" }, disability, "נכות רפואית או עיוורון"));
   const fKidDis = h("label", { class: "chk" }, kidDis, "ילד/ה עם מוגבלות (בשביל נקודות זיכוי להורים)");
-  const sync = () => { const child = kindSel.value === "child"; fSchool.hidden = !child; more.hidden = child; fKidDis.hidden = !child; };
+  // health and emergency: for the emergency card and the page for grandparents and the babysitter
+  const hl = Object.assign({}, cur.health || {});
+  const ta = (id, v, ph) => h("textarea", { id, rows: "2", maxlength: "300", placeholder: ph, style: "width:100%;border:1px solid var(--line);border-radius:12px;padding:9px 11px;background:var(--surface);color:var(--ink);font:inherit;resize:vertical" }, v || "");
+  const hAllergy = h("input", { id: "hAll", maxlength: "120", value: hl.allergy || "", placeholder: "למשל: בוטנים, פניצילין" });
+  const hMeds = ta("hMeds", hl.meds, "שם התרופה, כמה ומתי");
+  const hCond = h("input", { id: "hCond", maxlength: "160", value: hl.cond || "", placeholder: "למשל: אסתמה, משאף כחול בתיק" });
+  const hBlood = sel("hBlood", hl.blood, [["", "לא ידוע"], ["A+", "A+"], ["A-", "A-"], ["B+", "B+"], ["B-", "B-"], ["AB+", "AB+"], ["AB-", "AB-"], ["O+", "O+"], ["O-", "O-"]]);
+  const hPhone = h("input", { id: "hPhone", type: "tel", inputmode: "tel", dir: "ltr", maxlength: "20", value: hl.phone || "", placeholder: "050-0000000" });
+  const hNotes = ta("hNotes", hl.notes, "שינה, אוכל, מה מרגיע, מה אסור");
+  const fPhone = field("טלפון נייד", hPhone), fNotes = field("חשוב לדעת (לסבתא ולמטפלת)", hNotes);
+  const health = h("details", { class: "more", open: !!(hl.allergy || hl.meds || hl.cond) },
+    h("summary", {}, "🩺 בריאות ובחירום (לא חובה)"),
+    h("p", { class: "note" }, "בשביל כרטיס החירום והדף לסבתא ולמטפלת. נשמר בטלפון הזה, ונשלח רק מוצפן ורק אם יוצרים קישור."),
+    field("אלרגיות", hAllergy), field("תרופות קבועות", hMeds), h("div", { class: "two" }, field("מצב רפואי", hCond), field("סוג דם", hBlood)), fPhone, fNotes);
+  const sync = () => { const child = kindSel.value === "child"; fSchool.hidden = !child; more.hidden = child; fKidDis.hidden = !child; fPhone.hidden = child; fNotes.hidden = !child; };
   kindSel.addEventListener("change", sync);
   const err = h("p", { class: "err", hidden: true });
   const del = isNew ? null : h("button", { class: "btn danger", type: "button", onclick: (e) => { if (e.currentTarget.dataset.armed) { state.people = state.people.filter((x) => x.id !== p.id); state.items = state.items.filter((x) => x.person !== p.id); save(); closeSheet(); render(); } else { e.currentTarget.dataset.armed = "1"; e.currentTarget.textContent = "ללחוץ שוב (כולל המסמכים שלו)"; } } }, "הסרה");
@@ -1701,10 +1815,12 @@ function openPerson(p, kind, openMore) {
       const prof = { degree: degree.value || undefined, gradYear: Number(gradYear.value) || undefined, studyYears: Number(studyYears.value) || undefined, service: service.value || undefined, release: isDay(release.value) ? release.value : undefined, months: Number(months.value) || undefined, combat: combat.checked || undefined, reserveDays: Number(reserveDays.value) || undefined, aliyah: isDay(aliyah.value) ? aliyah.value : undefined, single: single.checked || undefined, disability: disability.checked || undefined };
       rec.profile = Object.values(prof).some((v) => v !== undefined) ? JSON.parse(JSON.stringify(prof)) : (cur.profile ? {} : undefined);
     }
+    const hv = { allergy: hAllergy.value.trim().slice(0, 120), meds: hMeds.value.trim().slice(0, 300), cond: hCond.value.trim().slice(0, 160), blood: hBlood.value, phone: kindSel.value === "adult" ? hPhone.value.trim().slice(0, 20) : "", notes: kindSel.value === "child" ? hNotes.value.trim().slice(0, 300) : "" };
+    Object.keys(hv).forEach((k) => { if (!hv[k]) delete hv[k]; }); rec.health = Object.keys(hv).length ? hv : undefined;
     if (fam.value.trim()) state.family = fam.value.trim().slice(0, 30);
     if (isNew) state.people.push({ id: uid(), ...rec }); else Object.assign(state.people.find((x) => x.id === p.id), rec);
     save(); closeSheet(); render(); toast(isNew ? n + " נוסף/ה" : "נשמר");
-  } }, field("שם", name), h("div", { class: "two" }, field("מי", kindSel), field("תאריך לידה", birth)), h("div", { class: "two" }, fSchool, fGender), fKidDis, more, isNew && !state.people.length || !state.family ? field("שם המשפחה (לכותרת)", fam) : null, err, h("div", { class: "btns" }, h("button", { class: "btn", type: "submit" }, "שמירה"), del));
+  } }, field("שם", name), h("div", { class: "two" }, field("מי", kindSel), field("תאריך לידה", birth)), h("div", { class: "two" }, fSchool, fGender), fKidDis, more, health, isNew && !state.people.length || !state.family ? field("שם המשפחה (לכותרת)", fam) : null, err, h("div", { class: "btns" }, h("button", { class: "btn", type: "submit" }, "שמירה"), del));
   sheet(isNew ? "בן משפחה חדש" : "עריכה", form); sync();
 }
 
@@ -1836,7 +1952,7 @@ $("addPerson").addEventListener("click", () => openPerson(null));
 let armed = false;
 $("startOwn").addEventListener("click", (e) => {
   if (!armed) { armed = true; e.currentTarget.textContent = "ללחוץ שוב: הדוגמה תימחק"; return; }
-  state = { demo: false, family: "", people: [], items: [], cover: {}, log: [], voices: state.voices || [], boxes: state.boxes || [], wallets: {}, off: state.off, kit: { checks: {}, contacts: [], pickup: {}, meet: "" }, cars: [] }; save(); render(); go("family"); openPerson(null, "adult");
+  state = { demo: false, family: "", people: [], items: [], cover: {}, log: [], voices: state.voices || [], boxes: state.boxes || [], wallets: {}, off: state.off, kit: { checks: {}, contacts: [], pickup: {}, meet: "", shelter: {} }, cars: [], care: {} }; save(); render(); go("family"); openPerson(null, "adult");
 });
 let tt;
 function toast(t) { const x = $("toast"); x.textContent = t; x.hidden = false; clearTimeout(tt); tt = setTimeout(() => { x.hidden = true; }, 2400); }
@@ -1863,6 +1979,7 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeSheet
 function render() {
   $("demoBar").hidden = !state.demo;
   renderNow(); renderPerks(); renderFamily(); renderHome(); renderBoxes(); renderOff(); renderYear();
+  careAuto();
 }
 render();
 let start = "now"; try { start = sessionStorage.getItem(KEY + "-tab") || "now"; } catch {}
