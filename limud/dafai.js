@@ -65,11 +65,18 @@ async function slot(fn) {
   if (SLOTS > 0) SLOTS--; else await new Promise((r) => QUEUE.push(r));
   try { return await fn(); } finally { const next = QUEUE.shift(); if (next) next(); else SLOTS++; }
 }
+// Gemma 4 "thinks" before answering unless told not to: minutes of hidden reasoning, and an answer cut off by
+// max_tokens. Off, and no call may hang the page: after 90 seconds the next model is tried.
+const noThink = (m, o) => (/gemma-4|qwen3/.test(m) ? { ...o, chat_template_kwargs: { enable_thinking: false } } : o);
+const inTime = (p, ms) => { let t; return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(new Error("timeout " + ms / 1000 + "s")), ms); })]).finally(() => clearTimeout(t)); };
+const CALLS = []; // the last AI calls: model, seconds, ok (for the diag view)
 async function ask(env, user, tokens, temp, check) {
   const why = [];
-  for (const m of [AI_MODEL, AI_MODEL, AI_FALLBACK]) {
-    let raw = "";
-    try { raw = out(await slot(() => env.AI.run(m, { messages: [{ role: "system", content: SYS }, { role: "user", content: user }], max_tokens: tokens, temperature: temp }))); } catch (e) { why.push(String(e && e.message || e).slice(0, 100)); continue; }
+  for (const m of [AI_MODEL, AI_FALLBACK, AI_MODEL]) {
+    let raw = "", t = 0;
+    try { raw = out(await slot(() => { t = Date.now(); return inTime(env.AI.run(m, noThink(m, { messages: [{ role: "system", content: SYS }, { role: "user", content: user }], max_tokens: tokens, temperature: temp })), 90000); })); }
+    catch (e) { why.push(String(e && e.message || e).slice(0, 100)); CALLS.push({ m: m.split("/").pop(), s: Math.round((Date.now() - t) / 1000), ok: false }); if (CALLS.length > 30) CALLS.shift(); continue; }
+    CALLS.push({ m: m.split("/").pop(), s: Math.round((Date.now() - t) / 1000), ok: true, len: String(raw || "").length }); if (CALLS.length > 30) CALLS.shift();
     const r = check(loose(raw)); if (r) return { data: r };
     why.push("shape: " + String(raw || "").slice(0, 60) + " … " + String(raw || "").slice(-200) + " len " + String(raw || "").length);
   }
@@ -223,7 +230,7 @@ export class LimudAI {
     const b = await req.json().catch(() => ({}));
     if (!(await this.ctx.storage.getAlarm())) await this.ctx.storage.setAlarm(nextNight());
     // only what is ready (yesterday's question): never starts the AI
-    if (b.diag) return json({ diag: DIAG, busy: [...this.busy.keys()], prog: Object.fromEntries(this.prog), alarm: await this.ctx.storage.getAlarm(), tries: await this.ctx.storage.get("tries") }, 200);
+    if (b.diag) return json({ calls: CALLS, diag: DIAG, busy: [...this.busy.keys()], prog: Object.fromEntries(this.prog), alarm: await this.ctx.storage.getAlarm(), tries: await this.ctx.storage.get("tries") }, 200);
     if (b.cached) { const have = await this.ctx.storage.get(this.key(b.ref, b.part, b.amud)); return have ? json(have, 200) : json({ error: "not yet" }, 404); }
     const job = this.get(b.ref, b.part, b.amud);
     // the page asks again every few seconds and shows how far along it is (a long wait on a phone often breaks off)
