@@ -586,7 +586,7 @@ export default {
     if (url.hostname === "hania360.com" && url.pathname === "/app") return Response.redirect("https://github.com/l2005l/hania360-home/releases/download/android-latest/Hania360.apk", 302);
     // Static files (pictures, icons, link previews and big fixed scripts) live in Workers Static Assets, under
     // public/_a/<host>/, so the Worker itself stays small. Anything not found there goes on to the apps as before.
-    if (env && env.ASSETS && (request.method === "GET" || request.method === "HEAD") && /\.(png|jpe?g|webp|gif|svg|ico|js|css|json|woff2?|mp3|webmanifest|glb|gz)$/i.test(url.pathname) && !url.pathname.startsWith("/api/")) {
+    if (env && env.ASSETS && (request.method === "GET" || request.method === "HEAD") && /\.(png|jpe?g|webp|gif|svg|ico|m?js|css|json|woff2?|mp3|webmanifest|glb|gz)$/i.test(url.pathname) && !url.pathname.startsWith("/api/")) {
       const host = STATIC_HOST[url.hostname] || url.hostname;
       try {
         const r = await env.ASSETS.fetch(new Request("https://static.invalid/_a/" + host + url.pathname, { method: request.method }));
