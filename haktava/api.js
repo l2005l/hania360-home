@@ -1,3 +1,4 @@
+import { aiRun } from "../lib/airun.js";
 // HaniaHaktava's server side: from the teacher's message about what the class learned today, find what to practise.
 // The model only reads the message and says which letters and vowel sounds it is about, and which words it names;
 // the words for the dictation (with niqqud) come from the word bank in the page, whose niqqud was checked by hand.
@@ -22,7 +23,7 @@ export async function haktavaApi(request, env) {
   if (text.length < 3) return json({ error: "empty" }, 400);
   const messages = [{ role: "system", content: SYS }, { role: "user", content: "ההודעה:\n" + text + "\n\n" + ASK }];
   let o = null;
-  for (const m of [AI_MODEL, AI_FALLBACK]) { if (o) break; try { o = loose(out(await env.AI.run(m, { messages, max_tokens: 500 }))); } catch {} }
+  for (const m of [AI_MODEL, AI_FALLBACK]) { if (o) break; try { o = loose(out(await aiRun(env, m, { messages, max_tokens: 500 }))); } catch {} }
   if (!o) return json({ error: "busy" }, 503);
   const heb = (s) => String(s || "").replace(/[^֑-ׇא-ת ]/g, "").trim();
   const letters = [...new Set((Array.isArray(o.letters) ? o.letters : []).map((x) => heb(x).replace(/[֑-ׇ]/g, "").slice(0, 1)).filter((x) => /^[א-ת]$/.test(x)))].slice(0, 6);

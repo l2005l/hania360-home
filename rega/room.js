@@ -11,6 +11,7 @@
 // total, counted by HaniaSipur's StoryLimits (namespace "rega:") so the daily cost check sees them.
 
 import { okEndpoint, subId, vapidKeys, wake } from "../lib/webpush.js";
+import { aiRun } from "../lib/airun.js";
 
 const clean = (s, n) => String(s == null ? "" : s).replace(/[\u0000-\u001f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, n);
 const token = (n) => { const a = new Uint8Array(n); crypto.getRandomValues(a); return Array.from(a, (x) => "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789"[x % 57]).join(""); };
@@ -184,8 +185,8 @@ export async function regaApi(req, env, url) {
       if (!hist.length || hist[hist.length - 1].role !== "user") return json({ error: "input" }, 400);
       const sys = (kid ? CHAT_SYSTEM.kid : CHAT_SYSTEM.adult) + CHAT_RULES + (name ? " שם בן/בת השיח: " + name + "." : "") + (b.g === "f" ? " פונים אליה בלשון נקבה." : b.g === "m" ? " פונים אליו בלשון זכר." : "");
       let out = "";
-      try { out = text(await env.AI.run(AI_MODEL, { messages: [{ role: "system", content: sys }, ...hist], max_tokens: 400 })); } catch {}
-      if (!out) { try { out = text(await env.AI.run(AI_FALLBACK, { messages: [{ role: "system", content: sys }, ...hist], max_tokens: 400 })); } catch {} }
+      try { out = text(await aiRun(env, AI_MODEL, { messages: [{ role: "system", content: sys }, ...hist], max_tokens: 400 })); } catch {}
+      if (!out) { try { out = text(await aiRun(env, AI_FALLBACK, { messages: [{ role: "system", content: sys }, ...hist], max_tokens: 400 })); } catch {} }
       out = clean(String(out || "").replace(/[*#_`]/g, ""), 700);
       if (!out) return json({ error: "ai" }, 502);
       return json({ reply: out });
@@ -204,8 +205,8 @@ export async function regaApi(req, env, url) {
       "מחזירים JSON בלבד: {\"title\": \"כותרת קצרה\", \"paragraphs\": [\"פסקה\", ...]} בלי טקסט נוסף.";
     const input = "הנושא: " + theme + ". אורך: כ־300 מילים, 5–6 פסקאות." + (name && kid ? " גיבור/ת הסיפור נקרא/ת " + name + "." : "");
     let j = null;
-    try { j = looseJson(text(await env.AI.run(AI_MODEL, { messages: [{ role: "system", content: system }, { role: "user", content: input }], max_tokens: 2200 }))); } catch {}
-    if (!j || !Array.isArray(j.paragraphs)) { try { j = looseJson(text(await env.AI.run(AI_FALLBACK, { messages: [{ role: "system", content: system }, { role: "user", content: input }], response_format: { type: "json_object" }, max_tokens: 2200 }))); } catch {} }
+    try { j = looseJson(text(await aiRun(env, AI_MODEL, { messages: [{ role: "system", content: system }, { role: "user", content: input }], max_tokens: 2200 }))); } catch {}
+    if (!j || !Array.isArray(j.paragraphs)) { try { j = looseJson(text(await aiRun(env, AI_FALLBACK, { messages: [{ role: "system", content: system }, { role: "user", content: input }], response_format: { type: "json_object" }, max_tokens: 2200 }))); } catch {} }
     if (!j || !Array.isArray(j.paragraphs) || !j.paragraphs.length) return json({ error: "ai" }, 502);
     return json({ title: clean(j.title, 80) || "סיפור", paragraphs: j.paragraphs.map((x) => clean(x, 1200)).filter(Boolean).slice(0, 10) });
   }

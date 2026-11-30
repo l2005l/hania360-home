@@ -1,3 +1,4 @@
+import { aiRun } from "../lib/airun.js";
 // HaniaSipur: a bedtime story written for one child by Workers AI, read aloud on the phone.
 // Only choices from fixed lists and a first name reach the model, so nothing typed can steer it.
 // A small Durable Object counts stories per phone and per day, to keep Workers AI inside its free tier.
@@ -69,9 +70,9 @@ export async function storyApi(req, env) {
     "המסר העדין של הסיפור: " + value + " (בלי להטיף, דרך מה שקורה). " +
     "אורך: " + (long ? "כ־450 מילים, 7–9 פסקאות" : "כ־250 מילים, 4–5 פסקאות") + ". " + pr + " הגיבור/ה, והשם " + name + " חוזר כמה פעמים.";
   let j = null;
-  try { j = looseJson(text(await env.AI.run(AI_MODEL, { messages: [{ role: "system", content: system }, { role: "user", content: input }], max_tokens: 2500 }))); } catch {}
+  try { j = looseJson(text(await aiRun(env, AI_MODEL, { messages: [{ role: "system", content: system }, { role: "user", content: input }], max_tokens: 2500 }))); } catch {}
   if (!j || !Array.isArray(j.paragraphs)) {
-    try { j = looseJson(text(await env.AI.run(AI_FALLBACK_MODEL, { messages: [{ role: "system", content: system }, { role: "user", content: input }], response_format: { type: "json_object" }, max_tokens: 2500 }))); } catch {}
+    try { j = looseJson(text(await aiRun(env, AI_FALLBACK_MODEL, { messages: [{ role: "system", content: system }, { role: "user", content: input }], response_format: { type: "json_object" }, max_tokens: 2500 }))); } catch {}
   }
   if (!j || !Array.isArray(j.paragraphs) || !j.paragraphs.length) return json({ error: "ai" }, 502);
   const clean = (s, n) => String(s || "").replace(/[<>]/g, "").replace(/\s+/g, " ").trim().slice(0, n);

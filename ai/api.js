@@ -13,6 +13,7 @@ import { tvApi } from "../tv/api.js";
 import { WORLDS } from "../now/map.js";
 import { APPS } from "../lib/growth.js";
 import { CITIES } from "../lib/cities.js";
+import { aiRun } from "../lib/airun.js";
 
 const MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast", FALLBACK = "@cf/google/gemma-4-26b-a4b-it";
 const PER_DAY = 120, STEPS = 3, TZ = "Asia/Jerusalem";
@@ -195,7 +196,7 @@ function loose(t) {
 }
 const out = (r) => r && (r.response ?? (r.choices && r.choices[0] && r.choices[0].message && r.choices[0].message.content));
 async function think(env, messages) {
-  for (const m of [MODEL, FALLBACK]) { try { const r = out(await env.AI.run(m, { messages, max_tokens: 700, temperature: 0.3 })); if (r) return loose(r); } catch {} }
+  for (const m of [MODEL, FALLBACK]) { try { const r = out(await aiRun(env, m, { messages, max_tokens: 700, temperature: 0.3 })); if (r) return loose(r); } catch {} }
   return null;
 }
 

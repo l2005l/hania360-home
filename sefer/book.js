@@ -1,3 +1,4 @@
+import { aiRun } from "../lib/airun.js";
 // HaniaSefer (הספר שלי): turns a child's drawings and story into a flip book.
 // The child's words are never rewritten: the story is cut into sentences here, and the AI only
 // chooses on which drawing each part starts (and suggests a title when there is none).
@@ -54,8 +55,8 @@ async function describe(env, b64) {
   for (const m of VISION_MODELS) {
     try {
       const out = m.includes("llama-3.2")
-        ? await env.AI.run(m, { messages: [{ role: "user", content: ask }], image: b64, max_tokens: 60 })
-        : await env.AI.run(m, { messages: [{ role: "user", content: [{ type: "text", text: ask }, { type: "image_url", image_url: { url: "data:image/jpeg;base64," + b64 } }] }], max_tokens: 60 });
+        ? await aiRun(env, m, { messages: [{ role: "user", content: ask }], image: b64, max_tokens: 60 })
+        : await aiRun(env, m, { messages: [{ role: "user", content: [{ type: "text", text: ask }, { type: "image_url", image_url: { url: "data:image/jpeg;base64," + b64 } }] }], max_tokens: 60 });
       const t = asText(text(out)).replace(/\s+/g, " ").trim();
       if (t && t.length > 6) return t.slice(0, 200);
     } catch (e) {
@@ -92,7 +93,7 @@ export async function seferApi(req, env) {
       "\nReturn {\"starts\": [the number of the first part on page 1, page 2, ... page " + k + "]" + (needTitle ? ", \"title\": \"a short Hebrew title, 2-4 words, from the story's own words\"" : "") + "}. starts[0] is 1 and the numbers go up.";
     let j = null;
     for (const [m, extra] of [[TEXT_MODEL, {}], [TEXT_FALLBACK, { response_format: { type: "json_object" } }]]) {
-      try { j = looseJson(asText(text(await env.AI.run(m, Object.assign({ messages: [{ role: "system", content: system }, { role: "user", content: input }], max_tokens: 400 }, extra))))); } catch {}
+      try { j = looseJson(asText(text(await aiRun(env, m, Object.assign({ messages: [{ role: "system", content: system }, { role: "user", content: input }], max_tokens: 400 }, extra))))); } catch {}
       if (j && Array.isArray(j.starts)) break;
     }
     if (j && Array.isArray(j.starts)) {
@@ -148,7 +149,7 @@ export async function hearApi(req, env) {
   let text = raw;
   if (raw && b.tidy !== false) {
     try {
-      const out = await env.AI.run(TEXT_MODEL, { messages: [
+      const out = await aiRun(env, TEXT_MODEL, { messages: [
         { role: "system", content: "את/ה מקליד/ה סיפור שילד/ה מספר/ת בקול. מחזירים את אותו טקסט בדיוק, רק בלי מילות מילוי (אה, אמ, אממ, כאילו) ובלי מילה שנאמרה פעמיים בטעות, ועם פיסוק נכון. אסור להוסיף, להחליף או לתקן מילים. מחזירים רק את הטקסט." },
         { role: "user", content: raw }], max_tokens: 600 });
       const t = asText(text_(out)).replace(/[<>]/g, "").replace(/\s+/g, " ").trim();
@@ -159,7 +160,7 @@ export async function hearApi(req, env) {
   let q = "";
   try {
     const story = (before + " " + text).trim();
-    const out = await env.AI.run(TEXT_MODEL, { messages: [
+    const out = await aiRun(env, TEXT_MODEL, { messages: [
       { role: "system", content: "את/ה עוזר/ת לילד/ה בן/בת " + age + " לספר סיפור משלו/ה. שואלים שאלה אחת קצרה ופשוטה בעברית (עד 8 מילים) שעוזרת להמשיך, כמו \"ומה קרה אחר כך?\" או \"איך קוראים לחבר שלו?\". לא מציעים רעיונות ולא מספרים בעצמך. אם הסיפור נשמע גמור, שואלים \"איך הסיפור נגמר?\". מחזירים רק את השאלה." },
       { role: "user", content: (name ? "הילד/ה: " + name + ". " : "") + "הסיפור עד עכשיו: " + story.slice(-1200) }], max_tokens: 40 });
     q = asText(text_(out)).replace(/["<>]/g, "").replace(/\s+/g, " ").trim();

@@ -1,3 +1,4 @@
+import { aiRun } from "../lib/airun.js";
 // HaniaKasefet (כספת): a personal vault for money, investments and the home, encrypted on the phone.
 // The server never sees a key or a readable byte. One Durable Object per vault keeps:
 //   - "m": the vault's metadata: for each way in (passphrase, recovery key, a passkey), a hash of
@@ -132,7 +133,7 @@ export class VaultBox {
       + "4) שאלות לשאול יועץ השקעות או יועץ פנסיוני מורשה. Keep it under 450 words. Israeli context: קרן השתלמות, פנסיה, גמל להשקעה, IRA, ביטוח מנהלים, דמי ניהול, מס רווחי הון 25%.\n\nSUMMARY:\n" + s;
     for (const model of ["@cf/meta/llama-3.3-70b-instruct-fp8-fast", "@cf/google/gemma-4-26b-a4b-it"]) {
       try {
-        const out = await this.env.AI.run(model, { messages: [{ role: "user", content: prompt }], max_tokens: 1400 });
+        const out = await aiRun(this.env, model, { messages: [{ role: "user", content: prompt }], max_tokens: 1400 });
         const t = out && (out.response || (out.choices && out.choices[0] && out.choices[0].message && out.choices[0].message.content));
         if (t && String(t).trim()) return json({ text: String(t).trim().slice(0, 6000) });
       } catch {}

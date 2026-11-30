@@ -1,3 +1,4 @@
+import { aiRun } from "../lib/airun.js";
 // HaniaDaber's server side: a spoken English conversation partner for Hebrew speakers.
 //   POST /api/daber/hear  {device, audio(base64)}              -> {text}            English Whisper
 //   POST /api/daber/talk  {device, sc, level, hist, mode}      -> the partner's next line, a gentle correction, a hint
@@ -49,7 +50,7 @@ RULES:
 Answer ONLY with JSON: {"reply":"...","he":"...","fix":null|{"said":"...","better":"...","why":"..."},"words":[...],"done":false}`;
 
 async function ask(env, messages, max) {
-  for (const m of [AI_MODEL, AI_FALLBACK]) { try { const o = loose(out(await env.AI.run(m, { messages, max_tokens: max }))); if (o) return o; } catch {} }
+  for (const m of [AI_MODEL, AI_FALLBACK]) { try { const o = loose(out(await aiRun(env, m, { messages, max_tokens: max }))); if (o) return o; } catch {} }
   return null;
 }
 async function limit(env, device, ns, per) {
