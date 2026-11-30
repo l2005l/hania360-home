@@ -41,6 +41,8 @@ header small{margin-inline-start:auto;color:var(--muted);font-size:13px}
 .distrow{display:flex;align-items:center;gap:14px}
 #map{height:220px;border-radius:16px;overflow:hidden;border:3px solid var(--white);background:#dfe6f3;z-index:0}
 .photo{width:100%;max-height:220px;object-fit:cover;border-radius:14px;border:3px solid var(--white)}
+.findbtn{appearance:none;width:100%;border:3px solid #fff;background:#FFB703;color:#0C1428;border-radius:16px;padding:12px 14px;font:800 20px Rubik,Assistant,sans-serif;cursor:pointer;display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:10px;text-align:start;margin:10px 0 4px;box-shadow:0 6px 16px rgba(0,0,0,.25)}
+.findbtn b{grid-row:span 2;font-size:34px;line-height:1}.findbtn small{font:600 13px Assistant,sans-serif;opacity:.85}
 .acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .act{appearance:none;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:16px;padding:10px 6px;font:inherit;font-weight:700;font-size:14px;display:grid;justify-items:center;gap:4px;cursor:pointer;text-decoration:none;text-align:center;min-height:76px;align-content:center}
 .act b{font-size:24px;line-height:1}
@@ -120,6 +122,7 @@ header small{margin-inline-start:auto;color:var(--muted);font-size:13px}
   <section class="sign" id="parked" hidden>
     <span class="eyebrow" id="pkSince"></span>
     <div class="distrow"><div class="arrow" id="arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2 20 21 12 16 4 21Z" fill="#1446C8"/></svg></div><div><div class="dist" id="dist">—</div><small id="distNote" style="opacity:.85">מחפש את המיקום שלך…</small></div></div>
+    <button class="findbtn" type="button" id="findBtn"><b>🧭</b> מצא את הרכב<small>מפה, חץ שמסתובב איתך, ורטט כשמתקרבים</small></button>
     <div class="facts" id="pkFacts"></div>
     <div id="map" role="img" aria-label="מפה עם מיקום הרכב"></div>
     <img class="photo" id="pkPhoto" alt="התמונה שצילמת ליד הרכב" hidden>
@@ -294,6 +297,13 @@ header small{margin-inline-start:auto;color:var(--muted);font-size:13px}
   $("leave").addEventListener("click", function () {
     if (S.pay) { arrivalSheet(true); return; }
     leave();
+  });
+  // the full-screen search for the car (find.js, loaded when opened)
+  var FINDJS = 0;
+  $("findBtn").addEventListener("click", function () {
+    var go = function () { try { window.ParkFind.open({ car: S.car, onLeave: leave }); } catch (e) {} };
+    if (window.ParkFind) return go(); if (FINDJS) return;
+    FINDJS = document.createElement("script"); FINDJS.src = "/find.js?v=1"; FINDJS.onload = go; FINDJS.onerror = function () { FINDJS = 0; toast("לא נטען. בדקו חיבור."); }; document.head.appendChild(FINDJS);
   });
   function leave() {
     if (!S.car) return;
