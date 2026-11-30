@@ -137,9 +137,18 @@ a{color:var(--k)}
     track.style.cssText = "height:10px;border-radius:99px;background:rgba(127,127,127,.22);overflow:hidden";
     fill.style.cssText = "display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--main,#7C5CFF),var(--k2,var(--sun,#FFC83D)));transition:width .25s linear";
     lab.textContent = label; top.append(lab, pct); track.append(fill); box.append(top, track);
-    var t0 = Date.now(), set = function (p) { fill.style.width = p + "%"; pct.textContent = Math.round(p) + "%"; box.setAttribute("aria-valuenow", String(Math.round(p))); };
-    set(0); var iv = setInterval(function () { set(Math.min(98, 100 * (1 - Math.exp(-(Date.now() - t0) / 1000 / (sec * 0.4))))); }, 250);
-    return { el: box, done: function () { clearInterval(iv); set(100); setTimeout(function () { box.remove(); }, 450); }, fail: function () { clearInterval(iv); box.remove(); } };
+    // real: once the server says how far along it is ([from, to, since]): within the current step it creeps toward the next one
+    var t0 = Date.now(), cur = 0, real = null, set = function (p) { cur = Math.max(cur, p); fill.style.width = cur + "%"; pct.textContent = Math.round(cur) + "%"; box.setAttribute("aria-valuenow", String(Math.round(cur))); };
+    set(0); var iv = setInterval(function () {
+      if (real) set(real[0] + (real[1] - real[0]) * 0.85 * (1 - Math.exp(-(Date.now() - real[2]) / 25000)));
+      else set(Math.min(98, 100 * (1 - Math.exp(-(Date.now() - t0) / 1000 / (sec * 0.4)))));
+    }, 250);
+    return { el: box, done: function () { clearInterval(iv); set(100); setTimeout(function () { box.remove(); }, 450); }, fail: function () { clearInterval(iv); box.remove(); },
+      to: function (done, total) {
+        if (!total) return; var a = Math.min(95, 100 * done / total), b = Math.min(97, 100 * (done + 1) / total);
+        if (!real || a > real[0]) real = [Math.max(a, cur), Math.max(b, cur + 1), Date.now()];
+        lab.textContent = label + " (" + Math.min(done + 1, total) + " מתוך " + total + ")";
+      } };
   }
 
   var $ = function (i) { return document.getElementById(i); };
@@ -298,32 +307,59 @@ a{color:var(--k)}
   var DAI = {}, DLS = "hanialimud-dai";
   function daiKeep(k, v) { try { var c = JSON.parse(localStorage.getItem(DLS) || "{}"); c[k] = { v: v, t: Date.now() }; var ks = Object.keys(c).sort(function (a, b) { return c[b].t - c[a].t; }); ks.slice(24).forEach(function (x) { delete c[x]; }); localStorage.setItem(DLS, JSON.stringify(c)); } catch (e) {} }
   function daiHave(k) { try { var c = JSON.parse(localStorage.getItem(DLS) || "{}"); return c[k] ? c[k].v : null; } catch (e) { return null; } }
-  function dai(ref, part, amud) {
+  // The first one to open the day's daf waits while it is written (a minute or two, usually done at night already).
+  // The page asks every few seconds, shows how far along it is, rides out a dropped connection, and tries again
+  // by itself if the AI failed (what was already written is kept on the server).
+  var DAIL = {};
+  function dai(ref, part, amud, onProg) {
     var k = "4:" + ref + ":" + part + (amud || ""), have = daiHave(k);
     if (have) return Promise.resolve(have);
-    if (!DAI[k]) DAI[k] = fetch("/api/limud/daf", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ref: ref, part: part, amud: amud }) })
-      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) { daiKeep(k, j); return j; }).catch(function (e) { delete DAI[k]; throw e; });
+    (DAIL[k] = DAIL[k] || []); if (onProg) DAIL[k].push(onProg);
+    if (!DAI[k]) DAI[k] = new Promise(function (ok, no) {
+      var t0 = Date.now(), errs = 0, fails = 0;
+      var later = function (ms) { if (Date.now() - t0 > 9e5) no(new Error("slow")); else setTimeout(once, ms); };
+      var once = function () {
+        fetch("/api/limud/daf", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ref: ref, part: part, amud: amud, poll: true }) })
+          .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return [r.status, j]; }); })
+          .then(function (x) {
+            var st = x[0], j = x[1]; errs = 0;
+            if (st === 200) { daiKeep(k, j); ok(j); return; }
+            if (st === 202) { (DAIL[k] || []).forEach(function (f) { try { f(j.done, j.total); } catch (e) {} }); later(1500); return; }
+            if (st === 404) { no(new Error("404")); return; }
+            if (++fails <= 2) { later(2500); return; }
+            no(new Error(String(st)));
+          }, function () { if (++errs <= 6) later(2500 * errs); else no(new Error("net")); });
+      };
+      once();
+    }).then(function (j) { delete DAIL[k]; return j; }, function (e) { delete DAI[k]; delete DAIL[k]; throw e; });
     return DAI[k];
+  }
+  // only if it is ready (yesterday's question): never makes the server write
+  function daiReady(ref, part) {
+    var k = "4:" + ref + ":" + part, have = daiHave(k);
+    if (have) return Promise.resolve(have);
+    return fetch("/api/limud/daf", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ref: ref, part: part, cached: true }) })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) { daiKeep(k, j); return j; });
   }
   function daiFail(box, again) { box.replaceChildren(el("p", { class: "load", text: "לא הצלחנו להכין את זה עכשיו." }), el("button", { class: "btn small ghost", type: "button", text: "לנסות שוב", onclick: again })); }
   var AIFINE = "נכתב בבינה מלאכותית לפי ביאור הרב שטיינזלץ על הדף. יכולות להיות טעויות; הטקסט עצמו בלשונית ״גמרא״.";
 
   // the daf in brief: what it is about, what to know first, the main points, one idea to take
   function briefCard(ref, he) {
-    var box = el("section", { class: "card brief" }), bar = loadBar("קוראים את הדף ומסכמים", 25);
+    var box = el("section", { class: "card brief" }), bar = loadBar("קוראים את הדף ומסכמים", 120);
     box.append(el("h2", "🎯 הדף בקצרה"), bar.el);
     var go = function () {
-      dai(ref, "brief").then(function (b) {
+      dai(ref, "brief", null, function (d, t) { bar.to(d, t); }).then(function (b) {
         bar.done();
-        box.replaceChildren(el("div", { class: "bh" }, [el("h2", "🎯 הדף בקצרה"), b.level ? el("span", { class: "lvl", text: b.level }) : null]),
+        box.replaceChildren.apply(box, [el("div", { class: "bh" }, [el("h2", "🎯 הדף בקצרה"), b.level ? el("span", { class: "lvl", text: b.level }) : null]),
           el("p", { class: "topic", text: b.topic }), b.intro ? el("p", { class: "intro" }, [el("b", "לפני שמתחילים: "), b.intro]) : null,
           el("ol", { class: "pts" }, b.points.map(function (p) { return el("li", { text: p }); })),
           b.takeaway ? el("p", { class: "take" }, [el("b", "💡 לקחת מהדף: "), b.takeaway]) : null,
           el("div", { class: "row" }, [el("button", { class: "btn small ghost", type: "button", text: "📤 לשלוח לחברותא", onclick: function () {
             var t = "📜 " + he + "\n" + b.topic + "\n\n" + b.points.map(function (p, i) { return (i + 1) + ". " + p; }).join("\n") + (b.takeaway ? "\n\n💡 " + b.takeaway : "") + "\n\nHaniaLimud · limud.hania360.com";
             window.open("https://wa.me/?text=" + encodeURIComponent(t), "_blank", "noopener"); } })]),
-          el("p", { class: "fine", text: AIFINE }));
-      }).catch(function () { bar.fail(); daiFail(box, function () { box.replaceChildren(el("h2", "🎯 הדף בקצרה"), (bar = loadBar("קוראים את הדף ומסכמים", 25)).el); go(); }); });
+          el("p", { class: "fine", text: AIFINE })].filter(Boolean));
+      }).catch(function () { bar.fail(); daiFail(box, function () { box.replaceChildren(el("h2", "🎯 הדף בקצרה"), (bar = loadBar("קוראים את הדף ומסכמים", 120)).el); go(); }); });
     };
     go(); return box;
   }
@@ -359,11 +395,11 @@ a{color:var(--k)}
   function chatView(ref) {
     var w = el("div", { style: "display:grid;gap:14px" });
     ["a", "b"].forEach(function (am) {
-      var sec = el("section", { class: "card chat" }), bar = loadBar("כותבים את העמוד כשיחה", 40);
+      var sec = el("section", { class: "card chat" }), bar = loadBar("כותבים את העמוד כשיחה", 90);
       sec.append(el("div", { class: "amud", text: am === "a" ? "עמוד א׳" : "עמוד ב׳" }), bar.el); w.append(sec);
       var go = function () {
-        dai(ref, "chat", am).then(function (c) { bar.done(); sec.replaceChildren.apply(sec, [el("div", { class: "amud", text: am === "a" ? "עמוד א׳" : "עמוד ב׳" })].concat(c.sugyot.map(function (s) { return sugyaEl(s, ref + am); }))); })
-          .catch(function (e) { bar.fail(); if (String(e && e.message) === "404") { sec.remove(); return; } daiFail(sec, function () { sec.replaceChildren((bar = loadBar("כותבים את העמוד כשיחה", 40)).el); go(); }); });
+        dai(ref, "chat", am, function (d, t) { bar.to(d, t); }).then(function (c) { bar.done(); sec.replaceChildren.apply(sec, [el("div", { class: "amud", text: am === "a" ? "עמוד א׳" : "עמוד ב׳" })].concat(c.sugyot.map(function (s) { return sugyaEl(s, ref + am); }))); })
+          .catch(function (e) { bar.fail(); if (String(e && e.message) === "404") { sec.remove(); return; } daiFail(sec, function () { sec.replaceChildren((bar = loadBar("כותבים את העמוד כשיחה", 90)).el); go(); }); });
       };
       go();
     });
@@ -377,9 +413,9 @@ a{color:var(--k)}
   if ("speechSynthesis" in window) try { speechSynthesis.addEventListener("voiceschanged", function () { if (TAB === "daf" && S.dv === "pod" && !POD.on) render(); }); } catch (e) {}
   function podStop() { POD.on = false; POD.gen++; try { speechSynthesis.cancel(); } catch (e) {} try { if (POD.wake) POD.wake.release(); } catch (e) {} POD.wake = null; }
   function podView(ref, he) {
-    var box = el("section", { class: "card pod" }), bar = loadBar("כותבים את הפרק", 60);
+    var box = el("section", { class: "card pod" }), bar = loadBar("כותבים את הפרק", 120);
     box.append(el("h2", "🎧 להאזין לדף"), bar.el);
-    var go = function () { dai(ref, "pod").then(function (p) { bar.done(); drawPod(box, ref, he, p); }).catch(function () { bar.fail(); daiFail(box, function () { box.replaceChildren(el("h2", "🎧 להאזין לדף"), (bar = loadBar("כותבים את הפרק", 60)).el); go(); }); }); };
+    var go = function () { dai(ref, "pod", null, function (d, t) { bar.to(d, t); }).then(function (p) { bar.done(); drawPod(box, ref, he, p); }).catch(function () { bar.fail(); daiFail(box, function () { box.replaceChildren(el("h2", "🎧 להאזין לדף"), (bar = loadBar("כותבים את הפרק", 120)).el); go(); }); }); };
     go(); return box;
   }
   function drawPod(box, ref, he, p) {
@@ -413,9 +449,9 @@ a{color:var(--k)}
 
   // a quiz, one question at a time, with why the answer is right
   function quizView(ref, it) {
-    var box = el("section", { class: "card quiz" }), bar = loadBar("כותבים שאלות על הדף", 25);
+    var box = el("section", { class: "card quiz" }), bar = loadBar("כותבים שאלות על הדף", 120);
     box.append(el("h2", "❓ חידון על הדף"), bar.el);
-    var go = function () { dai(ref, "quiz").then(function (z) { bar.done(); runQuiz(box, ref, z.q, it); }).catch(function () { bar.fail(); daiFail(box, function () { box.replaceChildren(el("h2", "❓ חידון על הדף"), (bar = loadBar("כותבים שאלות על הדף", 25)).el); go(); }); }); };
+    var go = function () { dai(ref, "quiz", null, function (d, t) { bar.to(d, t); }).then(function (z) { bar.done(); runQuiz(box, ref, z.q, it); }).catch(function () { bar.fail(); daiFail(box, function () { box.replaceChildren(el("h2", "❓ חידון על הדף"), (bar = loadBar("כותבים שאלות על הדף", 120)).el); go(); }); }); };
     go(); return box;
   }
   function runQuiz(box, ref, qs, it) {
@@ -436,7 +472,7 @@ a{color:var(--k)}
   // remembering yesterday: one question from yesterday's daf, before today's
   function yesterdayCard() {
     var box = el("section", { class: "card yday", hidden: "" }), d = new Date(DAY.getTime() - 864e5);
-    calendar(d).then(function (c) { if (!c.daf) return; var r = dotted(c.daf); return dai(r, "quiz").then(function (z) {
+    calendar(d).then(function (c) { if (!c.daf) return; var r = dotted(c.daf); return daiReady(r, "quiz").then(function (z) {
       var q = z.q[(d.getDate() + d.getMonth()) % z.q.length], done = false, why = el("p", { class: "why" });
       var opts = q.o.map(function (o, k) { return el("button", { class: "opt", type: "button", text: o, onclick: function () { if (done) return; done = true; opts[q.a].classList.add("ok"); if (k !== q.a) this.classList.add("no"); why.textContent = (k === q.a ? "✅ זוכרים! " : "✗ ") + q.why; } }); });
       box.replaceChildren(el("div", { class: "bh" }, [el("h2", "🔁 זוכרים מאתמול?"), el("span", { class: "fine", text: c.daf.displayValue.he })]), el("p", { class: "q", text: q.q }), el("div", { class: "opts" }, opts), why);
