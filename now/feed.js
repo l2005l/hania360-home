@@ -8,13 +8,27 @@
 // Ticker: [label, value] or [label, null, "YYYY-MM-DDTHH:MM" Israel time] for a live countdown.
 
 export const TICKER = [
-  ["ליטר בנזין 95, מ־5.11", "7.85 ₪"],
+  ["ליטר בנזין 95, מ־1.12", "7.61 ₪"],
   ["אינפלציה שנתית, אוקטובר", "1.1%"],
   ["ריבית בנק ישראל, מ־23.11", "3.25%"],
   ["לנר ראשון של חנוכה", null, "2026-12-04T16:00"],
 ];
 
 export default [
+  {
+    id: "2026-11-30-flydubai-back", img: "now-flydubai", from: "2026-11-30", until: "2026-12-14", chip: "טיסות", lead: true, big: "3.12",
+    title: "פליי דובאי חוזרת לנתב״ג ביום חמישי 3.12",
+    body: "אחרי כחודשיים בלי טיסות, מאז ניסיון ההשתלטות על טיסה לנתב״ג ב־30.9, החברה חוזרת עם עד שש טיסות ביום (עד 42 בשבוע). לפי ynet, כרטיס הלוך ושוב לדובאי ב־3–6.12 התחיל ב־780 דולר. אל על, ישראייר וארקיע עדיין לא קיבלו אישור לחזור לדובאי, ולפי ynet זה צפוי ברבעון הראשון של 2027. יש לכם כרטיס ישן שבוטל? כדאי לבדוק מול החברה מה מגיע לכם.",
+    sources: [["ynet", "https://www.ynet.co.il/vacation/flights/article/sjmcx5lkqx"], ["מעריב", "https://www.maariv.co.il/lifestyle/travel/article-1392438"]],
+    apps: [["🛫", "HaniaTisa", "מה המריא ונחת בנתב״ג עכשיו", "https://tisa.hania360.com/", "לטיסות"], ["🧳", "ביטוח נסיעות", "ימים חינם וביטול לפי הכרטיסים שלכם", "https://save.hania360.com/insurance/travel", "לבדיקה"]],
+  },
+  {
+    id: "2026-11-30-fuel-december", img: "now-fuel", from: "2026-11-30", until: "2026-12-31", chip: "כסף", big: "7.61 ₪",
+    title: "מ־1.12 הבנזין זול ב־24 אגורות: 7.61 ₪ לליטר",
+    body: "מהלילה שבין 30.11 ל־1.12, ליטר בנזין 95 בשירות עצמי יעלה 7.61 ₪ במקום 7.85 ₪. ההנחה בבלו נגמרה והוסיפה כ־50 אגורות, אבל מחיר הבנזין בעולם ירד בכ־27%, אז בסוף המחיר יורד. תוספת שירות מלא: 26 אגורות. באילת: 6.45 ₪ (בלי מע״מ).",
+    sources: [["ynet", "https://www.ynet.co.il/economy/article/sjsxqvkk7g"], ["כיכר השבת", "https://www.kikar.co.il/israel-news/fuel-price-update-december-2026-24-agorot-increase"]],
+    apps: [["⛽", "HaniaSave", "איזה כרטיס שלכם נותן הנחה בתדלוק", "https://save.hania360.com/", "לבדוק"]],
+  },
   {
     id: "2026-11-29-maccabi-back-top", img: "now-ligat-haal", for: ["f:7855", "f:10181", "f:9754", "f:9755"], from: "2026-11-29", until: "2026-12-03", chip: "כדורגל", big: "27",
     title: "מכבי תל אביב ניצחה 1:3 את הפועל פתח תקווה וחזרה למקום הראשון",
@@ -109,13 +123,6 @@ export default [
     apps: [],
   },
   {
-    id: "2026-11-09-flydubai", img: "now-flydubai", from: "2026-11-09", until: "2026-11-30", chip: "טיסות", lead: true,
-    title: "פליי דובאי לא טסה לתל אביב עד 30.11. מה עושים אם יש לכם כרטיס?",
-    body: "הקו הושעה אחרי ניסיון ההשתלטות על טיסה לנתב״ג ב־30.9, וההשעיה הוארכה עד סוף נובמבר. החלופה הישירה לאמירויות כרגע היא Etihad מאבו דאבי. מי שיש לו כרטיס: לבדוק מול החברה החזר או שינוי, ולוודא שביטוח הנסיעות מכסה ביטול.",
-    sources: [["Middle East Monitor", "https://www.middleeastmonitor.com/20261030-flydubai-extends-suspension-of-tel-aviv-flights-until-nov-30-israeli-media/"], ["Times of Israel", "https://www.timesofisrael.com/stranded-israeli-travelers-in-dire-straits-as-dubai-flights-remain-grounded/"]],
-    apps: [["🛫", "HaniaTisa", "מה המריא ונחת בנתב״ג עכשיו", "https://tisa.hania360.com/", "לטיסות"], ["🧳", "ביטוח נסיעות", "ימים חינם וביטול לפי הכרטיסים שלכם", "https://save.hania360.com/insurance/travel", "לבדיקה"]],
-  },
-  {
     id: "2026-11-10-air-canada", from: "2026-11-10", until: "2026-12-07", chip: "טיסות",
     title: "אייר קנדה חוזרת לנתב״ג ב־30.11: טיסה ישירה לטורונטו",
     body: "לפי הודעת החברה, הקו תל אביב–טורונטו חוזר ב־30.11.2026, ארבע פעמים בשבוע (שני, שלישי, רביעי ושישי), במטוסי בואינג 787. זה מוקדם בכשישה שבועות מהמועד הקודם, 17.1.2027. אייר קנדה כותבת שזו תוכנית, אז כדאי לבדוק מול החברה לפני שמזמינים.",
@@ -128,13 +135,6 @@ export default [
     body: "לפי הודעת נציגות החברה ומשרד התיירות, הקו תל אביב–דלהי חוזר ב־1.12.2026, חמש פעמים בשבוע (ראשון עד חמישי), כשש שעות טיסה. דרך דלהי אפשר להמשיך לדרום־מזרח אסיה. החזרה נדחתה כבר בעבר, אז כדאי לבדוק מול החברה לפני שמזמינים.",
     sources: [["אתר התעופה הישראלי", "https://www.ias.co.il/?p=191647"], ["ThePrint (משרד התיירות)", "https://theprint.in/economy/air-india-to-resume-direct-flights-between-delhi-tel-aviv-from-dec-1-israel-ministry-of-tourism/3055972/"], ["ביזפורטל", "https://www.bizportal.co.il/airlines/news/article/20047213"]],
     apps: [["🛫", "HaniaTisa", "מה המריא ונחת בנתב״ג עכשיו", "https://tisa.hania360.com/", "לטיסות"], ["🧳", "ביטוח נסיעות", "ימים חינם וביטול לפי הכרטיסים שלכם", "https://save.hania360.com/insurance/travel", "לבדיקה"]],
-  },
-  {
-    id: "2026-11-09-fuel", img: "now-fuel", from: "2026-11-05", until: "2026-11-30", chip: "כסף", big: "7.85 ₪",
-    title: "הבנזין התייקר ב־50 אגורות, אבל פחות מהצפוי",
-    body: "שר האוצר האריך חלקית את הפחתת הבלו, אז המחיר עלה ל־7.85 ₪ לליטר (95, שירות עצמי) ולא ל־8.35 ₪.",
-    sources: [["כלכליסט", "https://www.calcalist.co.il/local_news/article/rje0rn116gx"]],
-    apps: [["⛽", "HaniaSave", "איזה כרטיס שלכם נותן הנחה בתדלוק", "https://save.hania360.com/", "לבדוק"]],
   },
   {
     id: "2026-11-14-water-2027", from: "2026-11-14", until: "2026-12-31", chip: "כסף", big: "2.3%",
