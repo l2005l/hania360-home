@@ -59,26 +59,37 @@ async function segments(amud) {
   const j = await r.json().catch(() => null), t = j && j.versions && j.versions[0] ? j.versions[0].text : [];
   return (Array.isArray(t) ? t : [t]).map(flat).map((x) => x.replace(/^[א-ת]\s+/, "").replace(/\s+/g, " ").trim());
 }
+// at most a few AI calls at once: more and Workers AI starts refusing, and a whole page fails
+let SLOTS = 3; const QUEUE = [];
+async function slot(fn) {
+  if (SLOTS > 0) SLOTS--; else await new Promise((r) => QUEUE.push(r));
+  try { return await fn(); } finally { const next = QUEUE.shift(); if (next) next(); else SLOTS++; }
+}
 async function ask(env, user, tokens, temp, check) {
   const why = [];
   for (const m of [AI_MODEL, AI_MODEL, AI_FALLBACK]) {
     let raw = "";
-    try { raw = out(await env.AI.run(m, { messages: [{ role: "system", content: SYS }, { role: "user", content: user }], max_tokens: tokens, temperature: temp })); } catch (e) { why.push(String(e && e.message || e).slice(0, 100)); continue; }
+    try { raw = out(await slot(() => env.AI.run(m, { messages: [{ role: "system", content: SYS }, { role: "user", content: user }], max_tokens: tokens, temperature: temp }))); } catch (e) { why.push(String(e && e.message || e).slice(0, 100)); continue; }
     const r = check(loose(raw)); if (r) return { data: r };
     why.push("shape: " + String(raw || "").slice(0, 60) + " … " + String(raw || "").slice(-200) + " len " + String(raw || "").length);
   }
+  DIAG.push({ at: new Date().toISOString(), why }); if (DIAG.length > 12) DIAG.shift();
   return { error: "busy", why };
 }
+const DIAG = [];
 // one amud as a conversation, in parts of a few passages each (written at the same time: shorter and better);
 // a speaker the AI names must appear in that passage, otherwise it is the Gemara speaking
-async function writeChat(env, amud) {
+// passages whose part the AI could not write: the explanation itself, shortened (correct, only not simplified)
+const plainLines = (S, idx) => idx.map((i) => ({ n: i + 1, who: "הביאור", kind: "הסבר", text: cut(S[i], 360) }));
+async function writeChat(env, amud, store, tick) {
   const seg = await segments(amud);
-  if (seg.join("").replace(/\s/g, "").length < 150) return { error: "no text" };
+  if (seg.join("").replace(/\s/g, "").length < 150) return { error: seg.length ? "no text" : "busy" };
   const S = seg.map((x) => x.slice(0, 1600)), parts = [];
   let cur = [];
   S.forEach((x, i) => { if (!x) return; const len = cur.reduce((a, k) => a + S[k].length, 0); if (cur.length && (cur.length >= 6 || len + x.length > 5500)) { parts.push(cur); cur = []; } cur.push(i); });
   if (cur.length) parts.push(cur);
-  const got = await Promise.all(parts.map((idx) => ask(env, "העמוד: " + amud + "\n" + idx.map((i) => "[" + (i + 1) + "] " + S[i]).join("\n") + "\n\n" + ASK_LINES, 1800, 0.2, (o) => {
+  tick(parts.length, 0);
+  const writePart = (idx) => ask(env, "העמוד: " + amud + "\n" + idx.map((i) => "[" + (i + 1) + "] " + S[i]).join("\n") + "\n\n" + ASK_LINES, 3200, 0.2, (o) => {
     if (!o || !Array.isArray(o.lines)) return null;
     const lines = o.lines.map((l, k) => {
       const n = Math.max(idx[0] + 1, Math.min(idx[idx.length - 1] + 1, Number(l && l.n) || idx[0] + 1 + k)), src = S[n - 1] || "";
@@ -90,14 +101,23 @@ async function writeChat(env, amud) {
     if (lines.length < Math.min(2, idx.length)) return null;
     const tops = (Array.isArray(o.topics) ? o.topics : []).map((t) => ({ from: Math.max(idx[0] + 1, Number(t && t.from) || idx[0] + 1), title: cut(t && t.title, 80), end: cut(t && (t.bottom || t.end), 260) })).filter((t) => t.title && !/^\d+$/.test(t.title)).map((t) => (t.end.split(/\s+/).length < 3 || /^[\d\s.,-]+$/.test(t.end) ? { ...t, end: "" } : t));
     return { lines, tops };
-  })));
-  if (got.some((g) => g.error)) return { error: "busy" };
-  const lines = got.flatMap((g) => g.data.lines).sort((a, b) => a.n - b.n);
+  });
+  let plain = false;
+  const got = await Promise.all(parts.map(async (idx) => {
+    const k = "pp:" + amud + ":" + idx[0], have = await store.get(k);
+    if (have) { tick(0, 1); return have; }
+    let r = await writePart(idx); if (r.error) r = await writePart(idx);
+    tick(0, 1);
+    if (r.error) { plain = true; return { lines: plainLines(S, idx), tops: [] }; }
+    await store.put(k, r.data); return r.data;
+  }));
+  if (got.every((g) => g.lines.every((l) => l.who === "הביאור"))) return { error: "busy" };
+  const lines = got.flatMap((g) => g.lines).sort((a, b) => a.n - b.n);
   // topics: the AI's, merged across the parts (a topic that only continues the one before is folded into it)
-  const tops = got.flatMap((g) => g.data.tops).sort((a, b) => a.from - b.from).filter((t, k, a) => !k || t.title !== a[k - 1].title);
+  const tops = got.flatMap((g) => g.tops).sort((a, b) => a.from - b.from).filter((t, k, a) => !k || t.title !== a[k - 1].title);
   if (!tops.length || tops[0].from > lines[0].n) tops.unshift({ from: lines[0].n, title: tops.length ? "פתיחה" : "הדף", end: "" });
   const sugyot = tops.map((t, k) => ({ title: t.title, end: t.end, lines: lines.filter((l) => l.n >= t.from && (k + 1 >= tops.length || l.n < tops[k + 1].from)) })).filter((x) => x.lines.length);
-  return sugyot.length ? { data: { sugyot } } : { error: "busy" };
+  return sugyot.length ? { data: plain ? { sugyot, partial: Date.now() } : { sugyot } } : { error: "busy" };
 }
 const linesText = (chats) => chats.map((c, i) => (chats.length > 1 ? (i ? "עמוד ב:\n" : "עמוד א:\n") : "") + c.sugyot.map((s) => "# " + s.title + "\n" + s.lines.map((l) => l.who + " (" + l.kind + "): " + l.text).join("\n") + (s.end ? "\nבשורה התחתונה: " + s.end : "")).join("\n")).join("\n\n");
 function shapeBrief(o) {
@@ -163,12 +183,15 @@ const gem = (n) => { const r = n % 100, s = G100[Math.floor(n / 100)] + (r === 1
 const heName = (ref) => { const [t, d] = ref.split("."); return "מסכת " + (HE_TR[t] || t) + " דף " + gem(+d); };
 
 export class LimudAI {
-  constructor(ctx, env) { this.ctx = ctx; this.env = env; this.busy = new Map(); }
+  constructor(ctx, env) { this.ctx = ctx; this.env = env; this.busy = new Map(); this.prog = new Map(); }
+  key(ref, part, amud) { return VER + ":" + part + ":" + ref + (part === "chat" ? amud : ""); }
+  // a part already written comes from storage; one written with stand-ins (the AI failed on some passages)
+  // is served as is and written again in the background after a while
   async get(ref, part, amud) {
-    const k = VER + ":" + part + ":" + ref + (part === "chat" ? amud : "");
-    const have = await this.ctx.storage.get(k); if (have) return { data: have };
-    if (!this.busy.has(k)) this.busy.set(k, (async () => { try { const r = await this.write(ref, part, amud); if (r.data) await this.ctx.storage.put(k, r.data); return r; } finally { this.busy.delete(k); } })());
-    return this.busy.get(k);
+    const k = this.key(ref, part, amud), have = await this.ctx.storage.get(k);
+    if (have && !(have.partial && Date.now() - have.partial > 10 * 6e4)) return { data: have };
+    if (!this.busy.has(k)) this.busy.set(k, (async () => { try { const r = await this.write(ref, part, amud, k); if (r.data && !(have && r.data.partial && !have.partial)) await this.ctx.storage.put(k, r.data); return r; } finally { this.busy.delete(k); this.prog.delete(k); } })());
+    return have ? { data: have } : this.busy.get(k);
   }
   // the two amudim as conversations (an amud without text, like the last daf's second side, is left out)
   async chats(ref) {
@@ -176,32 +199,66 @@ export class LimudAI {
     if (a.error && a.error !== "no text") return { error: a.error }; if (b.error && b.error !== "no text") return { error: b.error };
     const c = [a.data, b.data].filter(Boolean); return c.length ? { data: c } : { error: "no text" };
   }
-  async write(ref, part, amud) {
-    if (part === "chat") return writeChat(this.env, ref + amud);
+  async write(ref, part, amud, k) {
+    if (part === "chat") {
+      const pr = { done: 0, total: 0 }; this.prog.set(k, pr);
+      const store = { get: (x) => this.ctx.storage.get(VER + ":" + x), put: (x, v) => this.ctx.storage.put(VER + ":" + x, v) };
+      return writeChat(this.env, ref + amud, store, (t, d) => { pr.total += t; pr.done += d; });
+    }
     const ch = await this.chats(ref); if (ch.error) return ch;
-    const txt = linesText(ch.data).slice(0, 12000);
-    if (part === "brief") { const r = await ask(this.env, txt + "\n\n" + ASK.brief, 900, 0.3, shapeBrief); return r.data ? r : { data: plainBrief(ch.data) }; }
-    if (part === "quiz") { const r = await ask(this.env, txt + "\n\n" + ASK.quiz, 1800, 0.3, shapeQuiz); if (r.data) return r; const p = plainQuiz(ch.data); return p ? { data: { ...p, _why: (r.why || []).map((x) => String(x).slice(0, 300)) } } : r; }
-    if (part === "pod") { const br = await this.get(ref, "brief"); return { data: buildPod(heName(ref), br.data || plainBrief(ch.data), ch.data) }; }
+    const txt = linesText(ch.data).slice(0, 12000), mark = (d) => (ch.data.some((c) => c.partial) ? { ...d, partial: Date.now() } : d);
+    if (part === "brief") { const r = await ask(this.env, txt + "\n\n" + ASK.brief, 1800, 0.3, shapeBrief); return { data: mark(r.data || plainBrief(ch.data)) }; }
+    if (part === "quiz") { const r = await ask(this.env, txt + "\n\n" + ASK.quiz, 2800, 0.3, shapeQuiz); const d = r.data || plainQuiz(ch.data); return d ? { data: mark(d) } : r; }
+    if (part === "pod") { const br = await this.get(ref, "brief"); return { data: mark(buildPod(heName(ref), br.data || plainBrief(ch.data), ch.data)) }; }
     return { error: "bad" };
+  }
+  // how far along: the parts of each amud written so far, and one more step for the summary or the questions
+  async progress(ref, part, amud) {
+    const one = async (am) => { const k = this.key(ref, "chat", am); if (await this.ctx.storage.get(k)) return [3, 3]; const p = this.prog.get(k); return p && p.total ? [p.done, p.total] : [0, 3]; };
+    if (part === "chat") return one(amud);
+    const [a, b] = await Promise.all([one("a"), one("b")]);
+    return [a[0] + b[0], a[1] + b[1] + 1];
   }
   async fetch(req) {
     const b = await req.json().catch(() => ({}));
     if (!(await this.ctx.storage.getAlarm())) await this.ctx.storage.setAlarm(nextNight());
-    const r = await this.get(b.ref, b.part, b.amud);
-    return r.data ? json(r.data, 200, "public, max-age=86400") : json({ error: r.error || "busy" }, r.error === "no text" ? 404 : 503);
+    // only what is ready (yesterday's question): never starts the AI
+    if (b.diag) return json({ diag: DIAG, busy: [...this.busy.keys()], prog: Object.fromEntries(this.prog), alarm: await this.ctx.storage.getAlarm(), tries: await this.ctx.storage.get("tries") }, 200);
+    if (b.cached) { const have = await this.ctx.storage.get(this.key(b.ref, b.part, b.amud)); return have ? json(have, 200) : json({ error: "not yet" }, 404); }
+    const job = this.get(b.ref, b.part, b.amud);
+    // the page asks again every few seconds and shows how far along it is (a long wait on a phone often breaks off)
+    const r = b.poll ? await Promise.race([job, new Promise((ok) => setTimeout(() => ok(null), 10000))]) : await job;
+    if (!r) { const [done, total] = await this.progress(b.ref, b.part, b.amud); return json({ pending: true, done, total }, 202); }
+    return r.data ? json(r.data, 200) : json({ error: r.error || "busy" }, r.error === "no text" ? 404 : 503);
   }
-  // every night: tomorrow's daf, all its parts, so the first one who opens it does not wait
+  // every night at 01:30: today's daf and tomorrow's, all their parts, so the first one who opens it does not wait.
+  // If the AI failed on something, again in a quarter of an hour (up to 4 times).
   async alarm() {
+    let ok = true; const keep = [];
     try {
-      const d = new Date(Date.now() + 864e5), il = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem" }).format(d).split("-");
-      const r = await fetch("https://www.sefaria.org/api/calendars?timezone=Asia/Jerusalem&diaspora=0&year=" + il[0] + "&month=" + +il[1] + "&day=" + +il[2]);
-      const j = r.ok ? await r.json() : null, it = j && (j.calendar_items || []).find((x) => x.title && x.title.en === "Daf Yomi");
-      const ref = it && dafRef(it.url || it.ref);
-      if (ref) for (const [part, amud] of [["brief"], ["chat", "a"], ["chat", "b"], ["quiz"], ["pod"]]) await this.get(ref, part, amud);
-    } catch {}
-    await this.ctx.storage.setAlarm(nextNight());
+      for (const days of [0, 1]) {
+        const ref = await dafOn(days); if (!ref) { ok = false; continue; }
+        keep.push(ref + "a", ref + "b");
+        for (const [part, amud] of [["chat", "a"], ["chat", "b"], ["brief"], ["quiz"], ["pod"]]) {
+          const r = await this.get(ref, part, amud);
+          if ((r.error && r.error !== "no text") || (r.data && r.data.partial)) ok = false;
+        }
+      }
+      // the parts kept while writing, and anything from an older version of the writing, are no longer needed
+      const old = [...(await this.ctx.storage.list({ limit: 2000 })).keys()].filter((x) => x !== "tries" && (!x.startsWith(VER + ":") || (x.startsWith(VER + ":pp:") && !keep.some((r) => x.startsWith(VER + ":pp:" + r + ":")))));
+      for (let i = 0; i < old.length; i += 128) await this.ctx.storage.delete(old.slice(i, i + 128));
+    } catch { ok = false; }
+    const tries = ok ? 0 : ((await this.ctx.storage.get("tries")) || 0) + 1;
+    await this.ctx.storage.put("tries", tries);
+    await this.ctx.storage.setAlarm(!ok && tries <= 4 ? Date.now() + 15 * 6e4 : nextNight());
   }
+}
+// the daf of a day in Israel (0 today, 1 tomorrow)
+async function dafOn(days) {
+  const il = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem" }).format(new Date(Date.now() + days * 864e5)).split("-");
+  const r = await fetch("https://www.sefaria.org/api/calendars?timezone=Asia/Jerusalem&diaspora=0&year=" + il[0] + "&month=" + +il[1] + "&day=" + +il[2]);
+  const j = r.ok ? await r.json().catch(() => null) : null, it = j && (j.calendar_items || []).find((x) => x.title && x.title.en === "Daf Yomi");
+  return it ? dafRef(it.url || it.ref) : null;
 }
 // 01:30 in Israel, the coming night
 function nextNight() {
@@ -217,6 +274,7 @@ export function dafRef(s) {
 export async function dafApi(request, env) {
   if (!env.LIMUDAI || !env.AI) return json({ error: "unavailable" }, 503);
   const b = await request.json().catch(() => ({})), ref = dafRef(b.ref), part = ["brief", "chat", "pod", "quiz"].includes(b.part) ? b.part : "", amud = b.amud === "b" ? "b" : "a";
+  if (b.diag) return env.LIMUDAI.get(env.LIMUDAI.idFromName("daf")).fetch("https://l/", { method: "POST", body: '{"diag":true}' });
   if (!ref || !part) return json({ error: "bad" }, 400);
-  return env.LIMUDAI.get(env.LIMUDAI.idFromName("daf")).fetch("https://l/", { method: "POST", body: JSON.stringify({ ref, part, amud }) });
+  return env.LIMUDAI.get(env.LIMUDAI.idFromName("daf")).fetch("https://l/", { method: "POST", body: JSON.stringify({ ref, part, amud, poll: !!b.poll, cached: !!b.cached }) });
 }
