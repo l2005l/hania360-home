@@ -5,6 +5,7 @@ import { sampleFor } from './samples.js';
 import { db } from './store.js';
 import { settings, payReady, payBlock, manualPay, claim, notify, adminApi, pushMsg, ADMIN_PAGE, SW, payQr } from './pay.js';
 import PAGE, { FILES, IMAGES } from './page.js';
+import { aiRun } from '../lib/airun.js';
 
 const AI_MODEL = '@cf/google/gemma-4-26b-a4b-it';
 const AI_FALLBACK_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
@@ -227,8 +228,8 @@ async function askAI(env, prompt, wantJson) {
   const text = (out) => out && (out.response ?? (out.choices && out.choices[0] && out.choices[0].message && out.choices[0].message.content));
   const asText = (r) => (r && typeof r === 'object' ? JSON.stringify(r) : r == null ? '' : String(r));
   const messages = [{ role: 'system', content: 'You write party games in natural, fluent Hebrew. Follow the requested format exactly.' }, { role: 'user', content: prompt }];
-  try { const t = asText(text(await env.AI.run(AI_MODEL, { messages, max_tokens: 4096 }))); if (t.trim()) return t; } catch (e) { console.error('ai_error', String(e).slice(0, 200)); }
-  try { const t = asText(text(await env.AI.run(AI_FALLBACK_MODEL, { messages, max_tokens: 4096 }))); if (t.trim()) return t; } catch (e) { console.error('ai_fallback_error', String(e).slice(0, 200)); }
+  try { const t = asText(text(await aiRun(env, AI_MODEL, { messages, max_tokens: 4096 }))); if (t.trim()) return t; } catch (e) { console.error('ai_error', String(e).slice(0, 200)); }
+  try { const t = asText(text(await aiRun(env, AI_FALLBACK_MODEL, { messages, max_tokens: 4096 }))); if (t.trim()) return t; } catch (e) { console.error('ai_fallback_error', String(e).slice(0, 200)); }
   throw new HttpError(502, 'ai_failed');
 }
 /** שני מודלים במרוץ: הראשון מתחיל מיד, השני מצטרף אחרי 20 שניות (או מיד אם הראשון נכשל).
@@ -239,7 +240,7 @@ async function hedgedAI(env, game, cfg, prompt, wantJson) {
   const asText = (r) => (r && typeof r === 'object' ? JSON.stringify(r) : r == null ? '' : String(r));
   const messages = [{ role: 'system', content: 'You write party games in natural, fluent Hebrew. Follow the requested format exactly. Be concise.' }, { role: 'user', content: prompt }];
   const t0 = Date.now(); let done = false;
-  const run = (m) => env.AI.run(m, { messages, max_tokens: 3500 }).then((out) => {
+  const run = (m) => aiRun(env, m, { messages, max_tokens: 3500 }).then((out) => {
     const t = asText(text(out)), c = validate(game, cfg, wantJson ? extractJSON(t) : t);
     console.log('ai', m.split('/').pop(), game, c ? 'ok' : 'invalid', Date.now() - t0 + 'ms');
     if (!c) throw new Error('invalid'); done = true; return c;

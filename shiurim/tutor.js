@@ -1,3 +1,4 @@
+import { aiRun } from "../lib/airun.js";
 // HaniaShiurim (עזרה בשיעורי בית): a patient tutor for grades א–ו in math and Hebrew reading comprehension.
 // It never hands over the answer: the exercise becomes 2–5 small questions the child answers one by one.
 // In math every number the child should reach is computed here from an expression, not trusted to the model.
@@ -126,7 +127,7 @@ async function limit(env, device, ns, perDevice, perDay) {
 async function ask(env, system, input, max) {
   for (const [m, extra] of [[TEXT_MODEL, {}], [TEXT_FALLBACK, { response_format: { type: "json_object" } }]]) {
     try {
-      const j = looseJson(asText(text(await env.AI.run(m, Object.assign({ messages: [{ role: "system", content: system }, { role: "user", content: input }], max_tokens: max }, extra)))));
+      const j = looseJson(asText(text(await aiRun(env, m, Object.assign({ messages: [{ role: "system", content: system }, { role: "user", content: input }], max_tokens: max }, extra)))));
       if (j) return j;
     } catch {}
   }
@@ -147,7 +148,7 @@ async function read(env, b64, what) {
   ];
   for (const [m, body] of tries) {
     try {
-      const out = await env.AI.run(m, body());
+      const out = await aiRun(env, m, body());
       const t = asText(text(out)).replace(/^```[a-z]*\n?|```$/g, "").trim();
       if (t && t.length > 1) return { text: t.slice(0, 3000) };
       why.push(m.split("/").pop() + ": empty");

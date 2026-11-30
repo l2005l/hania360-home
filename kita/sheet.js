@@ -1,3 +1,4 @@
+import { aiRun } from "../lib/airun.js";
 // HaniaKita worksheets: Workers AI writes a Hebrew worksheet for a grade, subject and topic, with an answer key.
 // Counted per device and per day in the same limits object as HaniaSipur, under its own "kita:" namespace.
 const AI_MODEL = "@cf/google/gemma-4-26b-a4b-it";
@@ -41,8 +42,8 @@ export async function sheetApi(req, env) {
   const input = "דף עבודה לכיתה " + grade + ", מקצוע: " + subject + ", נושא: " + topic + ". רמה " + level + ". בערך " + n + " שאלות בסך הכול, ב־4 עד 5 חלקים. העדפת סוג שאלות: " + type + ".";
   let j = null;
   const ok = (x) => x && (Array.isArray(x.sections) && x.sections.some((s) => Array.isArray(s.questions) && s.questions.length) || Array.isArray(x.questions) && x.questions.length);
-  try { j = looseJson(text(await env.AI.run(AI_MODEL, { messages: [{ role: "system", content: system }, { role: "user", content: input }], max_tokens: 5000 }))); } catch {}
-  if (!ok(j)) { try { j = looseJson(text(await env.AI.run(AI_FALLBACK_MODEL, { messages: [{ role: "system", content: system }, { role: "user", content: input }], response_format: { type: "json_object" }, max_tokens: 5000 }))); } catch {} }
+  try { j = looseJson(text(await aiRun(env, AI_MODEL, { messages: [{ role: "system", content: system }, { role: "user", content: input }], max_tokens: 5000 }))); } catch {}
+  if (!ok(j)) { try { j = looseJson(text(await aiRun(env, AI_FALLBACK_MODEL, { messages: [{ role: "system", content: system }, { role: "user", content: input }], response_format: { type: "json_object" }, max_tokens: 5000 }))); } catch {} }
   if (!ok(j)) return json({ error: "ai" }, 502);
   const one = (q) => {
     const t = ["open", "mc", "fill", "tf", "calc", "word"].includes(q.type) ? q.type : Array.isArray(q.options) && q.options.length >= 2 ? "mc" : "open";
