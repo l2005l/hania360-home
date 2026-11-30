@@ -1,5 +1,7 @@
 import { groupApi } from "./group.js";
 import { dafApi } from "./dafai.js";
+// Gemma 4 thinks at length before answering unless told not to (slow, and the answer gets cut off)
+const noThink = (m, o) => (/gemma-4|qwen3/.test(m) ? { ...o, chat_template_kwargs: { enable_thinking: false } } : o);
 // HaniaLimud's server side: help with the day's learning, from Workers AI.
 // The text itself comes from Sefaria (fetched here by its ref, never from the browser), so every answer is grounded
 // in the actual daf or halacha. The answers are labelled as AI help on the page, and are not a halachic ruling.
@@ -75,7 +77,7 @@ async function table(request, env, ctx) {
     if (o) break;
     const messages = [{ role: "system", content: TABLE_SYS }, { role: "user", content: "פרשת " + name + " (" + ref + ").\n" + (full.length > n ? "הפרשה (חלק ממנה):\n" : "הפרשה כולה:\n") + full.slice(0, n) + "\n\n" + TABLE_ASK }];
     let raw = "";
-    try { raw = out(await env.AI.run(m, { messages, max_tokens: 1600 })); o = loose(raw); } catch (e) { why.push(n + ": " + String(e && e.message || e).slice(0, 120)); }
+    try { raw = out(await env.AI.run(m, noThink(m, { messages, max_tokens: 1600 }))); o = loose(raw); } catch (e) { why.push(n + ": " + String(e && e.message || e).slice(0, 120)); }
     if (o && !(Array.isArray(o.story) && o.story.length)) o = null;
     if (!o && raw) why.push(n + ": not json: " + String(raw).slice(0, 80));
   }
@@ -111,7 +113,7 @@ export async function limudApi(request, env, ctx) {
   const user = "הטקסט (" + ref + "):\n" + text + "\n\n" + (mode === "ask" ? "שאלה של הלומד: " + q + "\nענה בקצרה (עד 6 שורות), רק לפי הטקסט." : ASK[mode][kind]);
   const messages = [{ role: "system", content: SYS[kind] }, { role: "user", content: user }];
   let answer = "";
-  try { answer = out(await env.AI.run(AI_MODEL, { messages, max_tokens: 900 })); } catch {}
+  try { answer = out(await env.AI.run(AI_MODEL, noThink(AI_MODEL, { messages, max_tokens: 900 }))); } catch {}
   if (!answer) { try { answer = out(await env.AI.run(AI_FALLBACK, { messages, max_tokens: 900 })); } catch {} }
   answer = String(answer || "").replace(/\*\*/g, "").replace(/^#+\s*/gm, "").trim().slice(0, 4000);
   if (!answer) return json({ error: "busy" }, 503);
