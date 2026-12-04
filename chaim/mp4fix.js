@@ -1,6 +1,6 @@
 // Browsers record MP4 in pieces (fragmented MP4: moof + mdat, again and again). Players read it whole, but some
-// apps (WhatsApp among them) send or show only the first piece. This rewrites a one-track recording as an ordinary
-// MP4: one moov with the full sample tables, then all the data in one mdat. Returns null if the file is not one it
+// apps (WhatsApp among them) send or show only the first piece. This rewrites a recording (video, and audio when
+// there is sound) as an ordinary MP4: one moov with the full sample tables, then all the data in one mdat. Returns null if the file is not one it
 // knows, and the caller keeps the original. window.Mp4Fix.defrag(ArrayBuffer) -> Uint8Array | null
 (function (root) {
   'use strict';
@@ -30,24 +30,25 @@
       var u8 = new Uint8Array(ab), dv = new DataView(ab), top = boxes(u8, 0, u8.length);
       var ftyp = top.filter(function (b) { return b.type === 'ftyp'; })[0], moov = top.filter(function (b) { return b.type === 'moov'; })[0];
       if (!ftyp || !moov || !top.some(function (b) { return b.type === 'moof'; })) return null;
-      var mv = boxes(u8, moov.body, moov.end), traks = mv.filter(function (b) { return b.type === 'trak'; });
-      if (traks.length !== 1) return null;
-      var trak = traks[0], tk = boxes(u8, trak.body, trak.end);
-      var tkhd = find(u8, tk, ['tkhd']), mdhd = find(u8, tk, ['mdia', 'mdhd']), stsd = find(u8, tk, ['mdia', 'minf', 'stbl', 'stsd']), mvhd = find(u8, mv, ['mvhd']);
-      if (!tkhd || !mdhd || !stsd || !mvhd) return null;
-      var trackId = dv.getUint32(tkhd.body + (u8[tkhd.body] === 1 ? 20 : 12));
-      var mvTs = dv.getUint32(mvhd.body + (u8[mvhd.body] === 1 ? 20 : 12)), mdTs = dv.getUint32(mdhd.body + (u8[mdhd.body] === 1 ? 20 : 12));
-      // defaults from trex
-      var dDur = 0, dSize = 0, dFlags = 0, trex = find(u8, mv, ['mvex', 'trex']);
-      if (trex) { dDur = dv.getUint32(trex.body + 12); dSize = dv.getUint32(trex.body + 16); dFlags = dv.getUint32(trex.body + 20); }
-      var sizes = [], durs = [], sync = [], ctts = [], hasCtts = false, chunks = [];
+      var mv = boxes(u8, moov.body, moov.end), mvhd = find(u8, mv, ['mvhd']); if (!mvhd) return null;
+      var mvTs = dv.getUint32(mvhd.body + (u8[mvhd.body] === 1 ? 20 : 12));
+      var trexs = {}, mvex = find(u8, mv, ['mvex']);
+      if (mvex) boxes(u8, mvex.body, mvex.end).forEach(function (x) { if (x.type === 'trex') trexs[dv.getUint32(x.body + 4)] = [dv.getUint32(x.body + 12), dv.getUint32(x.body + 16), dv.getUint32(x.body + 20)]; });
+      // every track (video, and audio when there is sound), each with its own samples
+      var T = mv.filter(function (b) { return b.type === 'trak'; }).map(function (trak) {
+        var tk = boxes(u8, trak.body, trak.end), tkhd = find(u8, tk, ['tkhd']), mdhd = find(u8, tk, ['mdia', 'mdhd']), stsd = find(u8, tk, ['mdia', 'minf', 'stbl', 'stsd']);
+        if (!tkhd || !mdhd || !stsd) return null;
+        var id = dv.getUint32(tkhd.body + (u8[tkhd.body] === 1 ? 20 : 12));
+        return { tk: tk, tkhd: tkhd, mdhd: mdhd, stsd: stsd, id: id, ts: dv.getUint32(mdhd.body + (u8[mdhd.body] === 1 ? 20 : 12)), d: trexs[id] || [0, 0, 0], sizes: [], durs: [], sync: [], ctts: [], hasCtts: false, chunks: [] };
+      });
+      if (!T.length || T.some(function (t) { return !t; })) return null;
+      var byId = {}; T.forEach(function (t) { byId[t.id] = t; });
       top.forEach(function (b, bi) {
         if (b.type !== 'moof') return;
-        var mf = boxes(u8, b.body, b.end);
-        mf.filter(function (x) { return x.type === 'traf'; }).forEach(function (traf) {
+        boxes(u8, b.body, b.end).filter(function (x) { return x.type === 'traf'; }).forEach(function (traf) {
           var tb = boxes(u8, traf.body, traf.end), tfhd = tb.filter(function (x) { return x.type === 'tfhd'; })[0]; if (!tfhd) return;
-          var tf = dv.getUint32(tfhd.body) & 0xffffff, p = tfhd.body + 8, base = b.start, tDur = dDur, tSize = dSize, tFlags = dFlags;
-          if (dv.getUint32(tfhd.body + 4) !== trackId) return;
+          var t = byId[dv.getUint32(tfhd.body + 4)]; if (!t) return;
+          var tf = dv.getUint32(tfhd.body) & 0xffffff, p = tfhd.body + 8, base = b.start, tDur = t.d[0], tSize = t.d[1], tFlags = t.d[2];
           if (tf & 1) { base = dv.getUint32(p) * 4294967296 + dv.getUint32(p + 4); p += 8; }
           if (tf & 2) p += 4;
           if (tf & 8) { tDur = dv.getUint32(p); p += 4; }
@@ -63,46 +64,52 @@
               if (fl & 0x100) { du = dv.getUint32(q); q += 4; }
               if (fl & 0x200) { sz = dv.getUint32(q); q += 4; }
               if (fl & 0x400) { sf = dv.getUint32(q); q += 4; }
-              if (fl & 0x800) { co = v ? dv.getInt32(q) : dv.getUint32(q); q += 4; if (co) hasCtts = true; }
-              durs.push(du); sizes.push(sz); ctts.push(co); if (!(sf & 0x10000)) sync.push(sizes.length);
-              chunks.push([at, sz]); at += sz;
+              if (fl & 0x800) { co = v ? dv.getInt32(q) : dv.getUint32(q); q += 4; if (co) t.hasCtts = true; }
+              t.durs.push(du); t.sizes.push(sz); t.ctts.push(co); if (!(sf & 0x10000)) t.sync.push(t.sizes.length);
+              t.chunks.push([at, sz]); at += sz;
             }
           });
         });
       });
-      if (!sizes.length) return null;
-      // a sample with no duration (the last of a piece, sometimes) would give two frames the same time
-      var known = durs.filter(function (d) { return d > 0; }).sort(function (x, y) { return x - y; }), mid = known.length ? known[known.length >> 1] : 1;
-      durs = durs.map(function (d) { return d > 0 ? d : mid; });
-      var total = 0; sizes.forEach(function (s) { total += s; });
-      var mediaDur = 0; durs.forEach(function (d) { mediaDur += d; });
-      // the sample tables
-      var stts = []; durs.forEach(function (d) { var l = stts[stts.length - 1]; if (l && l[1] === d) l[0]++; else stts.push([1, d]); });
-      var sttsB = full('stts', 0, 0, [u32s([stts.length]), u32s([].concat.apply([], stts))]);
-      var stszB = full('stsz', 0, 0, [u32s([0, sizes.length]), u32s(sizes)]);
-      var stscB = full('stsc', 0, 0, [u32s([1, 1, sizes.length, 1])]);
-      var stssB = sync.length && sync.length < sizes.length ? full('stss', 0, 0, [u32s([sync.length]), u32s(sync)]) : null;
-      var cttsB = null; if (hasCtts) { var cr = []; ctts.forEach(function (c) { var l = cr[cr.length - 1]; if (l && l[1] === c) l[0]++; else cr.push([1, c]); }); cttsB = full('ctts', 0, 0, [u32s([cr.length]), u32s([].concat.apply([], cr))]); }
+      T = T.filter(function (t) { return t.sizes.length; });
+      if (!T.length) return null;
       var ftypB = u8.slice(ftyp.start, ftyp.end);
-      // durations into copies of mvhd, tkhd, mdhd (version 0 or 1)
-      function withDur(b, ts, d, durAt0, durAt1) { var c = u8.slice(b.start, b.end), cd = new DataView(c.buffer), h = b.body - b.start, v1 = c[h] === 1; if (v1) { cd.setUint32(h + durAt1, Math.floor(d / 4294967296)); cd.setUint32(h + durAt1 + 4, d >>> 0); } else cd.setUint32(h + durAt0, d >>> 0); return c; }
-      var movieDur = Math.round(mediaDur * mvTs / mdTs);
-      var mvhdB = withDur(mvhd, mvTs, movieDur, 16, 24), tkhdB = withDur(tkhd, 0, movieDur, 20, 28), mdhdB = withDur(mdhd, mdTs, mediaDur, 16, 24);
-      var mdia = find(u8, tk, ['mdia']), minf = find(u8, tk, ['mdia', 'minf']), mdiaKids = boxes(u8, mdia.body, mdia.end), minfKids = boxes(u8, minf.body, minf.end);
-      var build = function (stcoB) {
-        var stbl = box('stbl', [u8.slice(stsd.start, stsd.end), sttsB].concat(cttsB ? [cttsB] : []).concat([stscB, stszB, stcoB]).concat(stssB ? [stssB] : []));
-        var minfB = box('minf', minfKids.filter(function (x) { return x.type !== 'stbl'; }).map(function (x) { return u8.slice(x.start, x.end); }).concat([stbl]));
-        var mdiaB = box('mdia', mdiaKids.map(function (x) { return x.type === 'mdhd' ? mdhdB : x.type === 'minf' ? minfB : u8.slice(x.start, x.end); }));
-        var trakB = box('trak', tk.filter(function (x) { return x.type !== 'edts'; }).map(function (x) { return x.type === 'tkhd' ? tkhdB : x.type === 'mdia' ? mdiaB : u8.slice(x.start, x.end); }));
-        return box('moov', mv.filter(function (x) { return x.type !== 'mvex' && x.type !== 'trak'; }).map(function (x) { return x.type === 'mvhd' ? mvhdB : u8.slice(x.start, x.end); }).concat([trakB]));
+      function withDur(b, d, durAt0, durAt1) { var c = u8.slice(b.start, b.end), cd = new DataView(c.buffer), h = b.body - b.start, v1 = c[h] === 1; if (v1) { cd.setUint32(h + durAt1, Math.floor(d / 4294967296)); cd.setUint32(h + durAt1 + 4, d >>> 0); } else cd.setUint32(h + durAt0, d >>> 0); return c; }
+      var movieDur = 0;
+      T.forEach(function (t) {
+        // a sample with no duration (the last of a piece, sometimes) would give two frames the same time
+        var known = t.durs.filter(function (d) { return d > 0; }).sort(function (x, y) { return x - y; }), mid = known.length ? known[known.length >> 1] : 1;
+        t.durs = t.durs.map(function (d) { return d > 0 ? d : mid; });
+        t.total = 0; t.sizes.forEach(function (s) { t.total += s; });
+        t.mediaDur = 0; t.durs.forEach(function (d) { t.mediaDur += d; });
+        t.movieDur = Math.round(t.mediaDur * mvTs / t.ts); movieDur = Math.max(movieDur, t.movieDur);
+        var stts = []; t.durs.forEach(function (d) { var l = stts[stts.length - 1]; if (l && l[1] === d) l[0]++; else stts.push([1, d]); });
+        t.sttsB = full('stts', 0, 0, [u32s([stts.length]), u32s([].concat.apply([], stts))]);
+        t.stszB = full('stsz', 0, 0, [u32s([0, t.sizes.length]), u32s(t.sizes)]);
+        t.stscB = full('stsc', 0, 0, [u32s([1, 1, t.sizes.length, 1])]);
+        t.stssB = t.sync.length && t.sync.length < t.sizes.length ? full('stss', 0, 0, [u32s([t.sync.length]), u32s(t.sync)]) : null;
+        t.cttsB = null; if (t.hasCtts) { var cr = []; t.ctts.forEach(function (c) { var l = cr[cr.length - 1]; if (l && l[1] === c) l[0]++; else cr.push([1, c]); }); t.cttsB = full('ctts', 0, 0, [u32s([cr.length]), u32s([].concat.apply([], cr))]); }
+        t.tkhdB = withDur(t.tkhd, t.movieDur, 20, 28); t.mdhdB = withDur(t.mdhd, t.mediaDur, 16, 24);
+      });
+      var mvhdB = withDur(mvhd, movieDur, 16, 24);
+      // each track's data in one chunk, one after the other in a single mdat
+      var build = function (offs) {
+        var traks = T.map(function (t, i) {
+          var mdia = find(u8, t.tk, ['mdia']), minf = find(u8, t.tk, ['mdia', 'minf']), mdiaKids = boxes(u8, mdia.body, mdia.end), minfKids = boxes(u8, minf.body, minf.end);
+          var stbl = box('stbl', [u8.slice(t.stsd.start, t.stsd.end), t.sttsB].concat(t.cttsB ? [t.cttsB] : []).concat([t.stscB, t.stszB, full('stco', 0, 0, [u32s([1, offs[i]])])]).concat(t.stssB ? [t.stssB] : []));
+          var minfB = box('minf', minfKids.filter(function (x) { return x.type !== 'stbl'; }).map(function (x) { return u8.slice(x.start, x.end); }).concat([stbl]));
+          var mdiaB = box('mdia', mdiaKids.map(function (x) { return x.type === 'mdhd' ? t.mdhdB : x.type === 'minf' ? minfB : u8.slice(x.start, x.end); }));
+          return box('trak', t.tk.filter(function (x) { return x.type !== 'edts'; }).map(function (x) { return x.type === 'tkhd' ? t.tkhdB : x.type === 'mdia' ? mdiaB : u8.slice(x.start, x.end); }));
+        });
+        return box('moov', mv.filter(function (x) { return x.type !== 'mvex' && x.type !== 'trak'; }).map(function (x) { return x.type === 'mvhd' ? mvhdB : u8.slice(x.start, x.end); }).concat(traks));
       };
-      var moovB = build(full('stco', 0, 0, [u32s([1, 0])]));
-      var dataAt = ftypB.length + moovB.length + 8;
-      moovB = build(full('stco', 0, 0, [u32s([1, dataAt])]));
-      var out = new Uint8Array(ftypB.length + moovB.length + 8 + total), odv = new DataView(out.buffer);
+      var moovB = build(T.map(function () { return 0; })), dataAt = ftypB.length + moovB.length + 8, offs = [], a = dataAt;
+      T.forEach(function (t) { offs.push(a); a += t.total; });
+      moovB = build(offs);
+      var total = a - dataAt, out = new Uint8Array(ftypB.length + moovB.length + 8 + total), odv = new DataView(out.buffer);
       out.set(ftypB, 0); out.set(moovB, ftypB.length);
       var m = ftypB.length + moovB.length; odv.setUint32(m, 8 + total); out.set([109, 100, 97, 116], m + 4);
-      var w = m + 8; chunks.forEach(function (c) { out.set(u8.subarray(c[0], c[0] + c[1]), w); w += c[1]; });
+      var w = m + 8; T.forEach(function (t) { t.chunks.forEach(function (c) { out.set(u8.subarray(c[0], c[0] + c[1]), w); w += c[1]; }); });
       return out;
     } catch (e) { return null; }
   }
