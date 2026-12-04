@@ -299,9 +299,50 @@ function story(p){var S=slides(p),i=0,timer=0,dur=still()?8000:5600,el=document.
  el.querySelector('.x').onclick=close;document.addEventListener('keydown',key);el.querySelector('.x').focus();ST={close:close};show(0)}
 /* ---- the story as a video to share (9:16, like a story): drawn on a canvas and recorded ---- */
 var VID=null,FIX=null;
-function vidType(){if(!window.MediaRecorder)return '';return ['video/mp4;codecs=avc1.42E01E','video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].filter(function(t){try{return MediaRecorder.isTypeSupported(t)}catch(e){return false}})[0]||''}
+/* ---- music for the video: original, made in the browser from notes (no recordings, nothing to license).
+   Every video gets its own: a style, a key, a tempo and a chord progression picked at random,
+   plus a sound for each slide (a heartbeat on the heart, a whoosh between slides). ---- */
+var STYLES=[{id:'dream',n:'חלומי',bpm:[72,84]},{id:'happy',n:'שמח',bpm:[108,122]},{id:'space',n:'חללי',bpm:[60,70]},{id:'lofi',n:'רגוע',bpm:[80,90]}];
+var PROG=[[0,4,5,3],[5,3,0,4],[0,5,3,4],[0,3,5,4],[3,4,0,0],[0,4,3,3]],MAJ=[0,2,4,5,7,9,11],KEYS=['דו','דו#','רה','מי♭','מי','פה','פה#','סול','לה♭','לה','סי♭','סי'];
+function pickMusic(not){var st,tries=0;do{st=STYLES[Math.floor(Math.random()*STYLES.length)]}while(not&&st.id===not&&tries++<9);
+ var key=Math.floor(Math.random()*12),bpm=Math.round(st.bpm[0]+Math.random()*(st.bpm[1]-st.bpm[0]));return{st:st,key:key,bpm:bpm,prog:PROG[Math.floor(Math.random()*PROG.length)],name:st.n+' · '+KEYS[key]+' מז׳ור'}}
+function music(ctx,out,M,total,beats){
+ var t0=ctx.currentTime+0.05,spb=60/M.bpm,bar=spb*4,root=48+M.key, // C3 + key
+  hz=function(m){return 440*Math.pow(2,(m-69)/12)},deg=function(d,oct){var o=Math.floor(d/7);return root+MAJ[((d%7)+7)%7]+12*(o+(oct||0))};
+ var master=ctx.createGain();master.gain.setValueAtTime(0,t0);master.gain.linearRampToValueAtTime(0.9,t0+1);master.gain.setValueAtTime(0.9,t0+total-2.2);master.gain.linearRampToValueAtTime(0,t0+total);var lim=ctx.createDynamicsCompressor();lim.threshold.value=-12;lim.knee.value=6;lim.ratio.value=8;lim.attack.value=0.003;lim.release.value=0.25;var vol=ctx.createGain();vol.gain.value=0.8;master.connect(lim);lim.connect(vol);vol.connect(out);
+ // a little room: two delays fed back
+ var verb=ctx.createGain();verb.gain.value=M.st.id==='space'?0.55:0.3;var d1=ctx.createDelay(),d2=ctx.createDelay(),fb=ctx.createGain(),lp=ctx.createBiquadFilter();d1.delayTime.value=0.23;d2.delayTime.value=0.37;fb.gain.value=M.st.id==='space'?0.55:0.35;lp.type='lowpass';lp.frequency.value=2600;
+ verb.connect(d1);verb.connect(d2);d1.connect(lp);d2.connect(lp);lp.connect(fb);fb.connect(d1);lp.connect(master);
+ var bus=function(g,wet){var n=ctx.createGain();n.gain.value=g;n.connect(master);if(wet){var w=ctx.createGain();w.gain.value=wet;n.connect(w);w.connect(verb)}return n};
+ var pad=bus(0.11,0.6),pluck=bus(0.16,0.5),bass=bus(0.22,0),drum=bus(0.35,0.05),fx=bus(0.25,0.4);
+ var note=function(dst,f,at,dur,type,a,r,det){var o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.value=f;if(det)o.detune.value=det;g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(1,at+a);g.gain.setValueAtTime(1,at+Math.max(a,dur-r));g.gain.exponentialRampToValueAtTime(0.0008,at+dur);o.connect(g);g.connect(dst);o.start(at);o.stop(at+dur+0.05)};
+ var bell=function(dst,f,at,len){var o=ctx.createOscillator(),o2=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o2.type='sine';o.frequency.value=f;o2.frequency.value=f*2.01;g.gain.setValueAtTime(0.0001,at);g.gain.exponentialRampToValueAtTime(1,at+0.01);g.gain.exponentialRampToValueAtTime(0.0005,at+len);var g2=ctx.createGain();g2.gain.value=0.25;o.connect(g);o2.connect(g2);g2.connect(g);g.connect(dst);o.start(at);o2.start(at);o.stop(at+len+0.05);o2.stop(at+len+0.05)};
+ var noise=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate),nd=noise.getChannelData(0);for(var i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
+ var hit=function(dst,at,len,ft,ff,q,gain){var s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();s.buffer=noise;f.type=ft;f.frequency.value=ff;f.Q.value=q||1;g.gain.setValueAtTime(gain||1,at);g.gain.exponentialRampToValueAtTime(0.001,at+len);s.connect(f);f.connect(g);g.connect(dst);s.start(at);s.stop(at+len+0.02)};
+ var kick=function(at,v){var o=ctx.createOscillator(),g=ctx.createGain();o.frequency.setValueAtTime(130,at);o.frequency.exponentialRampToValueAtTime(42,at+0.18);g.gain.setValueAtTime(v||1,at);g.gain.exponentialRampToValueAtTime(0.001,at+0.32);o.connect(g);g.connect(drum);o.start(at);o.stop(at+0.35)};
+ var nBars=Math.ceil(total/bar)+1;
+ for(var b=0;b<nBars;b++){var at=t0+b*bar;if(at>t0+total)break;var c=M.prog[b%M.prog.length],tri=[c,c+2,c+4];
+  // the chord
+  if(M.st.id!=='happy')tri.forEach(function(d,k){note(pad,hz(deg(d,1)),at,bar*1.02,M.st.id==='lofi'?'triangle':'sine',M.st.id==='space'?1.4:0.5,0.8,k*4-4);note(pad,hz(deg(d,1)),at,bar*1.02,'sine',0.6,0.8,7)});
+  // the bass
+  note(bass,hz(deg(c,-1)),at,M.st.id==='happy'?spb*0.9:bar*0.95,'triangle',0.02,0.3);if(M.st.id==='happy')note(bass,hz(deg(c,-1)),at+spb*2,spb*0.9,'triangle',0.02,0.3);
+  // the melody line on top
+  for(var s=0;s<(M.st.id==='space'?3:8);s++){var st=M.st.id==='space'?at+s*bar/3+Math.random()*0.2:at+s*spb/2+(M.st.id==='lofi'&&s%2?spb*0.08:0);
+   if(M.st.id==='space'){bell(pluck,hz(deg(tri[Math.floor(Math.random()*3)]+[0,7][s%2],2)),st,3);continue}
+   if(M.st.id==='dream'&&s%2)continue;
+   var dd=tri[[0,1,2,1,0,2,1,2][s]]+(s>=4&&M.st.id==='happy'?7:0);
+   if(M.st.id==='happy')note(pluck,hz(deg(dd,1)),st,spb*0.45,'triangle',0.005,0.3);else bell(pluck,hz(deg(dd,M.st.id==='lofi'?1:2)),st,M.st.id==='dream'?2.2:1.2)}
+  // drums
+  if(M.st.id==='happy'||M.st.id==='lofi')for(var q=0;q<4;q++){var bt=at+q*spb;if(q%2===0)kick(bt,M.st.id==='lofi'?0.7:1);else hit(drum,bt,0.18,'bandpass',M.st.id==='lofi'?1800:2400,0.8,0.5);hit(drum,bt+spb/2,0.05,'highpass',7000,0.7,0.25)}}
+ // the slides: a soft whoosh into each, a heartbeat on the heart
+ (beats||[]).forEach(function(x){var at=t0+x.at;if(x.t==='whoosh'){var s2=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();s2.buffer=noise;f.type='bandpass';f.Q.value=1.2;f.frequency.setValueAtTime(300,at-0.35);f.frequency.exponentialRampToValueAtTime(3500,at+0.1);g.gain.setValueAtTime(0.0001,at-0.35);g.gain.exponentialRampToValueAtTime(0.5,at);g.gain.exponentialRampToValueAtTime(0.001,at+0.35);s2.connect(f);f.connect(g);g.connect(fx);s2.start(Math.max(t0,at-0.35));s2.stop(at+0.4)}
+  else if(x.t==='heart'){for(var h=0;h<x.len/0.83;h++){var ht=at+0.2+h*0.83;[0,0.22].forEach(function(o,k){var os=ctx.createOscillator(),g=ctx.createGain();os.frequency.setValueAtTime(70,ht+o);os.frequency.exponentialRampToValueAtTime(38,ht+o+0.12);g.gain.setValueAtTime(k?0.55:0.9,ht+o);g.gain.exponentialRampToValueAtTime(0.001,ht+o+0.2);os.connect(g);g.connect(fx);os.start(ht+o);os.stop(ht+o+0.22)})}}
+  else if(x.t==='shine'){[0,4,7,12].forEach(function(n,k){bell(fx,hz(root+24+n),at+0.3+k*0.12,1.6)})}});
+ return master}
+
+function vidType(snd){if(!window.MediaRecorder)return '';return (snd?['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1,mp4a.40.2','video/mp4;codecs=avc1.42E01E,opus','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus']:[]).concat(['video/mp4;codecs=avc1.42E01E','video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm']).filter(function(t){try{return MediaRecorder.isTypeSupported(t)}catch(e){return false}})[0]||''}
 // browsers record MP4 in pieces, and some apps send only the first piece: rewrite it as one ordinary MP4
-function fixMp4(blob){if(!FIX)FIX=new Promise(function(ok){if(window.Mp4Fix)return ok();var sc=document.createElement('script');sc.src='/mp4fix.js?v=1';sc.onload=ok;sc.onerror=function(){FIX=null;ok()};document.head.appendChild(sc)});
+function fixMp4(blob){if(!FIX)FIX=new Promise(function(ok){if(window.Mp4Fix)return ok();var sc=document.createElement('script');sc.src='/mp4fix.js?v=2';sc.onload=ok;sc.onerror=function(){FIX=null;ok()};document.head.appendChild(sc)});
  return FIX.then(function(){return blob.arrayBuffer()}).then(function(ab){var o=window.Mp4Fix&&window.Mp4Fix.defrag(ab);return o?new Blob([o],{type:'video/mp4'}):blob}).catch(function(){return blob})}
 var strip=function(h){var d=document.createElement('div');d.innerHTML=h;return (d.textContent||'').replace(/\s+/g,' ').trim()};
 function wrap(x,text,maxW){var w=text.split(' '),lines=[],cur='';w.forEach(function(t){var tr=cur?cur+' '+t:t;if(x.measureText(tr).width>maxW&&cur){lines.push(cur);cur=t}else cur=tr});if(cur)lines.push(cur);return lines}
@@ -323,24 +364,30 @@ function drawSlide(x,s,t,i,n,stars,W,H){
  x.font=F(900,130);var big=strip(s.big),z=130;while(z>70&&x.measureText(big).width>960*2)z-=6;line(big,900,z,0.25,1.05);y+=30;
  line(strip(s.s),400,44,0.5,1.4,0.92);
  x.globalAlpha=1;x.fillStyle='rgba(255,255,255,.75)';x.font=F(500,38);x.fillText('chaim.hania360.com',cx,H-90);x.font=F(400,30);x.fillStyle='rgba(255,255,255,.55)';x.fillText('החיים שלי במספרים',cx,H-140)}
-function makeVideo(p){if(VID)return;var type=vidType(),W=1080,H=1920,S=slides(p),per=3.6,total=S.length*per;
+function makeVideo(p,o){if(VID)return;o=o||{};var AC=window.AudioContext||window.webkitAudioContext,snd=!o.mute&&!!AC,type=vidType(snd),W=1080,H=1920,S=slides(p),per=3.6,total=S.length*per,M=snd?pickMusic(o.not):null,ctx=null,aout=null,dest=null;
+ // the sound starts here, in the tap, or the browser keeps it silent
+ if(snd){try{ctx=new AC();dest=ctx.createMediaStreamDestination();aout=ctx.createGain();aout.connect(dest);var spk=ctx.createGain();spk.gain.value=0.7;aout.connect(spk);spk.connect(ctx.destination);if(ctx.resume)ctx.resume()}catch(e){snd=false;ctx=null;type=vidType(false)}}
  var el=document.createElement('div');el.className='vid';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','סרטון הסיפור');document.body.appendChild(el);VID={el:el};
  if(!type||!HTMLCanvasElement.prototype.captureStream){el.innerHTML='<h2>הדפדפן הזה לא יודע להכין סרטון</h2><p class="mut">אפשר לשתף את הסיפור כתמונה, או לפתוח בכרום בטלפון.</p><div class="row"><button class="btn" data-act="vclose">סגירה</button></div>';return}
- el.innerHTML='<h2>מכין את הסרטון…</h2><canvas width="'+W+'" height="'+H+'"></canvas><div class="pr" role="progressbar" aria-valuemin="0" aria-valuemax="100"><b></b></div><p class="mut" style="margin:0">כ-'+Math.round(total)+' שניות. אל תסגרו את המסך בינתיים.</p><div class="row"><button class="btn" data-act="vclose">ביטול</button></div>';
+ el.innerHTML='<h2>מכין את הסרטון…</h2>'+(M?'<p style="margin:0">🎵 '+M.name+'</p>':'')+'<canvas width="'+W+'" height="'+H+'"></canvas><div class="pr" role="progressbar" aria-valuemin="0" aria-valuemax="100"><b></b></div><p class="mut" style="margin:0">כ-'+Math.round(total)+' שניות. אל תסגרו את המסך בינתיים.</p><div class="row"><button class="btn" data-act="vclose">ביטול</button></div>';
  var cv=el.querySelector('canvas'),x=cv.getContext('2d'),bar=el.querySelector('.pr b'),stars=[];for(var i=0;i<120;i++)stars.push([Math.random()*W,Math.random()*H,Math.random()*2.6+0.4,Math.random()*0.5]);
- var stream=cv.captureStream(30),rec,chunks=[],stopped=false,raf=0,t0=0;
+ var stream=cv.captureStream(30),rec,chunks=[],stopped=false,raf=0,t0=0,played=false;
+ if(snd&&dest){var at=dest.stream.getAudioTracks()[0];if(at)stream.addTrack(at)}
+ var cues=[];S.forEach(function(sl,i){if(i)cues.push({t:'whoosh',at:i*per});if(sl.v&&sl.v.beat)cues.push({t:'heart',at:i*per,len:per});if(sl.v&&sl.v.t==='light')cues.push({t:'shine',at:i*per})});
  try{rec=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:6e6})}catch(e){rec=new MediaRecorder(stream);type=rec.mimeType||'video/webm'}
- VID.stop=function(){stopped=true;cancelAnimationFrame(raf);try{rec.state!=='inactive'&&rec.stop()}catch(e){}stream.getTracks().forEach(function(tr){tr.stop()})};
+ var endAudio=function(){if(ctx){var c=ctx;ctx=null;setTimeout(function(){try{c.close()}catch(e){}},300)}};
+ VID.stop=function(){stopped=true;cancelAnimationFrame(raf);try{rec.state!=='inactive'&&rec.stop()}catch(e){}stream.getTracks().forEach(function(tr){tr.stop()});endAudio()};
  rec.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data);if(!t0&&!stopped){t0=performance.now()}};
- rec.onstop=function(){if(!VID||VID.el!==el||!chunks.length)return;var blob=new Blob(chunks,{type:type.split(';')[0]}),mp4=/mp4/.test(type);
+ rec.onstop=function(){endAudio();if(!VID||VID.el!==el||!chunks.length)return;var blob=new Blob(chunks,{type:type.split(';')[0]}),mp4=/mp4/.test(type);
   (mp4?fixMp4(blob):Promise.resolve(blob)).then(function(b2){if(!VID||VID.el!==el)return;var name='החיים-שלי-במספרים'+(mp4?'.mp4':'.webm'),url=URL.createObjectURL(b2),file=null;try{file=new File([b2],name,{type:b2.type})}catch(e){}
    var can=!!(file&&navigator.canShare&&navigator.canShare({files:[file]}));VID.url=url;VID.file=file;
-   el.innerHTML='<h2>הסרטון מוכן 🎬</h2><video src="'+url+'" controls playsinline muted autoplay loop></video><div class="row">'+(can?'<button class="btn p" data-act="vshare">שיתוף</button>':'')+'<a class="btn'+(can?'':' p')+'" href="'+url+'" download="'+name+'" style="text-decoration:none">הורדה</a><button class="btn" data-act="vclose">סגירה</button></div>'+(mp4?'':'<p class="note">הסרטון בפורמט WebM. אם וואטסאפ לא מקבל אותו, הורידו ושלחו כקובץ.</p>')})};
+   el.innerHTML='<h2>הסרטון מוכן 🎬</h2><video src="'+url+'" controls playsinline autoplay loop></video>'+(M?'<p style="margin:0">🎵 מוזיקה: '+M.name+'</p>':'')+'<div class="row"><button class="btn" data-act="vremake" data-not="'+(M?M.st.id:'')+'">🔀 מוזיקה אחרת</button>'+(M?'<button class="btn" data-act="vmute">🔇 בלי מוזיקה</button>':'')+'</div><div class="row">'+(can?'<button class="btn p" data-act="vshare">שיתוף</button>':'')+'<a class="btn'+(can?'':' p')+'" href="'+url+'" download="'+name+'" style="text-decoration:none">הורדה</a><button class="btn" data-act="vclose">סגירה</button></div>'+(mp4?'':'<p class="note">הסרטון בפורמט WebM. אם וואטסאפ לא מקבל אותו, הורידו ושלחו כקובץ.</p>')})};
  // the first frame waits for the recorder, so the opening is not cut on slow phones
  drawSlide(x,S[0],0,0,S.length,stars,W,H);
  (document.fonts&&document.fonts.load?Promise.all([document.fonts.load('900 100px Rubik'),document.fonts.load('400 40px Rubik')]).catch(function(){}):Promise.resolve()).then(function(){
   if(stopped)return;rec.start(250);var wait=performance.now();
   var loop=function(now){if(stopped)return;if(!t0){drawSlide(x,S[0],0,0,S.length,stars,W,H);if(now-wait>1500)t0=now;raf=requestAnimationFrame(loop);return}
+   if(!played){played=true;if(ctx&&aout)try{music(ctx,aout,M,total+0.4,cues)}catch(e){}}
    var el2=(now-t0)/1000;if(el2>=total+0.4){drawSlide(x,S[S.length-1],per,S.length-1,S.length,stars,W,H);bar.style.width='100%';try{rec.stop()}catch(e){}stream.getTracks().forEach(function(tr){tr.stop()});return}
    var i=Math.min(S.length-1,Math.floor(el2/per));drawSlide(x,S[i],el2-i*per,i,S.length,stars,W,H);bar.style.width=Math.round(el2/total*100)+'%';raf=requestAnimationFrame(loop)};
   raf=requestAnimationFrame(loop)})}
@@ -379,6 +426,7 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-act]
  else if(a==='share')shareCard(cur());
  else if(a==='video'){if(ST)ST.close();makeVideo(cur())}
  else if(a==='vshare'){if(VID&&VID.file)navigator.share({files:[VID.file],text:'החיים שלי במספרים · chaim.hania360.com'}).catch(function(){})}
+ else if(a==='vremake'||a==='vmute'){var nt=b.dataset.not;if(VID){VID.stop&&VID.stop();VID.el.remove();if(VID.url)URL.revokeObjectURL(VID.url);VID=null}makeVideo(cur(),a==='vmute'?{mute:true}:{not:nt})}
  else if(a==='vclose'){if(VID){VID.stop&&VID.stop();VID.el.remove();if(VID.url)URL.revokeObjectURL(VID.url);VID=null}}
  else if(a==='ics'){var m=MS[+b.dataset.i];if(m)ics(m.t.replace(/<[^>]+>/g,'')+(cur().n?' · '+cur().n:''),m.at)}
  else if(a==='icsfam')ics(NF.format(+b.dataset.n)+' ימים ביחד · המשפחה',+b.dataset.at)});
