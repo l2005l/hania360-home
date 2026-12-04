@@ -101,6 +101,11 @@ details.how li{font-size:14px;color:var(--mut);line-height:1.6}
 @keyframes spin{to{transform:rotate(360deg)}}
 .ring{animation:ring 3s ease-out infinite;transform-origin:center;transform-box:fill-box}
 @keyframes ring{from{transform:scale(.2);opacity:1}to{transform:scale(1.6);opacity:0}}
+.story .vbtn{position:absolute;top:max(22px,env(safe-area-inset-top));right:12px;z-index:2;background:rgba(0,0,0,.35);border:0;border-radius:21px;height:42px;padding:0 14px;color:#fff;font-weight:700;font-size:15px}
+.vid{position:fixed;inset:0;z-index:70;background:rgba(6,10,18,.96);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center}
+.vid canvas,.vid video{height:min(62vh,640px);aspect-ratio:9/16;border-radius:16px;background:#000;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+.vid .pr{width:min(320px,80vw);height:8px;border-radius:4px;background:#22344F;overflow:hidden}.vid .pr b{display:block;height:100%;width:0;background:var(--gold)}
+.vid .row{width:min(360px,90vw)}
 .story .nav{position:absolute;inset:60px 0 0 0;display:flex;z-index:1}
 .story .nav button{flex:1;background:transparent;border:0}
 @media (prefers-reduced-motion: reduce){.beat,.in,.in2,.in3,.spin,.ring{animation:none!important}.pop .bar{transition:none}}
@@ -130,7 +135,11 @@ function birthOf(p){var a=p.d.split('-').map(Number),t=(p.t||'12:00').split(':')
 /* ---- the Hebrew calendar, from the browser's own (Intl) ---- */
 var HE=new Intl.DateTimeFormat('en-u-ca-hebrew',{day:'numeric',month:'long',year:'numeric'}),HEH=new Intl.DateTimeFormat('he-u-ca-hebrew',{day:'numeric',month:'long',year:'numeric'});
 function heb(d){var o={};HE.formatToParts(d).forEach(function(p){o[p.type]=p.value});return{d:+o.day,m:o.month,y:+(o.year||o.relatedYear)}}
-function hebTxt(d){try{return HEH.format(d)}catch(e){return ''}}
+// numbers in Hebrew letters: 12 → י״ב, 15 → ט״ו, 5746 → תשמ״ו
+var GEM=[[400,'ת'],[300,'ש'],[200,'ר'],[100,'ק'],[90,'צ'],[80,'פ'],[70,'ע'],[60,'ס'],[50,'נ'],[40,'מ'],[30,'ל'],[20,'כ'],[10,'י'],[9,'ט'],[8,'ח'],[7,'ז'],[6,'ו'],[5,'ה'],[4,'ד'],[3,'ג'],[2,'ב'],[1,'א']];
+function gem(n){var o='';n=Math.floor(n);while(n>0){if(n===15){o+='טו';break}if(n===16){o+='טז';break}for(var i=0;i<GEM.length;i++)if(n>=GEM[i][0]){o+=GEM[i][1];n-=GEM[i][0];break}}
+ o=o.replace('שמד','שדמ').replace(/רע$/,'ער').replace('רצח','רחצ');return o.length>1?o.slice(0,-1)+'״'+o.slice(-1):o+'׳'}
+function hebTxt(d){try{var h=heb(d);return h.m?gem(h.d)+' ב'+hebMonth(h.m)+' '+gem(h.y%1000):''}catch(e){return ''}}
 function leap(y){return (7*y+1)%19<7}
 // the month a birthday falls in, in a given Hebrew year: Adar of a common year is Adar II in a leap year, and back
 function monthIn(m,y){if(m==='Adar'&&leap(y))return 'Adar II';if((m==='Adar II'||m==='Adar I')&&!leap(y))return 'Adar';return m}
@@ -171,7 +180,7 @@ var PLANETS=[['כוכב חמה',0.2408,'#B7B1A8',10],['נוגה',0.6152,'#E8C27A
 function rounds(v,steps){for(var i=0;i<steps.length;i++)if(steps[i]>v)return steps[i];var s=steps[steps.length-1];return Math.ceil(v/s+1e-9)*s}
 function milestones(p,now){var b=+birthOf(p),out=[],add=function(e,t,at,sub){if(at&&isFinite(+at))out.push({e:e,t:t,at:new Date(at),sub:sub||''})};
  var days=(now-b)/DAY;
- [1000,5000,10000,15000,20000,25000,30000].forEach(function(n){add('📅','היום ה-'+NF.format(n)+' שלך',b+n*DAY)});
+ [1000,5000,10000,15000,20000,25000,30000].forEach(function(n){add('🎯','היום ה-'+NF.format(n)+' שלך',b+n*DAY)});
  var sec=(now-b)/1e3;[1e8,5e8,1e9,1.5e9,2e9,2.5e9].forEach(function(n){add('⏱️',big(n).replace(/<[^>]+>/g,'')+' שניות של חיים',b+n*1e3)});
  [1e5,2e5,3e5,5e5].forEach(function(n){add('⌛',NF.format(n)+' שעות',b+n*3.6e6)});
  // heartbeats: find the moment by stepping
@@ -180,7 +189,7 @@ function milestones(p,now){var b=+birthOf(p),out=[],add=function(e,t,at,sub){if(
  [500,1000,1500,2000,2500,3000,4000].forEach(function(n){var d=new Date(b);d.setHours(0,0,0,0);var first=addDays(d,(6-d.getDay()+7)%7||7);add('🕯️','השבת ה-'+NF.format(n)+' שלך',addDays(first,(n-1)*7))});
  [1e9,5e9,1e10,2e10,3e10,5e10].forEach(function(n){add('☀️',big(n).replace(/<[^>]+>/g,'')+' ק״מ סביב השמש',b+n/SUN*1e3)});
  PLANETS.forEach(function(pl){var per=pl[1]*YEAR,k=Math.floor((now-b)/per)+1;if(pl[1]<1.5)return;add('🪐','יום הולדת '+k+' על '+pl[0],b+k*per)});
- var hb=birthHeb(p);if(hb.m){var nx=hebFind(hb.m,hb.d,new Date(now),400);if(nx){var age=heb(nx).y-hb.y;add('🎂','יום הולדת עברי '+age,+nx,hb.d+' ב'+hebMonth(monthIn(hb.m,heb(nx).y)))}
+ var hb=birthHeb(p);if(hb.m){var nx=hebFind(hb.m,hb.d,new Date(now),400);if(nx){var age=heb(nx).y-hb.y;add('🎂','יום הולדת עברי '+age,+nx,gem(hb.d)+' ב'+hebMonth(monthIn(hb.m,heb(nx).y)))}
   if(p.g){var bm=p.g==='m'?13:12,yy=hb.y+bm,approx=new Date(b+(bm-0.15)*YEAR),bd=hebFind(hb.m,hb.d,approx,120,yy);if(bd)add(p.g==='m'?'📜':'🌸',p.g==='m'?'בר מצווה':'בת מצווה',+bd,hebTxt(bd))}}
  var fut=out.filter(function(x){return x.at>now}).sort(function(a,b){return a.at-b.at}),past=out.filter(function(x){return x.at<=now&&x.at>now-400*DAY}).sort(function(a,b){return b.at-a.at});
  return{next:fut.slice(0,7),past:past.slice(0,3)}}
@@ -221,7 +230,7 @@ function mainHtml(p){var now=Date.now(),b=birthOf(p),age=(now-b)/YEAR,hb=birthHe
  +'<section class="hero"><div class="k">'+(who?who+(p.g==='m'?' חי':p.g==='f'?' חיה':' חי/ה'):'חיית')+' כבר</div><div class="big" id="tSec">'+n0((now-b)/1e3)+'</div><div class="k">שניות</div>'
  +'<div class="sub" style="margin-top:12px"><span class="num">'+y+'</span> שנים, <span class="num">'+m+'</span> חודשים ו-<span class="num">'+dleft+'</span> ימים · <span class="num">'+NF.format(Math.floor((now-b)/DAY))+'</span> ימים</div>'
  +'<div class="heb">נולדת ביום '+DOW[b.getDay()]+', '+fmtD(b)+(hb.m?' · '+esc(birthHebTxt(p)):'')+(par?' · שבוע פרשת '+esc(par):'')+'</div>'
- +'<button class="go" data-act="story">▶ הסיפור שלי</button><div class="row"><button class="btn" data-act="share">📤 שיתוף כתמונה</button><button class="btn" data-act="edit" data-id="'+p.id+'">✏️ עריכה</button></div></section>'
+ +'<button class="go" data-act="story">▶ הסיפור שלי</button><div class="row"><button class="btn" data-act="video">🎬 הסיפור כסרטון</button><button class="btn" data-act="share">📤 שיתוף כתמונה</button><button class="btn" data-act="edit" data-id="'+p.id+'">✏️ עריכה</button></div></section>'
  +'<section class="sec"><h2>🫀 הגוף שלך</h2><div class="grid">'
  +'<div class="c coral w"><span class="i beat" aria-hidden="true">❤️</span><div class="v" id="tBeat">'+n0(beats(p,now))+'</div><div class="l">פעימות לב, בערך. ממשיך לספור עכשיו.</div></div>'
  +'<div class="c sky"><div class="v" id="tBr">'+big(breaths(p,now))+'</div><div class="l">נשימות</div></div>'
@@ -235,7 +244,7 @@ function mainHtml(p){var now=Date.now(),b=birthOf(p),age=(now-b)/YEAR,hb=birthHe
  +'<div class="c sky"><div class="v">'+big((now-b)/1e3*SPIN)+'</div><div class="l">ק״מ מהסיבוב של כדור הארץ, בישראל</div></div>'
  +'<div class="c mint w"><div class="v"><span class="num">'+NF2.format(age)+'</span> הקפות</div><div class="l">של השמש. כל יום הולדת הוא סיבוב שלם.</div></div>'
  +'</div></section>'
- +'<section class="sec"><h2>🌙 השמיים מעליך</h2><div class="c w"><div class="moon">'+moonSvg(ma)+'<div><b style="font-size:18px">הירח בלילה שנולדת</b><div class="l" style="font-size:15px;margin-top:4px">'+phaseName(ma)+', בן <span class="num">'+Math.round(ma)+'</span> ימים'+(hb.d?'. בלוח העברי זה היה '+hb.d+' לחודש, והירח והחודש הולכים יחד.':'.')+'</div></div></div></div>'
+ +'<section class="sec"><h2>🌙 השמיים מעליך</h2><div class="c w"><div class="moon">'+moonSvg(ma)+'<div><b style="font-size:18px">הירח בלילה שנולדת</b><div class="l" style="font-size:15px;margin-top:4px">'+phaseName(ma)+', בן <span class="num">'+Math.round(ma)+'</span> ימים'+(hb.d?'. בלוח העברי זה היה '+gem(hb.d)+' בחודש, והירח והחודש הולכים יחד.':'.')+'</div></div></div></div>'
  +'<div class="grid" style="margin-top:10px"><div class="c gold"><div class="v">'+n0(fullMoons(+b,now))+'</div><div class="l">ירחים מלאים</div></div><div class="c sky"><div class="v">'+n0(shabbatot(b,new Date(now)))+'</div><div class="l">שבתות</div></div></div></section>'
  +'<section class="sec"><h2>✨ האור של יום הולדתך</h2><div class="light">'+lightSvg(ly)+'</div><p class="mut" style="font-size:15px">אור שיצא מכדור הארץ ביום שנולדת עבר כבר <b class="num" style="color:var(--gold)">'+NF2.format(ly)+'</b> שנות אור'+(passed.length?' וחלף על פני '+passed.length+' כוכבים מוכרים. האחרון: <b>'+passed[passed.length-1][0]+'</b>':'')+'.'+(nextS?' הבא בתור: <b>'+nextS[0]+'</b>, '+(function(){var at=new Date(+b+nextS[1]*YEAR);return 'ב-'+fmtD(at)})()+'.':'')+'</p></section>'
  +'<section class="sec"><h2>🪐 הגיל שלך בכוכבי לכת</h2><div class="planets">'+PLANETS.map(function(pl){var a=(now-b)/(pl[1]*YEAR),k=Math.floor(a)+1,at=new Date(+b+k*pl[1]*YEAR);return '<div class="pl"><span class="dot" style="width:'+pl[3]+'px;height:'+pl[3]+'px;background:'+pl[2]+'"></span><div><b>'+pl[0]+'</b><div class="note">יום ההולדת הבא שם: '+fmtD(at)+'</div></div><div class="r"><div class="v num">'+(a<10?NF1.format(a):NF.format(Math.floor(a)))+'</div><div class="note">שנים</div></div></div>'}).join('')+'</div></section>'
@@ -269,17 +278,17 @@ function animateBars(){var bars=document.querySelectorAll('.bar[data-h]');if(!ba
 var ST=null;
 function slides(p){var now=Date.now(),b=birthOf(p),age=(now-b)/YEAR,ma=moonAge(+b),ly=age,passed=STARS.filter(function(s){return s[1]<=ly}),ms=milestones(p,now).next,w0=interp(WORLD,b.getFullYear()),w1=interp(WORLD,new Date().getFullYear());
  var S=[];
- S.push({bg:'linear-gradient(160deg,#0E1A2B,#23395B)',art:moonSvg(ma,120),k:'הכול התחיל ביום '+DOW[b.getDay()]+', '+fmtD(b),big:esc(birthHebTxt(p))||'',s:'בשמיים היה '+phaseName(ma)+'.'+(parasha(p)?' שבוע פרשת '+esc(parasha(p))+'.':'')});
- S.push({bg:'linear-gradient(160deg,#3A0D16,#B23A48)',art:'<span class="beat" style="font-size:84px">❤️</span>',k:'מאז, הלב שלך פעם בערך',big:big(beats(p,now)),s:'פעמים. בלי הפסקה, גם עכשיו, כשקראת את המשפט הזה.'});
- S.push({bg:'linear-gradient(160deg,#2B1B00,#C27C0E)',art:'<svg width="140" height="140" viewBox="0 0 140 140" aria-hidden="true"><circle cx="70" cy="70" r="20" fill="#FFD27A"/><circle cx="70" cy="70" r="56" fill="none" stroke="rgba(255,255,255,.35)" stroke-dasharray="3 5"/><g class="spin" style="animation-duration:4s"><circle cx="126" cy="70" r="8" fill="#6FB7E8"/></g></svg>',k:'ועם כדור הארץ, עברת סביב השמש',big:big((now-b)/1e3*SUN),s:'קילומטרים. <span class="num">'+NF2.format(age)+'</span> סיבובים שלמים, וכל אחד מהם הוא יום הולדת.'});
- S.push({bg:'radial-gradient(circle at 50% 40%,#2A2350,#07070F)',art:'<svg width="160" height="160" viewBox="0 0 160 160" aria-hidden="true"><circle cx="80" cy="80" r="70" fill="rgba(255,181,71,.12)" stroke="#FFB547"/><circle class="ring" cx="80" cy="80" r="70" fill="none" stroke="#FFB547"/><circle cx="80" cy="80" r="5" fill="#9FD3F0"/></svg>',k:'האור שיצא מכדור הארץ ביום שנולדת כבר רחוק',big:'<span class="num">'+NF2.format(ly)+'</span> שנות אור',s:passed.length?'הוא כבר חלף על פני '+passed[passed.length-1][0]+'. ומי שגר שם ומסתכל לכאן, רואה עכשיו את היום שנולדת.':'הוא עוד בדרך לכוכב הקרוב ביותר, אלפא קנטאורי.'});
- S.push({bg:'linear-gradient(160deg,#0B1F2A,#1E5F74)',art:'<span style="font-size:72px">🌕</span>',k:'מעליך עברו',big:n0(fullMoons(+b,now))+' ירחים מלאים',s:'ו-'+n0(shabbatot(b,new Date(now)))+' שבתות.'});
- if(w0&&w1/w0>=1.15)S.push({bg:'linear-gradient(160deg,#0A2A1F,#1F7A5A)',art:'<span style="font-size:72px">🌍</span>',k:'כשנולדת היו בעולם',big:'<span class="num">'+NF1.format(w0)+'</span> מיליארד',s:'היום יש כ-'+NF1.format(w1)+' מיליארד. העולם גדל פי '+NF1.format(w1/w0)+' בזמן שלך כאן.'});
- var mars=(now-b)/(1.8808*YEAR);S.push({bg:'linear-gradient(160deg,#2A0E05,#A8401E)',art:'<span style="font-size:72px">🪐</span>',k:'על מאדים היית בן או בת',big:'<span class="num">'+NF1.format(mars)+'</span>',s:'ועל צדק עוד לא חגגת אפילו '+(age<11.86?'יום הולדת אחד.':Math.floor(age/11.862)+' ימי הולדת.')});
- if(ms[0])S.push({bg:'linear-gradient(160deg,#04261C,#0F6B4E)',art:'<span style="font-size:72px">'+ms[0].e+'</span>',k:'ומה הלאה?',big:ms[0].t,s:'ב-'+DOW[ms[0].at.getDay()]+', '+fmtD(ms[0].at)+'. שווה לסמן ביומן.'});
+ S.push({c:['#0E1A2B','#23395B'],v:{t:'moon',a:ma},bg:'linear-gradient(160deg,#0E1A2B,#23395B)',art:moonSvg(ma,120),k:'הכול התחיל ביום '+DOW[b.getDay()]+', '+fmtD(b),big:esc(birthHebTxt(p))||'',s:'בשמיים היה '+phaseName(ma)+'.'+(parasha(p)?' שבוע פרשת '+esc(parasha(p))+'.':'')});
+ S.push({c:['#3A0D16','#B23A48'],v:{t:'emoji',e:'❤️',beat:1},bg:'linear-gradient(160deg,#3A0D16,#B23A48)',art:'<span class="beat" style="font-size:84px">❤️</span>',k:'מאז, הלב שלך פעם בערך',big:big(beats(p,now)),s:'פעמים. בלי הפסקה, גם עכשיו, כשקראת את המשפט הזה.'});
+ S.push({c:['#2B1B00','#C27C0E'],v:{t:'sun'},bg:'linear-gradient(160deg,#2B1B00,#C27C0E)',art:'<svg width="140" height="140" viewBox="0 0 140 140" aria-hidden="true"><circle cx="70" cy="70" r="20" fill="#FFD27A"/><circle cx="70" cy="70" r="56" fill="none" stroke="rgba(255,255,255,.35)" stroke-dasharray="3 5"/><g class="spin" style="animation-duration:4s"><circle cx="126" cy="70" r="8" fill="#6FB7E8"/></g></svg>',k:'ועם כדור הארץ, עברת סביב השמש',big:big((now-b)/1e3*SUN),s:'קילומטרים. <span class="num">'+NF2.format(age)+'</span> סיבובים שלמים, וכל אחד מהם הוא יום הולדת.'});
+ S.push({c:['#2A2350','#07070F'],v:{t:'light'},bg:'radial-gradient(circle at 50% 40%,#2A2350,#07070F)',art:'<svg width="160" height="160" viewBox="0 0 160 160" aria-hidden="true"><circle cx="80" cy="80" r="70" fill="rgba(255,181,71,.12)" stroke="#FFB547"/><circle class="ring" cx="80" cy="80" r="70" fill="none" stroke="#FFB547"/><circle cx="80" cy="80" r="5" fill="#9FD3F0"/></svg>',k:'האור שיצא מכדור הארץ ביום שנולדת כבר רחוק',big:'<span class="num">'+NF2.format(ly)+'</span> שנות אור',s:passed.length?'הוא כבר חלף על פני '+passed[passed.length-1][0]+'. ומי שגר שם ומסתכל לכאן, רואה עכשיו את היום שנולדת.':'הוא עוד בדרך לכוכב הקרוב ביותר, אלפא קנטאורי.'});
+ S.push({c:['#0B1F2A','#1E5F74'],v:{t:'emoji',e:'🌕'},bg:'linear-gradient(160deg,#0B1F2A,#1E5F74)',art:'<span style="font-size:72px">🌕</span>',k:'מעליך עברו',big:n0(fullMoons(+b,now))+' ירחים מלאים',s:'ו-'+n0(shabbatot(b,new Date(now)))+' שבתות.'});
+ if(w0&&w1/w0>=1.15)S.push({c:['#0A2A1F','#1F7A5A'],v:{t:'emoji',e:'🌍'},bg:'linear-gradient(160deg,#0A2A1F,#1F7A5A)',art:'<span style="font-size:72px">🌍</span>',k:'כשנולדת היו בעולם',big:'<span class="num">'+NF1.format(w0)+'</span> מיליארד',s:'היום יש כ-'+NF1.format(w1)+' מיליארד. העולם גדל פי '+NF1.format(w1/w0)+' בזמן שלך כאן.'});
+ var mars=(now-b)/(1.8808*YEAR);S.push({c:['#2A0E05','#A8401E'],v:{t:'emoji',e:'🪐'},bg:'linear-gradient(160deg,#2A0E05,#A8401E)',art:'<span style="font-size:72px">🪐</span>',k:'על מאדים '+(p.g==='m'?'היית בן':p.g==='f'?'היית בת':'היית בן או בת'),big:'<span class="num">'+NF1.format(mars)+'</span>',s:age<11.862?'ועל צדק עוד לא חגגת אפילו יום הולדת אחד.':'ועל צדק חגגת רק '+(Math.floor(age/11.862)===1?'יום הולדת אחד.':Math.floor(age/11.862)+' ימי הולדת.')});
+ if(ms[0])S.push({c:['#04261C','#0F6B4E'],v:{t:'emoji',e:ms[0].e},bg:'linear-gradient(160deg,#04261C,#0F6B4E)',art:'<span style="font-size:72px">'+ms[0].e+'</span>',k:'ומה הלאה?',big:ms[0].t,s:'ב-'+DOW[ms[0].at.getDay()]+', '+fmtD(ms[0].at)+'. שווה לסמן ביומן.'});
  return S}
 function story(p){var S=slides(p),i=0,timer=0,dur=still()?8000:5600,el=document.createElement('div');el.className='story';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','הסיפור שלי');
- el.innerHTML='<div class="bars">'+S.map(function(){return '<i><b></b></i>'}).join('')+'</div><button class="x" aria-label="סגירה">✕</button><div class="nav"><button aria-label="הבא"></button><button aria-label="הקודם"></button></div><div class="slide" aria-live="polite"></div>';
+ el.innerHTML='<div class="bars">'+S.map(function(){return '<i><b></b></i>'}).join('')+'</div><button class="x" aria-label="סגירה">✕</button><button class="vbtn" data-act="video">🎬 לשתף כסרטון</button><div class="nav"><button aria-label="הבא"></button><button aria-label="הקודם"></button></div><div class="slide" aria-live="polite"></div>';
  document.body.appendChild(el);document.body.style.overflow='hidden';var sl=el.querySelector('.slide'),bars=el.querySelectorAll('.bars b');
  function show(k){i=k;if(i<0)i=0;if(i>=S.length)return close();var s=S[i];el.style.background=s.bg;sl.innerHTML='<div class="art in">'+(s.art||'')+'</div><div class="k in">'+s.k+'</div><div class="bigs in2">'+s.big+'</div><div class="s2 in3">'+s.s+'</div>';
   bars.forEach(function(b,j){b.style.transition='none';b.style.width=j<i?'100%':'0'});var cb=bars[i];requestAnimationFrame(function(){requestAnimationFrame(function(){cb.style.transition='width '+dur+'ms linear';cb.style.width='100%'})});clearTimeout(timer);timer=setTimeout(function(){show(i+1)},dur)}
@@ -288,6 +297,54 @@ function story(p){var S=slides(p),i=0,timer=0,dur=still()?8000:5600,el=document.
  // right side back, left side forward (Hebrew reads right to left)
  var nb=el.querySelectorAll('.nav button');nb[0].onclick=function(){show(i+1)};nb[1].onclick=function(){show(i-1)};
  el.querySelector('.x').onclick=close;document.addEventListener('keydown',key);el.querySelector('.x').focus();ST={close:close};show(0)}
+/* ---- the story as a video to share (9:16, like a story): drawn on a canvas and recorded ---- */
+var VID=null,FIX=null;
+function vidType(){if(!window.MediaRecorder)return '';return ['video/mp4;codecs=avc1.42E01E','video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].filter(function(t){try{return MediaRecorder.isTypeSupported(t)}catch(e){return false}})[0]||''}
+// browsers record MP4 in pieces, and some apps send only the first piece: rewrite it as one ordinary MP4
+function fixMp4(blob){if(!FIX)FIX=new Promise(function(ok){if(window.Mp4Fix)return ok();var sc=document.createElement('script');sc.src='/mp4fix.js?v=1';sc.onload=ok;sc.onerror=function(){FIX=null;ok()};document.head.appendChild(sc)});
+ return FIX.then(function(){return blob.arrayBuffer()}).then(function(ab){var o=window.Mp4Fix&&window.Mp4Fix.defrag(ab);return o?new Blob([o],{type:'video/mp4'}):blob}).catch(function(){return blob})}
+var strip=function(h){var d=document.createElement('div');d.innerHTML=h;return (d.textContent||'').replace(/\s+/g,' ').trim()};
+function wrap(x,text,maxW){var w=text.split(' '),lines=[],cur='';w.forEach(function(t){var tr=cur?cur+' '+t:t;if(x.measureText(tr).width>maxW&&cur){lines.push(cur);cur=t}else cur=tr});if(cur)lines.push(cur);return lines}
+function drawSlide(x,s,t,i,n,stars,W,H){
+ var g=x.createLinearGradient(0,0,W*0.6,H);g.addColorStop(0,s.c[0]);g.addColorStop(1,s.c[1]);x.fillStyle=g;x.fillRect(0,0,W,H);
+ stars.forEach(function(p){x.fillStyle='rgba(255,255,255,'+(p[3]*(0.6+0.4*Math.sin(t*2+p[0])))+')';x.beginPath();x.arc(p[0],p[1],p[2],0,7);x.fill()});
+ // the bars at the top, like a story
+ var bw=(W-80-(n-1)*10)/n;for(var k=0;k<n;k++){var xr=W-40-k*(bw+10);x.fillStyle='rgba(255,255,255,.3)';x.fillRect(xr-bw,56,bw,7);x.fillStyle='#fff';var f=k<i?1:k===i?Math.min(1,t/3.6):0;x.fillRect(xr-bw*f,56,bw*f,7)}
+ var ease=function(d){var u=Math.max(0,Math.min(1,(t-d)/0.7));return 1-Math.pow(1-u,3)},cx=W/2,ay=760;
+ x.save();x.globalAlpha=ease(0);x.translate(0,40*(1-ease(0)));var v=s.v||{};
+ if(v.t==='moon'){x.translate(cx-200,ay-200);x.scale(4,4);x.fillStyle='#22344F';x.beginPath();x.arc(50,50,40,0,7);x.fill();var m=moonSvg(v.a).match(/<path d="([^"]+)"/);if(m){x.fillStyle='#F4EBD0';x.fill(new Path2D(m[1]))}}
+ else if(v.t==='sun'){x.fillStyle='#FFD27A';x.beginPath();x.arc(cx,ay,70,0,7);x.fill();x.strokeStyle='rgba(255,255,255,.4)';x.setLineDash([10,16]);x.lineWidth=4;x.beginPath();x.arc(cx,ay,200,0,7);x.stroke();x.setLineDash([]);var a=t*1.6;x.fillStyle='#6FB7E8';x.beginPath();x.arc(cx+200*Math.cos(a),ay+200*Math.sin(a),28,0,7);x.fill()}
+ else if(v.t==='light'){x.fillStyle='rgba(255,181,71,.13)';x.beginPath();x.arc(cx,ay,230,0,7);x.fill();x.strokeStyle='#FFB547';x.lineWidth=4;x.stroke();for(var r=0;r<2;r++){var u=((t+r*1.5)%3)/3;x.globalAlpha=ease(0)*(1-u);x.beginPath();x.arc(cx,ay,40+u*300,0,7);x.stroke()}x.globalAlpha=ease(0);x.fillStyle='#9FD3F0';x.beginPath();x.arc(cx,ay,16,0,7);x.fill()}
+ else if(v.e){var sc=v.beat?1+0.18*Math.max(0,Math.sin(t*7.5)):1;x.translate(cx,ay);x.scale(sc,sc);x.font='240px system-ui, "Noto Color Emoji", sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(v.e,0,0)}
+ x.restore();
+ x.direction='rtl';x.textAlign='center';x.textBaseline='alphabetic';x.fillStyle='#fff';
+ var y=1110,F=function(w,z){return w+' '+z+'px Rubik, system-ui, sans-serif'},line=function(txt,w,z,d,gap,alpha){x.font=F(w,z);var L=wrap(x,txt,940);x.save();x.globalAlpha=ease(d)*(alpha||1);var dy=30*(1-ease(d));L.forEach(function(l){y+=z*gap;x.fillText(l,cx,y+dy)});x.restore()};
+ line(strip(s.k),500,50,0,1.25,0.88);y+=20;
+ x.font=F(900,130);var big=strip(s.big),z=130;while(z>70&&x.measureText(big).width>960*2)z-=6;line(big,900,z,0.25,1.05);y+=30;
+ line(strip(s.s),400,44,0.5,1.4,0.92);
+ x.globalAlpha=1;x.fillStyle='rgba(255,255,255,.75)';x.font=F(500,38);x.fillText('chaim.hania360.com',cx,H-90);x.font=F(400,30);x.fillStyle='rgba(255,255,255,.55)';x.fillText('החיים שלי במספרים',cx,H-140)}
+function makeVideo(p){if(VID)return;var type=vidType(),W=1080,H=1920,S=slides(p),per=3.6,total=S.length*per;
+ var el=document.createElement('div');el.className='vid';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','סרטון הסיפור');document.body.appendChild(el);VID={el:el};
+ if(!type||!HTMLCanvasElement.prototype.captureStream){el.innerHTML='<h2>הדפדפן הזה לא יודע להכין סרטון</h2><p class="mut">אפשר לשתף את הסיפור כתמונה, או לפתוח בכרום בטלפון.</p><div class="row"><button class="btn" data-act="vclose">סגירה</button></div>';return}
+ el.innerHTML='<h2>מכין את הסרטון…</h2><canvas width="'+W+'" height="'+H+'"></canvas><div class="pr" role="progressbar" aria-valuemin="0" aria-valuemax="100"><b></b></div><p class="mut" style="margin:0">כ-'+Math.round(total)+' שניות. אל תסגרו את המסך בינתיים.</p><div class="row"><button class="btn" data-act="vclose">ביטול</button></div>';
+ var cv=el.querySelector('canvas'),x=cv.getContext('2d'),bar=el.querySelector('.pr b'),stars=[];for(var i=0;i<120;i++)stars.push([Math.random()*W,Math.random()*H,Math.random()*2.6+0.4,Math.random()*0.5]);
+ var stream=cv.captureStream(30),rec,chunks=[],stopped=false,raf=0,t0=0;
+ try{rec=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:6e6})}catch(e){rec=new MediaRecorder(stream);type=rec.mimeType||'video/webm'}
+ VID.stop=function(){stopped=true;cancelAnimationFrame(raf);try{rec.state!=='inactive'&&rec.stop()}catch(e){}stream.getTracks().forEach(function(tr){tr.stop()})};
+ rec.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data);if(!t0&&!stopped){t0=performance.now()}};
+ rec.onstop=function(){if(!VID||VID.el!==el||!chunks.length)return;var blob=new Blob(chunks,{type:type.split(';')[0]}),mp4=/mp4/.test(type);
+  (mp4?fixMp4(blob):Promise.resolve(blob)).then(function(b2){if(!VID||VID.el!==el)return;var name='החיים-שלי-במספרים'+(mp4?'.mp4':'.webm'),url=URL.createObjectURL(b2),file=null;try{file=new File([b2],name,{type:b2.type})}catch(e){}
+   var can=!!(file&&navigator.canShare&&navigator.canShare({files:[file]}));VID.url=url;VID.file=file;
+   el.innerHTML='<h2>הסרטון מוכן 🎬</h2><video src="'+url+'" controls playsinline muted autoplay loop></video><div class="row">'+(can?'<button class="btn p" data-act="vshare">שיתוף</button>':'')+'<a class="btn'+(can?'':' p')+'" href="'+url+'" download="'+name+'" style="text-decoration:none">הורדה</a><button class="btn" data-act="vclose">סגירה</button></div>'+(mp4?'':'<p class="note">הסרטון בפורמט WebM. אם וואטסאפ לא מקבל אותו, הורידו ושלחו כקובץ.</p>')})};
+ // the first frame waits for the recorder, so the opening is not cut on slow phones
+ drawSlide(x,S[0],0,0,S.length,stars,W,H);
+ (document.fonts&&document.fonts.load?Promise.all([document.fonts.load('900 100px Rubik'),document.fonts.load('400 40px Rubik')]).catch(function(){}):Promise.resolve()).then(function(){
+  if(stopped)return;rec.start(250);var wait=performance.now();
+  var loop=function(now){if(stopped)return;if(!t0){drawSlide(x,S[0],0,0,S.length,stars,W,H);if(now-wait>1500)t0=now;raf=requestAnimationFrame(loop);return}
+   var el2=(now-t0)/1000;if(el2>=total+0.4){drawSlide(x,S[S.length-1],per,S.length-1,S.length,stars,W,H);bar.style.width='100%';try{rec.stop()}catch(e){}stream.getTracks().forEach(function(tr){tr.stop()});return}
+   var i=Math.min(S.length-1,Math.floor(el2/per));drawSlide(x,S[i],el2-i*per,i,S.length,stars,W,H);bar.style.width=Math.round(el2/total*100)+'%';raf=requestAnimationFrame(loop)};
+  raf=requestAnimationFrame(loop)})}
+
 
 /* ---- a calendar file for a milestone ---- */
 function ics(title,at){var d=new Date(at),s=ymd(d).replace(/-/g,''),e=ymd(addDays(d,1)).replace(/-/g,''),stamp=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
@@ -320,6 +377,9 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-act]
  else if(a==='del'){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='לחצו שוב כדי למחוק';return}L.people=L.people.filter(function(x){return x.id!==edit});L.cur=L.people[0]?L.people[0].id:'';edit=null;save();view=L.people.length?'main':'form';paint()}
  else if(a==='story')story(cur());
  else if(a==='share')shareCard(cur());
+ else if(a==='video'){if(ST)ST.close();makeVideo(cur())}
+ else if(a==='vshare'){if(VID&&VID.file)navigator.share({files:[VID.file],text:'החיים שלי במספרים · chaim.hania360.com'}).catch(function(){})}
+ else if(a==='vclose'){if(VID){VID.stop&&VID.stop();VID.el.remove();if(VID.url)URL.revokeObjectURL(VID.url);VID=null}}
  else if(a==='ics'){var m=MS[+b.dataset.i];if(m)ics(m.t.replace(/<[^>]+>/g,'')+(cur().n?' · '+cur().n:''),m.at)}
  else if(a==='icsfam')ics(NF.format(+b.dataset.n)+' ימים ביחד · המשפחה',+b.dataset.at)});
 document.addEventListener('keydown',function(e){if(e.key==='Enter'&&view==='form'&&e.target.tagName==='INPUT'&&e.target.type!=='checkbox'){e.preventDefault();var s=document.querySelector('[data-act="saveP"]');if(s)s.click()}});
