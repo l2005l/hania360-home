@@ -171,11 +171,11 @@ var M = $("app"), O = S.opt || { level: 2, theme: "pirate", n: 5, min: 30, place
 function seg(list, val, on) { return el("div", { class: "opt", role: "group" }, list.map(function (x) { return el("button", { type: "button", "aria-pressed": String(x[0] === val), onclick: function () { on(x[0]); setup(); } }, [el("b", { text: x[2] }), el("span", { text: x[1] }), x[3] ? el("small", { class: "fine", text: x[3] }) : null]); })); }
 function home() {
   hush(); var g = S.game;
-  M.replaceChildren(
+  M.replaceChildren.apply(M, [
     el("section", { class: "hero" }, [el("span", { class: "door", text: "🚪", "aria-hidden": "true" }), el("h1", { text: "חדר בריחה בבית" }), el("p", { text: "חידות שמובילות ממחבוא למחבוא, קודים סודיים, שעון שרץ, ואוצר אמיתי בסוף. ההורים מחביאים, הילדים פותרים." })]),
     g && !g.done ? el("div", { class: "card" }, [el("h2", { text: "יש משחק באמצע" }), el("p", { class: "fine", text: T[g.theme].e + " " + T[g.theme].n + " · תחנה " + (g.at + 1) + " מתוך " + g.steps.length }), el("div", { class: "row" }, [el("button", { class: "btn gold", type: "button", text: "▶ להמשיך לשחק", onclick: play }), el("button", { class: "btn ghost", type: "button", text: "📋 דף ההחבאה", onclick: parent })])]) : null,
     el("button", { class: "btn", type: "button", text: "✨ משחק חדש", onclick: setup }),
-    el("p", { class: "fine", style: "text-align:center", text: "שומרים על כולם: לא מחביאים ליד חשמל, תנור, כיריים או במקום גבוה." }));
+    el("p", { class: "fine", style: "text-align:center", text: "שומרים על כולם: לא מחביאים ליד חשמל, תנור, כיריים או במקום גבוה." })].filter(Boolean));
 }
 function setup() {
   var cnt = O.places.length;
