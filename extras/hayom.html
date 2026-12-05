@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>היום בתאריך העברי · היהדות שלי</title>
+<meta name="description" content="מה קרה בתאריך העברי של היום בהיסטוריה היהודית, הילולות, חגים ומועדים, ותאריכי המשפחה שלכם: ימי הולדת עבריים ויארצייט.">
+<meta name="theme-color" content="#2D4BC7">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700;900&family=Rubik:wght@400;500;700;800&display=swap">
+<style>
+:root{--bg:#F5F7FF;--card:#fff;--ink:#141A33;--mut:#5D6585;--line:rgba(20,26,51,.1);--c:#2D4BC7;--c2:#1D3194;--gold:#C8941B;--gold2:#F5C04A;--soft:#EBEFFF}
+@media (prefers-color-scheme:dark){:root{--bg:#0E1330;--card:#161D45;--ink:#EEF1FF;--mut:#A5AED6;--line:rgba(255,255,255,.1);--soft:#1E275A;--c:#7C93FF;--c2:#AFC0FF}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Rubik,system-ui,sans-serif}
+body{padding:12px max(14px,env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom))}
+main{max-width:680px;margin:0 auto;display:grid;gap:14px}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+/* the date: the heart of the page */
+.head{position:relative;border-radius:26px;padding:22px 16px 18px;text-align:center;color:#fff;background:radial-gradient(120% 90% at 50% 0%,#3C5BE0 0%,#22359C 55%,#141F66 100%);overflow:hidden}
+.head::before{content:"";position:absolute;inset:0;background-image:radial-gradient(1.4px 1.4px at 20% 30%,#fff9 50%,transparent 51%),radial-gradient(1.2px 1.2px at 70% 20%,#fff8 50%,transparent 51%),radial-gradient(1px 1px at 85% 60%,#fff7 50%,transparent 51%),radial-gradient(1.3px 1.3px at 35% 75%,#fff6 50%,transparent 51%),radial-gradient(1px 1px at 55% 45%,#fff6 50%,transparent 51%);pointer-events:none}
+.head .wd{font-size:15px;opacity:.85}
+.head h1{font-family:"Frank Ruhl Libre",serif;font-weight:900;font-size:clamp(38px,11vw,60px);line-height:1.05;margin:6px 0 4px;letter-spacing:.5px}
+.head .gr{font-size:15px;opacity:.85}
+.head .tags{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:12px}
+.head .tag{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.22);border-radius:99px;padding:5px 12px;font-size:14px;font-weight:600}
+.head .tag.gold{background:var(--gold2);color:#2B2100;border-color:var(--gold2)}
+.nav{display:flex;align-items:center;justify-content:space-between;margin-top:14px;gap:8px}
+.nav button{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:14px;padding:8px 10px;font-weight:700;font-size:15px;white-space:nowrap;flex:1}
+.nav .today{background:#fff;color:var(--c2)}
+.moon{display:block;margin:0 auto 2px}
+.card{background:var(--card);border-radius:22px;padding:16px;box-shadow:0 1px 0 var(--line),0 10px 26px -20px rgba(20,26,80,.35)}
+.card h2{margin:0 0 10px;font-size:19px;display:flex;align-items:center;gap:8px}
+.card h2 small{margin-inline-start:auto;font-size:13px;font-weight:500;color:var(--mut)}
+.list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.list li{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start;line-height:1.5;font-size:16px}
+.yr{display:inline-grid;justify-items:center;min-width:62px;background:var(--soft);border-radius:12px;padding:4px 6px;font-weight:700;font-size:14px;color:var(--c2);line-height:1.25}
+.yr small{font-weight:500;font-size:11.5px;color:var(--mut)}
+.more{background:none;border:0;color:var(--c);font-weight:700;padding:6px 0 0}
+.src{font-size:12.5px;color:var(--mut);margin-top:10px}
+.src a{color:var(--mut)}
+.fam li{grid-template-columns:auto 1fr auto}
+.fam .e{font-size:24px}
+.fam b{display:block}
+.fam span{font-size:14px;color:var(--mut)}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:6px 10px;font-size:13px;color:var(--c);font-weight:600}
+.btn{border:0;border-radius:16px;padding:13px 16px;background:var(--c);color:#fff;font-weight:800;font-size:16px}
+.btn.ghost{background:var(--soft);color:var(--c2)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row .btn{flex:1;min-width:140px}
+.skel{height:14px;border-radius:7px;background:linear-gradient(90deg,var(--soft),var(--line),var(--soft));background-size:200% 100%;animation:sk 1.2s infinite;margin:8px 0}
+@keyframes sk{to{background-position:-200% 0}}
+.empty{color:var(--mut);font-size:15px}
+/* family form */
+dialog{border:0;border-radius:22px;padding:0;max-width:440px;width:calc(100% - 28px);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(10,14,40,.55)}
+.dlg{padding:18px;display:grid;gap:10px}
+.dlg label{font-weight:700;font-size:15px}
+.dlg input,.dlg select{width:100%;padding:11px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:16px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}.seg button{flex:1;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:9px 6px;font-weight:700;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--c);color:#fff;border-color:var(--c)}
+.hint{font-size:13px;color:var(--mut);line-height:1.45}
+/* the Shabbat table: one item at a time, big, to read aloud */
+.table{position:fixed;inset:0;z-index:40;background:radial-gradient(120% 80% at 50% 0%,#2B1E05 0%,#120C02 70%);color:#FFF6DF;display:flex;flex-direction:column;padding:max(16px,env(safe-area-inset-top)) 22px max(18px,env(safe-area-inset-bottom))}
+.table .top{display:flex;justify-content:space-between;align-items:center}
+.table .x{background:rgba(255,255,255,.1);border:0;color:#fff;border-radius:99px;width:44px;height:44px;font-size:20px}
+.table .k{font-size:15px;color:#F5C04A;font-weight:700}
+.table .body{flex:1;display:flex;flex-direction:column;justify-content:center;gap:16px;text-align:center}
+.table .yr2{font-family:"Frank Ruhl Libre",serif;font-size:clamp(30px,9vw,46px);font-weight:900;color:#F5C04A}
+.table .tx{font-family:"Frank Ruhl Libre",serif;font-size:clamp(23px,6.4vw,34px);line-height:1.45;font-weight:500}
+.table .cat{font-size:16px;opacity:.75}
+.table .go{display:flex;gap:10px}
+.table .go button{flex:1;border:0;border-radius:16px;padding:14px;font-weight:800;font-size:17px;background:rgba(255,255,255,.12);color:#fff}
+.table .go .n{background:#F5C04A;color:#2B2100}
+.candle{display:flex;justify-content:center;gap:28px;margin-bottom:6px}
+.candle i{width:10px;height:44px;background:linear-gradient(#FFF6DF,#E8D9B0);border-radius:3px;position:relative}
+.candle i::before{content:"";position:absolute;left:50%;top:-20px;width:12px;height:20px;transform:translateX(-50%);background:radial-gradient(ellipse at 50% 70%,#FFE9A0 0%,#FFB020 45%,rgba(255,120,0,0) 72%);border-radius:50% 50% 45% 45%;animation:fl 1.3s ease-in-out infinite alternate}
+@keyframes fl{0%{transform:translateX(-50%) scale(1,1)}100%{transform:translateX(-52%) scale(.9,1.12)}}
+.in{animation:in .45s cubic-bezier(.2,.8,.2,1) both}@keyframes in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.in,.candle i::before,.skel{animation:none}}
+</style>
+</head>
+<body>
+<main id="app">
+  <section class="head" aria-live="polite">
+    <div id="moon"></div>
+    <div class="wd" id="wd"></div>
+    <h1 id="hd">…</h1>
+    <div class="gr" id="gd"></div>
+    <div class="tags" id="tags"></div>
+    <div class="nav"><button type="button" id="prev" aria-label="יום קודם">→ אתמול</button><button type="button" class="today" id="tdy">היום</button><button type="button" id="pick" aria-label="בחירת תאריך">תאריך…</button><button type="button" id="next" aria-label="יום הבא">מחר ←</button></div>
+    <input type="date" id="dp" hidden>
+  </section>
+  <div class="row" id="acts"><button class="btn" type="button" id="tableBtn">🕯️ לשולחן השבת</button><button class="btn ghost" type="button" id="share">📤 לשתף</button></div>
+  <section class="card" id="famCard"><h2>👨‍👩‍👧 המשפחה שלנו <small id="famSub"></small></h2><ul class="list fam" id="fam"></ul><div class="row" style="margin-top:12px"><button class="btn ghost" type="button" id="addFam">＋ להוסיף תאריך של המשפחה</button></div></section>
+  <div id="wiki"></div>
+  <p class="src" id="src"></p>
+</main>
+<dialog id="dlg"><form method="dialog" class="dlg" id="famForm">
+  <h2 style="margin:0">תאריך של המשפחה</h2>
+  <label for="fn">שם</label><input id="fn" maxlength="30" required autocomplete="off" placeholder="למשל: סבא יעקב">
+  <label>סוג</label><div class="seg" id="ftype"><button type="button" data-v="b" aria-pressed="true">🎂 יום הולדת</button><button type="button" data-v="y" aria-pressed="false">🕯️ יארצייט</button><button type="button" data-v="w" aria-pressed="false">💍 נישואין</button><button type="button" data-v="o" aria-pressed="false">⭐ אחר</button></div>
+  <label for="fd">התאריך הלועזי של האירוע</label><input id="fd" type="date" required>
+  <label style="font-weight:500"><input id="fa" type="checkbox" style="width:auto"> זה היה אחרי השקיעה (התאריך העברי כבר של היום הבא)</label>
+  <p class="hint" id="fheb"></p>
+  <div class="row"><button class="btn" type="submit" value="ok">שמירה</button><button class="btn ghost" type="submit" value="cancel" formnovalidate>ביטול</button></div>
+  <button class="more" type="button" id="fdel" hidden>מחיקה</button>
+</form></dialog>
+<script>
+(function () {
+"use strict";
+var $ = function (i) { return document.getElementById(i); };
+function el(t, a, k) { var e = document.createElement(t); Object.keys(a || {}).forEach(function (n) { if (n.slice(0, 2) === "on") e.addEventListener(n.slice(2), a[n]); else if (n === "text") e.textContent = a[n]; else e.setAttribute(n, a[n]); }); (k || []).forEach(function (c) { if (c != null) e.append(c); }); return e; }
+var DAY = 864e5, DOW = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"];
+var store = { get: function (k, d) { try { var v = JSON.parse(localStorage.getItem("hayom." + k)); return v == null ? d : v; } catch (e) { return d; } }, set: function (k, v) { try { localStorage.setItem("hayom." + k, JSON.stringify(v)); } catch (e) {} } };
+
+/* ---- the Hebrew calendar, from the browser (Intl) ---- */
+var HE = new Intl.DateTimeFormat("en-u-ca-hebrew", { day: "numeric", month: "long", year: "numeric" });
+function heb(d) { var o = {}; HE.formatToParts(d).forEach(function (p) { o[p.type] = p.value; }); return { d: +o.day, m: o.month, y: +(o.year || o.relatedYear) }; }
+var GEM = [[400, "ת"], [300, "ש"], [200, "ר"], [100, "ק"], [90, "צ"], [80, "פ"], [70, "ע"], [60, "ס"], [50, "נ"], [40, "מ"], [30, "ל"], [20, "כ"], [10, "י"], [9, "ט"], [8, "ח"], [7, "ז"], [6, "ו"], [5, "ה"], [4, "ד"], [3, "ג"], [2, "ב"], [1, "א"]];
+function letters(n) { var o = ""; while (n > 0) { if (n === 15) { o += "טו"; break; } if (n === 16) { o += "טז"; break; } for (var i = 0; i < GEM.length; i++) if (n >= GEM[i][0]) { o += GEM[i][1]; n -= GEM[i][0]; break; } } return o.replace("שמד", "שדמ").replace(/רע$/, "ער").replace("רצח", "רחצ"); }
+// 19 → י״ט (display) or י"ט (Wikipedia titles)
+function gem(n, ascii) { var o = letters(n), q = ascii ? ['"', "'"] : ["״", "׳"]; return o.length > 1 ? o.slice(0, -1) + q[0] + o.slice(-1) : o + q[1]; }
+var HM = { Tishri: "תשרי", Heshvan: "חשוון", Kislev: "כסלו", Tevet: "טבת", Shevat: "שבט", Adar: "אדר", "Adar I": "אדר א׳", "Adar II": "אדר ב׳", Nisan: "ניסן", Iyar: "אייר", Sivan: "סיוון", Tamuz: "תמוז", Av: "אב", Elul: "אלול" };
+function hebTxt(h) { return gem(h.d) + " ב" + (HM[h.m] || h.m) + " " + gem(h.y % 1000); }
+function wikiTitle(h) { var m = HM[h.m] || h.m; m = m.replace(/ א׳| ב׳/, ""); return gem(h.d, true) + " ב" + m; }
+function leap(y) { return (7 * y + 1) % 19 < 7; }
+function monthIn(m, y, kind) { if (m === "Adar" && leap(y)) return kind === "y" ? "Adar I" : "Adar II"; if ((m === "Adar I" || m === "Adar II") && !leap(y)) return "Adar"; return m; }
+function noon(d) { var x = new Date(d); x.setHours(12, 0, 0, 0); return x; }
+function addDays(d, n) { var x = new Date(d); x.setDate(x.getDate() + n); return x; }
+function ymd(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+function fmt(d) { return d.getDate() + "." + (d.getMonth() + 1) + "." + d.getFullYear(); }
+// the next day (from `from`) that is day `day` of month `m`; a missing day 30 moves to the 1st of the next month
+function hebFind(m, day, from, kind, max) { var d = noon(from), prev = heb(addDays(d, -1)); for (var i = 0; i < (max || 400); i++) { var h = heb(d), mm = monthIn(m, h.y, kind); if (h.m === mm && h.d === day) return d; if (day === 30 && h.d === 1 && prev.m === mm && prev.d === 29) return d; prev = h; d = addDays(d, 1); } return null; }
+// a Hebrew year in letters ("ה'תקנ"ט", "תש"ח") → 5559
+function hebYearNum(s) { s = String(s).replace(/[֑-ׇ]/g, "").trim(); var thousands = 0, m = /^([א-ת])['׳]\s*(.*)$/.exec(s); if (m) { thousands = ({ א: 1, ב: 2, ג: 3, ד: 4, ה: 5, ו: 6 })[m[1]] || 0; s = m[2]; } var V = {}; GEM.forEach(function (g) { V[g[1]] = g[0]; }); V["ך"] = 20; V["ם"] = 40; V["ן"] = 50; V["ף"] = 80; V["ץ"] = 90; var n = 0; s.replace(/[^א-ת]/g, "").split("").forEach(function (c) { n += V[c] || 0; }); if (!n) return null; return (thousands || 5) * 1000 + n; }
+
+/* ---- state ---- */
+var cur = noon(new Date()), FAM = store.get("fam", []), editing = null, ftype = "b", LAST = { items: [] };
+var Q = new URLSearchParams(location.search); if (/^\d{4}-\d{2}-\d{2}$/.test(Q.get("d") || "")) { var qa = Q.get("d").split("-"); cur = noon(new Date(+qa[0], qa[1] - 1, +qa[2])); }
+
+/* ---- the moon of the date: the Hebrew month follows it ---- */
+function moonSvg(day) { var f = Math.min(.999, (day - .5) / 29.53), x = Math.abs(Math.cos(2 * Math.PI * f)) * 22, wax = f < .5, s2 = wax ? (f < .25 ? 0 : 1) : (f > .75 ? 1 : 0); return '<svg class="moon" width="52" height="52" viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="22" fill="rgba(255,255,255,.12)"/><path d="M30 8 A22 22 0 0 ' + (wax ? 1 : 0) + ' 30 52 A' + x.toFixed(1) + ' 22 0 0 ' + s2 + ' 30 8Z" fill="#FFF4D6"/></svg>'; }
+
+/* ---- today in the calendar: holidays, Rosh Chodesh, the Omer, the week's parasha (Hebcal, Israel) ---- */
+var CAL = {};
+function calFor(d, then) {
+  var k = ymd(d); if (CAL[k]) return then(CAL[k]);
+  var sat = addDays(d, (6 - d.getDay() + 7) % 7);
+  fetch("https://www.hebcal.com/hebcal?v=1&cfg=json&lg=he&i=on&maj=on&min=on&mod=on&nx=on&mf=on&ss=on&o=on&s=on&start=" + k + "&end=" + ymd(sat)).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+    var items = (j && j.items) || [], today = [], par = "";
+    items.forEach(function (x) { var t = x.hebrew || x.title || ""; t = t.replace(/[֑-ׇ]/g, ""); if (x.category === "parashat") { if (!par) par = t; return; } if ((x.date || "").slice(0, 10) === k && x.category !== "candles" && x.category !== "havdalah") today.push({ t: t, c: x.category }); });
+    CAL[k] = { today: today, par: par }; then(CAL[k]);
+  }).catch(function () { CAL[k] = { today: [], par: "" }; then(CAL[k]); });
+}
+
+/* ---- this date in history: Hebrew Wikipedia's page for the date (CC BY-SA) ---- */
+var SECT = [["חגים ומועדים", "✡️", "חגים ומועדים"], ["אירועים היסטוריים", "📜", "אירועים בהיסטוריה"], ["נפטרו", "🕯️", "הסתלקו בתאריך הזה"], ["נולדו", "👶", "נולדו בתאריך הזה"]];
+function clean(s) {
+  var o = s, prev;
+  o = o.replace(/<ref[^>]*\/>/g, "").replace(/<ref[\s\S]*?<\/ref>/g, "");
+  do { prev = o; o = o.replace(/\{\{[^{}]*\}\}/g, ""); } while (o !== prev);
+  o = o.replace(/\[\[(?:קובץ|File|תמונה|Image):[^\]]*\]\]/gi, "");
+  o = o.replace(/\[\[[^\]|]*\|([^\]]*)\]\]/g, "$1").replace(/\[\[([^\]]*)\]\]/g, "$1");
+  o = o.replace(/\[https?:[^\s\]]+ ([^\]]+)\]/g, "$1").replace(/'''?/g, "").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
+  return o;
+}
+function parseWiki(txt) {
+  var out = {}, sec = null;
+  txt.split("\n").forEach(function (line) {
+    var h = /^==\s*([^=]+?)\s*==\s*$/.exec(line); if (h) { sec = h[1].trim(); return; }
+    if (!sec || !/^\*/.test(line) || /^\*\*/.test(line)) return;
+    var raw = line.replace(/^\*+\s*/, ""), yr = null, text = raw, m = /^\[\[([^\]|]+)(?:\|[^\]]*)?\]\]\s*[–\-—:]\s*([\s\S]*)$/.exec(raw);
+    if (m && /^[א-ת]['׳]?[א-ת"״']+$/.test(m[1].replace(/\s/g, "")) && hebYearNum(m[1])) { yr = m[1]; text = m[2]; }
+    else { var m2 = /^(?:בשנת\s+)?([א-ת]['׳][א-ת"״]+)\s*[–\-—:]\s*([\s\S]*)$/.exec(clean(raw)); if (m2 && hebYearNum(m2[1])) { yr = m2[1]; text = m2[2]; } }
+    var t = clean(text); if (t.length < 3) return;
+    (out[sec] = out[sec] || []).push({ yr: yr ? clean(yr) : null, t: t });
+  });
+  return out;
+}
+var WK = {};
+function wikiFor(h, then) {
+  var title = wikiTitle(h), key = "w1:" + title, c = WK[title] || store.get(key, null);
+  if (c && Date.now() - c.at < 20 * DAY) { WK[title] = c; return then(c); }
+  fetch("https://he.wikipedia.org/w/api.php?action=parse&format=json&prop=wikitext&redirects=1&origin=*&page=" + encodeURIComponent(title)).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+    var w = j && j.parse && j.parse.wikitext && j.parse.wikitext["*"];
+    if (!w) return then(c || { none: true, title: title });
+    var v = { at: Date.now(), title: (j.parse.title || title), s: parseWiki(w) }; WK[title] = v; store.set(key, v); then(v);
+  }).catch(function () { then(c || { off: true, title: title }); });
+}
+// the Gregorian year of the same Hebrew date in Hebrew year y (from the date on screen)
+function gregYear(y) { var h = heb(cur), d = new Date(cur.getTime() - (h.y - y) * 365.2468 * DAY), g = d.getFullYear(); return g > 0 ? String(g) : (1 - g) + " לפנה״ס"; }
+
+/* ---- the family's dates ---- */
+var FT = { b: ["🎂", "יום הולדת"], y: ["🕯️", "יארצייט"], w: ["💍", "יום נישואין"], o: ["⭐", "תאריך"] };
+function famHeb(f) { var a = f.d.split("-"), d = noon(new Date(+a[0], a[1] - 1, +a[2])); return heb(f.after ? addDays(d, 1) : d); }
+function famNext(f, from) { var h = famHeb(f); return { at: hebFind(h.m, h.d, from, f.t === "y" ? "y" : "b", 400), h: h }; }
+function famRows() {
+  var today = noon(new Date()), base = cur;
+  var rows = FAM.map(function (f) { var n = famNext(f, base); var years = n.at ? heb(n.at).y - n.h.y : 0; return { f: f, at: n.at, h: n.h, years: years }; }).filter(function (r) { return r.at; }).sort(function (a, b) { return a.at - b.at; });
+  return rows;
+}
+function famHtml() {
+  var box = $("fam"), rows = famRows(), sub = $("famSub");
+  box.replaceChildren();
+  if (!FAM.length) { box.append(el("li", { class: "empty", style: "display:block" }, [document.createTextNode("ימי הולדת עבריים, יארצייט ונישואין של המשפחה. נשמר רק בטלפון הזה.")])); sub.textContent = ""; return; }
+  var todays = rows.filter(function (r) { return ymd(r.at) === ymd(cur); });
+  sub.textContent = todays.length ? "יש היום " + todays.length + " ✨" : "הקרובים";
+  rows.slice(0, 6).forEach(function (r) {
+    var ft = FT[r.f.t] || FT.o, days = Math.round((r.at - cur) / DAY), when = days === 0 ? "היום" : days === 1 ? "מחר" : "בעוד " + days + " ימים";
+    var what = r.f.t === "b" ? "יום הולדת " + r.years + " (עברי)" : r.f.t === "y" ? (r.years === 1 ? "היארצייט הראשון" : "יארצייט " + r.years) + ". מתחיל בערב שלפני" : r.f.t === "w" ? r.years + " שנות נישואין" : ft[1];
+    box.append(el("li", {}, [el("span", { class: "e", text: ft[0], "aria-hidden": "true" }), el("div", {}, [el("b", { text: r.f.n + (days === 0 ? " · היום!" : "") }), el("span", { text: what + " · " + gem(r.h.d) + " ב" + (HM[monthIn(r.h.m, heb(r.at).y, r.f.t)] || r.h.m) + " · " + DOW[r.at.getDay()] + " " + fmt(r.at) + " · " + when })]),
+      el("div", { style: "display:grid;gap:4px" }, [el("button", { class: "chip", type: "button", text: "ליומן", onclick: function () { ics(r); } }), el("button", { class: "chip", type: "button", text: "✏️", "aria-label": "עריכה", onclick: function () { openFam(r.f); } })])]));
+  });
+}
+function ics(r) {
+  var ft = FT[r.f.t] || FT.o, d = r.f.t === "y" ? addDays(r.at, -1) : r.at, s = ymd(d).replace(/-/g, ""), e = ymd(addDays(d, 1)).replace(/-/g, "");
+  var title = ft[0] + " " + r.f.n + " · " + (r.f.t === "y" ? "יארצייט (מתחיל בערב)" : ft[1]) + " · " + gem(r.h.d) + " ב" + (HM[monthIn(r.h.m, heb(r.at).y, r.f.t)] || r.h.m);
+  var body = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Hania360//HaYom//HE", "BEGIN:VEVENT", "UID:" + s + "-" + Math.random().toString(36).slice(2) + "@yahadut.hania360.com", "DTSTAMP:" + new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z", "DTSTART;VALUE=DATE:" + s, "DTEND;VALUE=DATE:" + e, "SUMMARY:" + title.replace(/[,;]/g, " "), "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+  var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([body], { type: "text/calendar" })); a.download = "family-date.ics"; document.body.append(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+function openFam(f) {
+  editing = f || null; ftype = f ? f.t : "b";
+  $("fn").value = f ? f.n : ""; $("fd").value = f ? f.d : ""; $("fa").checked = !!(f && f.after); $("fdel").hidden = !f; $("fdel").textContent = "מחיקה";
+  [].forEach.call($("ftype").children, function (b) { b.setAttribute("aria-pressed", String(b.dataset.v === ftype)); });
+  famPreview(); $("dlg").showModal(); $("fn").focus();
+}
+function famPreview() { var v = $("fd").value; if (!v) { $("fheb").textContent = "התאריך העברי יחושב לבד."; return; } var h = famHeb({ d: v, after: $("fa").checked }); $("fheb").textContent = "בתאריך העברי: " + hebTxt(h) + (ftype === "y" && /Adar/.test(h.m) ? ". בשנה מעוברת היארצייט באדר א׳ (יש שנוהגים גם באדר ב׳)." : "."); }
+$("ftype").addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; ftype = b.dataset.v; [].forEach.call($("ftype").children, function (x) { x.setAttribute("aria-pressed", String(x === b)); }); famPreview(); });
+$("fd").addEventListener("input", famPreview); $("fa").addEventListener("change", famPreview);
+$("famForm").addEventListener("submit", function (e) {
+  if (e.submitter && e.submitter.value !== "ok") return;
+  var n = $("fn").value.trim(), d = $("fd").value; if (!n || !d) { e.preventDefault(); return; }
+  var rec = { id: editing ? editing.id : "f" + Date.now().toString(36), n: n.slice(0, 30), t: ftype, d: d, after: $("fa").checked };
+  FAM = FAM.filter(function (x) { return !editing || x.id !== editing.id; }).concat([rec]); store.set("fam", FAM); famHtml();
+});
+$("fdel").addEventListener("click", function () { var b = $("fdel"); if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "ללחוץ שוב כדי למחוק"; return; } b.dataset.sure = ""; FAM = FAM.filter(function (x) { return x.id !== editing.id; }); store.set("fam", FAM); $("dlg").close(); famHtml(); });
+$("addFam").addEventListener("click", function () { openFam(null); });
+
+/* ---- the page ---- */
+function render() {
+  var h = heb(cur), today = ymd(cur) === ymd(new Date());
+  $("moon").innerHTML = moonSvg(h.d);
+  $("wd").textContent = (today ? "היום, " : "") + "יום " + DOW[cur.getDay()];
+  $("hd").textContent = hebTxt(h);
+  $("gd").textContent = fmt(cur);
+  $("tdy").hidden = today;
+  $("tags").replaceChildren();
+  $("tableBtn").textContent = cur.getDay() === 5 || cur.getDay() === 6 ? "🕯️ לשולחן השבת" : "🕯️ לספר בשולחן";
+  var calK = ymd(cur); calFor(cur, function (c) { if (calK !== ymd(cur)) return; var t = $("tags"); t.replaceChildren(); c.today.forEach(function (x) { t.append(el("span", { class: "tag gold", text: x.t })); }); if (c.par) t.append(el("span", { class: "tag", text: c.par })); });
+  famHtml();
+  var W = $("wiki"); W.replaceChildren(el("section", { class: "card" }, [el("h2", { text: "📜 מה קרה בתאריך הזה" }), el("div", { class: "skel" }), el("div", { class: "skel", style: "width:80%" }), el("div", { class: "skel", style: "width:60%" })]));
+  var shown = ymd(cur);
+  wikiFor(h, function (w) {
+    if (shown !== ymd(cur)) return;
+    W.replaceChildren(); LAST = { items: [], title: w.title };
+    if (w.none || w.off) { W.append(el("section", { class: "card" }, [el("h2", { text: "📜 מה קרה בתאריך הזה" }), el("p", { class: "empty", text: w.off ? "אין חיבור כרגע. ננסה שוב כשתחזור הרשת." : "לא מצאנו מידע על התאריך הזה." })])); $("src").textContent = ""; return; }
+    SECT.forEach(function (sd) {
+      var items = w.s[sd[0]]; if (!items || !items.length) return;
+      items.forEach(function (x) { LAST.items.push({ cat: sd[2], yr: x.yr, t: x.t, e: sd[1] }); });
+      var ul = el("ul", { class: "list" }), all = items.length > 6, draw = function (n) { ul.replaceChildren(); items.slice(0, n).forEach(function (x) { var hy = x.yr ? hebYearNum(x.yr) : null; ul.append(el("li", { class: "in" }, [x.yr ? el("span", { class: "yr" }, [document.createTextNode(x.yr.replace(/^ה['׳]/, "").replace(/"/g, "״")), hy ? el("small", { text: gregYear(hy) }) : null]) : el("span", { class: "yr", text: "•" }), el("span", { text: x.t })])); }); };
+      draw(all ? 5 : items.length);
+      var more = all ? el("button", { class: "more", type: "button", text: "עוד " + (items.length - 5), onclick: function () { draw(items.length); more.remove(); } }) : null;
+      W.append(el("section", { class: "card" }, [el("h2", {}, [document.createTextNode(sd[1] + " " + sd[2]), el("small", { text: items.length + "" })]), ul, more]));
+    });
+    if (!LAST.items.length) W.append(el("section", { class: "card" }, [el("h2", { text: "📜 מה קרה בתאריך הזה" }), el("p", { class: "empty", text: "בעמוד של התאריך הזה עוד אין אירועים." })]));
+    var s = $("src"); s.replaceChildren(document.createTextNode("האירועים מתוך הערך "), el("a", { href: "https://he.wikipedia.org/wiki/" + encodeURIComponent(w.title), target: "_blank", rel: "noopener", text: "״" + w.title + "״ בוויקיפדיה" }), document.createTextNode(" (CC BY-SA). החגים והפרשה: Hebcal, לפי מנהג ארץ ישראל."));
+  });
+}
+function go(n) { cur = noon(addDays(cur, n)); render(); scrollTo({ top: 0, behavior: "smooth" }); }
+$("prev").onclick = function () { go(-1); }; $("next").onclick = function () { go(1); };
+$("tdy").onclick = function () { cur = noon(new Date()); render(); };
+$("pick").onclick = function () { var dp = $("dp"); dp.value = ymd(cur); dp.hidden = false; try { dp.showPicker(); } catch (e) { dp.focus(); } };
+$("dp").addEventListener("change", function () { var v = $("dp").value; $("dp").hidden = true; if (!v) return; var a = v.split("-"); cur = noon(new Date(+a[0], a[1] - 1, +a[2])); render(); });
+document.addEventListener("keydown", function (e) { if ($("dlg").open || TB) return; if (e.key === "ArrowLeft") go(1); if (e.key === "ArrowRight") go(-1); });
+
+/* ---- the Shabbat table: the coming Shabbat (on a weekday, the date on screen), one item at a time ---- */
+var TB = null;
+function table() {
+  var d = cur.getDay() === 5 ? addDays(cur, 1) : cur, h = heb(d);
+  wikiFor(h, function (w) {
+    var items = []; SECT.forEach(function (sd) { ((w.s || {})[sd[0]] || []).forEach(function (x) { items.push({ cat: sd[2], e: sd[1], yr: x.yr, t: x.t }); }); });
+    // the people and events first, a few of each, the way one tells them at the table
+    var pick = [], by = {}; items.forEach(function (x) { (by[x.cat] = by[x.cat] || []).push(x); });
+    for (var r = 0; r < 4; r++) ["אירועים בהיסטוריה", "הסתלקו בתאריך הזה", "חגים ומועדים", "נולדו בתאריך הזה"].forEach(function (c) { if (by[c] && by[c][r]) pick.push(by[c][r]); });
+    var i = 0, box = el("div", { class: "table", role: "dialog", "aria-modal": "true", "aria-label": "לשולחן השבת" });
+    var body = el("div", { class: "body", "aria-live": "polite" });
+    function show() {
+      body.replaceChildren();
+      if (!pick.length) { body.append(el("div", { class: "tx", text: "בתאריך הזה עוד אין אירועים לספר. שבת שלום!" })); return; }
+      if (i >= pick.length) { body.append(el("div", { class: "candle in", "aria-hidden": "true" }, [el("i"), el("i")]), el("div", { class: "yr2 in", text: "שבת שלום" }), el("div", { class: "cat in", text: "סיפרנו " + pick.length + " דברים על " + hebTxt(h).replace(/ [^ ]+$/, "") })); return; }
+      var x = pick[i], hy = x.yr ? hebYearNum(x.yr) : null;
+      body.append(el("div", { class: "cat in", text: x.e + " " + x.cat }), x.yr ? el("div", { class: "yr2 in", text: x.yr.replace(/^ה['׳]/, "").replace(/"/g, "״") + (hy ? " · " + gregYear(hy) : "") }) : null, el("div", { class: "tx in", text: x.t }));
+      nb.textContent = i === pick.length - 1 ? "סיום" : "הבא ←";
+    }
+    var nb = el("button", { class: "n", type: "button", text: "הבא ←", onclick: function () { if (i < pick.length) { i++; show(); } else close(); } });
+    function close() { box.remove(); TB = null; document.removeEventListener("keydown", key); }
+    function key(e) { if (e.key === "Escape") close(); if (e.key === "ArrowLeft" || e.key === " ") { e.preventDefault(); nb.click(); } if (e.key === "ArrowRight" && i > 0) { i--; show(); } }
+    box.append(el("div", { class: "top" }, [el("span", { class: "k", text: (d.getDay() === 6 ? "שבת · " : "") + hebTxt(h) }), el("button", { class: "x", type: "button", "aria-label": "סגירה", text: "✕", onclick: close })]), el("div", { class: "candle", "aria-hidden": "true" }, [el("i"), el("i")]), body,
+      el("div", { class: "go" }, [el("button", { type: "button", text: "→ הקודם", onclick: function () { if (i > 0) { i--; show(); } } }), nb]));
+    document.body.append(box); TB = box; document.addEventListener("keydown", key); show(); nb.focus();
+  });
+}
+$("tableBtn").onclick = table;
+$("share").onclick = function () {
+  var h = heb(cur), lines = ["📜 " + hebTxt(h) + " (" + fmt(cur) + ")"];
+  LAST.items.filter(function (x) { return x.cat !== "נולדו בתאריך הזה"; }).slice(0, 4).forEach(function (x) { lines.push("• " + (x.yr ? x.yr.replace(/"/g, "״") + ": " : "") + x.t); });
+  lines.push("", "מתוך היהדות שלי: https://yahadut.hania360.com/hayom/");
+  var text = lines.join("\n");
+  if (navigator.share) navigator.share({ text: text }).catch(function () {}); else location.href = "https://wa.me/?text=" + encodeURIComponent(text);
+};
+render();
+// past midnight, the page moves to the new day by itself
+setInterval(function () { var t = noon(new Date()); if (ymd(t) !== ymd(cur) && ymd(addDays(t, -1)) === ymd(cur) && !TB && !$("dlg").open) { cur = t; render(); } }, 60000);
+if (window.parent !== window) try { window.parent.postMessage({ hania: "ready", app: "hayom" }, "*"); } catch (e) {}
+})();
+</script>
+</body>
+</html>
