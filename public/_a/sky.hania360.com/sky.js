@@ -377,6 +377,51 @@ return new kd(this.curr.time,a,b)};$jscomp.global.Object.defineProperties(H.prot
       ISS.rec = SAT.twoline2satrec(L[1].trim(), L[2].trim()); ISS.passes = null; setTimeout(computePasses, 400);
     }).catch(function () {});
   }
+  // ---------- planes: real aircraft above, from open ADS-B data (only civil traffic; live only) ----------
+  if (S.planes === undefined) S.planes = true;
+  (function () { var q = new URLSearchParams(location.search), la = +q.get("lat"), lo = +q.get("lon"); if (q.get("lat") && isFinite(la) && isFinite(lo) && Math.abs(la) <= 85 && Math.abs(lo) <= 180) S.place = { name: "המיקום שלי", lat: +la.toFixed(3), lon: +lo.toFixed(3) }; })();
+  var PL = { list: [], t: 0, busy: false, err: 0, routes: {}, focus: /[?&]planes=1/.test(location.search) };
+  var TYPES = { B737: "בואינג 737", B738: "בואינג 737", B739: "בואינג 737", B38M: "בואינג 737 מקס", B39M: "בואינג 737 מקס", B752: "בואינג 757", B763: "בואינג 767", B772: "בואינג 777", B77W: "בואינג 777", B788: "בואינג 787 דרימליינר", B789: "בואינג 787 דרימליינר", B78X: "בואינג 787 דרימליינר", B744: "בואינג 747 ג׳מבו", B748: "בואינג 747 ג׳מבו", A319: "איירבוס A319", A320: "איירבוס A320", A20N: "איירבוס A320neo", A321: "איירבוס A321", A21N: "איירבוס A321neo", A332: "איירבוס A330", A333: "איירבוס A330", A339: "איירבוס A330neo", A359: "איירבוס A350", A35K: "איירבוס A350", A388: "איירבוס A380", E190: "אמבראר 190", E195: "אמבראר 195", AT76: "ATR 72", AT75: "ATR 72", DH8D: "דאש 8", C172: "צסנה 172", B350: "קינג אייר" };
+  function plFetch() {
+    if (PL.busy || document.hidden || !S.place || S.planes === false) return;
+    PL.busy = true;
+    fetch("/api/sky/planes?lat=" + S.place.lat + "&lon=" + S.place.lon).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      PL.busy = false; if (!j || !j.ac) { PL.err++; plCard(); return; } PL.err = 0; PL.list = j.ac; PL.t = Date.now(); plCard(); need = 1;
+      if (PL.focus) { PL.focus = false; var n = plNear().filter(function (x) { return x.alt > 2; })[0] || plNear()[0]; if (n) { flyToH(n.az, Math.max(n.alt, 5), n.a.cs || "מטוס"); openObj({ plane: n.a }); } else toast("✈️ אין כרגע מטוסים בטווח"); }
+    }).catch(function () { PL.busy = false; PL.err++; plCard(); });
+  }
+  setInterval(plFetch, 10000);
+  // where the plane is now: from its last report, along its track at its speed
+  function plPos(a, ms) {
+    var dt = Math.min(60, (ms - PL.t) / 1000 + (a.age || 0)), m = (a.kt || 0) * 0.514444 * dt, tr = (a.trk || 0) * R;
+    var la = a.la + (m * Math.cos(tr)) / 111320, lo = a.lo + (m * Math.sin(tr)) / (111320 * Math.cos(a.la * R));
+    return { la: la, lo: lo, h: Math.max(0, (a.ft + (a.vr || 0) * dt / 60) * 0.3048) };
+  }
+  // direction and height in the sky, from the place: through earth-centred coordinates, so the curve of the earth counts
+  function ecef(la, lo, h) { var a = 6378137, e2 = 6.69438e-3, sl = Math.sin(la * R), n = a / Math.sqrt(1 - e2 * sl * sl); return [(n + h) * Math.cos(la * R) * Math.cos(lo * R), (n + h) * Math.cos(la * R) * Math.sin(lo * R), (n * (1 - e2) + h) * sl]; }
+  function plLook(a, ms) {
+    var p = plPos(a, ms), o = ecef(S.place.lat, S.place.lon, 30), q = ecef(p.la, p.lo, p.h), d = [q[0] - o[0], q[1] - o[1], q[2] - o[2]];
+    var la = S.place.lat * R, lo = S.place.lon * R, e = -Math.sin(lo) * d[0] + Math.cos(lo) * d[1], n = -Math.sin(la) * Math.cos(lo) * d[0] - Math.sin(la) * Math.sin(lo) * d[1] + Math.cos(la) * d[2], u = Math.cos(la) * Math.cos(lo) * d[0] + Math.cos(la) * Math.sin(lo) * d[1] + Math.sin(la) * d[2];
+    var az = Math.atan2(e, n) / R; if (az < 0) az += 360;
+    return { az: az, alt: Math.atan2(u, Math.sqrt(e * e + n * n)) / R, km: Math.sqrt(e * e + n * n + u * u) / 1000, gkm: Math.sqrt(e * e + n * n) / 1000, a: a };
+  }
+  function plNear() { var ms = Date.now(); return PL.list.filter(function (a) { return !a.g; }).map(function (a) { return plLook(a, ms); }).sort(function (x, y) { return x.km - y.km; }); }
+  function plRoute(cs, then) {
+    if (!cs) return; if (PL.routes[cs]) return then && then(PL.routes[cs]);
+    fetch("/api/sky/route?cs=" + encodeURIComponent(cs)).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && !j.retry) PL.routes[cs] = j; if (j && then) then(j); }).catch(function () {});
+  }
+  function plName(a, rt) { var al = rt && rt.airline; return (al ? al + " " : "") + (a.cs || a.r || "מטוס"); }
+  function plFrom(rt) { return rt && !rt.none && rt.from && rt.to ? "מ" + rt.from.city + " ל" + rt.to.city : ""; }
+  function plCard() {
+    var c = $("plCard"); if (!c) return; var nn = plNear(), up = nn.filter(function (x) { return x.alt > 3; });
+    var h = c.querySelector("h3"), p = c.querySelector("p");
+    if (T.off) { h.textContent = "מטוסים מעליך"; p.textContent = "חזרו ל״עכשיו״ כדי לראות את המטוסים בשמיים."; return; }
+    if (!nn.length) { h.textContent = PL.err ? "אין חיבור לנתוני הטיסות" : PL.t ? "אין כרגע מטוסים בטווח" : "מחפשים מטוסים…"; p.textContent = "לפי נתוני ADS-B פתוחים, בטווח של כ־150 ק״מ."; return; }
+    var f = nn[0], rt = PL.routes[f.a.cs];
+    h.textContent = nn.length + " מטוסים באוויר סביבך" + (up.length ? ", " + up.length + " מעל האופק" : "");
+    p.textContent = "הכי קרוב: " + plName(f.a, rt) + (plFrom(rt) ? " " + plFrom(rt) : "") + ", " + Math.round(f.gkm) + " ק״מ ממך, בגובה " + Math.round(f.a.ft * 0.3048).toLocaleString("he-IL") + " מ׳. לחצו כדי למצוא אותו.";
+    if (!rt) plRoute(f.a.cs, function () { plCard(); });
+  }
   function issLook(d) {
     if (!ISS.rec) return null;
     var pv = SAT.propagate(ISS.rec, d); if (!pv || !pv.position) return null;
@@ -541,6 +586,15 @@ return new kd(this.curr.time,a,b)};$jscomp.global.Object.defineProperties(H.prot
         g.strokeStyle = "rgba(125,211,252,.5)"; g.lineWidth = 2; g.beginPath(); ISS.trail.forEach(function (q, k) { if (k) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); }); g.stroke();
         g.fillStyle = "#E0F7FF"; g.beginPath(); g.arc(ip[0], ip[1], 4, 0, TAU); g.fill(); label(ip, "🛰️ תחנת החלל", "#BDEBFF", 13, 10); hits.push([ip[0], ip[1], 10, { iss: 1, alt: il.alt, az: il.az, km: il.km }]); }
     } else ISS.trail = [];
+    // the planes: a dot with a blinking light, and the flight's name
+    if (S.planes !== false && !T.off && PL.list.length) {
+      var ms = Date.now(), blink = (ms % 1200) < 140;
+      PL.list.forEach(function (a) { if (a.g) return; var l = plLook(a, ms); if (l.alt < -1 || l.km > 260) return; var pp = projH(hv(l.az, l.alt)); if (!pp) return;
+        g.fillStyle = blink ? "#FFFFFF" : "#FFB45E"; g.beginPath(); g.arc(pp[0], pp[1], blink ? 3.6 : 2.6, 0, TAU); g.fill();
+        g.fillStyle = ms % 2000 < 1000 ? "#FF5A5A" : "#5AFF8C"; g.beginPath(); g.arc(pp[0] + 4, pp[1] + 1, 1.4, 0, TAU); g.fill();
+        if (l.km < 120 || cam.fov < 60) label(pp, "✈️ " + (a.cs || a.ty || ""), "#FFD9A8", 12, 9);
+        hits.push([pp[0], pp[1], 12, { plane: a }]); });
+    }
     // labels: stars with names, constellations
     if (S.names && fade > 0.5 && night > 0.15) {
       g.globalAlpha = Math.min(1, night * 1.4);
@@ -716,6 +770,14 @@ return new kd(this.curr.time,a,b)};$jscomp.global.Object.defineProperties(H.prot
       var cc = o.cons; sel = { v: cc.v, cons: cc.id }; var a3 = altOf(cc.v);
       var stars = NAMED.filter(function (x) { return x.c === cc.id; }).map(function (x) { return x.he; }).slice(0, 4).join(", ");
       sheet(cc.he, "קבוצת כוכבים · " + cc.en + (TRAD[cc.id] ? " · " + TRAD[cc.id] : ""), [["גובה מעל האופק", a3.toFixed(0) + "°"], ["כיוון", dirName(azOf(cc.v))]].concat(stars ? [["כוכבים בולטים", stars]] : []), MAZSET[cc.id] ? "אחד משנים־עשר המזלות: הקבוצות שהשמש עוברת דרכן במשך השנה, חודש אחרי חודש." : "", "");
+    } else if (o.plane) {
+      var a = o.plane, l = plLook(a, Date.now()), rt = PL.routes[a.cs]; sel = null;
+      var facts = [["גובה", Math.round(a.ft * 0.3048).toLocaleString("he-IL") + " מ׳ · " + a.ft.toLocaleString("he-IL") + " רגל"], ["מהירות", a.kt ? Math.round(a.kt * 1.852).toLocaleString("he-IL") + " קמ״ש" : "—"], ["מרחק ממך", Math.round(l.km) + " ק״מ"], ["בשמיים", dirName(l.az) + ", " + Math.max(0, Math.round(l.alt)) + "° מעל האופק"]];
+      if (a.ty) facts.push(["מטוס", TYPES[a.ty] || a.ty]); if (a.r) facts.push(["רישום", a.r]);
+      var vr = a.vr > 500 ? "מטפס" : a.vr < -500 ? "יורד, כנראה לקראת נחיתה" : "";
+      sheet("✈️ " + plName(a, rt), plFrom(rt) || (rt && rt.none ? "המסלול לא ידוע" : "מחפשים מאיפה ולאן…"), facts,
+        a.ft > 30000 ? "בגובה הזה הטמפרטורה בחוץ בערך 50 מעלות מתחת לאפס, והאוויר דליל פי ארבעה מאשר על הקרקע." : a.ft < 8000 ? "מטוס נמוך: הוא ממריא או נוחת בשדה תעופה קרוב." : "מטוס נוסעים טס בערך פי 8 ממכונית בכביש המהיר.", vr, [el("p", { class: "sub", style: "font-size:12px;opacity:.7", text: "לפי נתוני ADS-B פתוחים (adsb.lol), באיחור של כמה שניות. מוצגים רק מטוסים אזרחיים." })]);
+      if (!rt) plRoute(a.cs, function () { if ($("sheet").classList.contains("open")) openObj({ plane: a }); });
     } else if (o.iss) {
       sel = null; sheet("תחנת החלל הבין־לאומית", "מעבדה שמקיפה את כדור הארץ כל 92 דקות", [["גובה מעל האופק", o.alt.toFixed(0) + "°"], ["כיוון", dirName(o.az)], ["מרחק ממך", Math.round(o.km).toLocaleString("he-IL") + " ק״מ"], ["מהירות", "כ־28,000 קמ״ש"]], "גרים בה אסטרונאוטים, והם רואים 16 זריחות ו־16 שקיעות בכל יום!", "");
     }
@@ -775,8 +837,11 @@ return new kd(this.curr.time,a,b)};$jscomp.global.Object.defineProperties(H.prot
     var tz = null; try { tz = A.SearchAltitude(A.Body.Sun, o, -1, new Date(d.getTime() - 3 * 3600e3), 1.2, -8.5); } catch (e) {}
     var wd = d.getDay();
     list.push(card("gold", wd === 6 ? "מוצאי שבת" : wd === 5 ? "ליל שבת" : "צאת הכוכבים", wd === 6 ? "שלושה כוכבים בינוניים" : "צאת הכוכבים", (tz ? "היום ב־" + hm(tz.date) + " " : "") + "(השמש 8.5° מתחת לאופק, ב" + S.place.name + "). לחצו כדי לראות את הרגע.", "✨", function () { if (tz) { T.off = tz.date - Date.now(); T.speed = 0; timeLabel(); flyToH(260, 25, "המערב"); toast("✨ " + hm(tz.date) + ": צאת הכוכבים"); } }));
+    var pc = card("", "מה טס מעליי", "מחפשים מטוסים…", "מטוסים אמיתיים שעוברים עכשיו, מאיפה ולאן.", "✈️", function () { if (T.off) { T.off = 0; T.speed = 0; $("play").classList.remove("on"); timeLabel(); } var n = plNear().filter(function (x) { return x.alt > 2; })[0] || plNear()[0]; if (n) { flyToH(n.az, Math.max(n.alt, 5), n.a.cs || "מטוס"); openObj({ plane: n.a }); } else toast("✈️ אין כרגע מטוסים בטווח"); });
+    pc.id = "plCard"; list.push(pc);
     list.push(card("", "משחק לילדים", "מצאו את…", "השמיים בוחרים קבוצת כוכבים, ואתם מחפשים אותה. אפשר גם עם הטלפון מכוון לשמיים.", "🎯", startGame));
     box.replaceChildren.apply(box, list);
+    plCard();
   }
   function flyToH(az, alt, name) { var v = mul(transpose(eq2hor(now())), hv(az, alt)); flyTo(v, name); }
   function transpose(M) { return [[M[0][0], M[1][0], M[2][0]], [M[0][1], M[1][1], M[2][1]], [M[0][2], M[1][2], M[2][2]]]; }
@@ -867,10 +932,10 @@ return new kd(this.curr.time,a,b)};$jscomp.global.Object.defineProperties(H.prot
     } }, [el("span", { text: "📍 המיקום המדויק שלי" }), el("small", { text: "GPS" })])].concat(CITIES.map(function (c) { return el("button", { type: "button", onclick: function () { S.place = { name: c[0], lat: c[1], lon: c[2] }; save(); placeChanged(); closeSheet(); } }, [el("span", { text: c[0] }), el("small", { text: c[0] === S.place.name ? "✓" : "" })]); })));
     sheet("איפה אתם?", "השמיים מחושבים לפי המקום", [], null, null, [list]);
   });
-  function placeChanged() { $("where").textContent = S.place.name + " · " + when(now()); ISS.passes = null; bodT = 0; computePasses(); drawCards(); need = 1; }
+  function placeChanged() { $("where").textContent = S.place.name + " · " + when(now()); ISS.passes = null; bodT = 0; computePasses(); drawCards(); PL.list = []; PL.t = 0; plFetch(); need = 1; }
   $("menu").addEventListener("click", function () {
-    var t = function (key, text) { var i = el("input", { type: "checkbox" }); i.checked = !!S[key]; i.addEventListener("change", function () { S[key] = i.checked; save(); document.body.classList.toggle("red", !!S.red); need = 1; }); return el("label", { class: "tog" }, [el("span", { text: text }), i]); };
-    sheet("תצוגה", "מה לראות בשמיים", [], null, null, [t("lines", "קווי קבוצות הכוכבים"), t("names", "שמות"), t("mw", "שביל החלב"), t("ecl", "דרך המזלות (המילקה)"), t("grid", "רשת גובה וכיוון"), t("red", "🔴 אור אדום (שומר על ראיית הלילה)"),
+    var t = function (key, text) { var i = el("input", { type: "checkbox" }); i.checked = !!S[key]; i.addEventListener("change", function () { S[key] = i.checked; save(); if (key === "planes" && i.checked) plFetch(); document.body.classList.toggle("red", !!S.red); need = 1; }); return el("label", { class: "tog" }, [el("span", { text: text }), i]); };
+    sheet("תצוגה", "מה לראות בשמיים", [], null, null, [t("lines", "קווי קבוצות הכוכבים"), t("names", "שמות"), t("mw", "שביל החלב"), t("ecl", "דרך המזלות (המילקה)"), t("grid", "רשת גובה וכיוון"), t("planes", "✈️ מטוסים עכשיו (נתונים חיים)"), t("red", "🔴 אור אדום (שומר על ראיית הלילה)"),
       el("p", { class: "credit", html: null }, [document.createTextNode("נתוני הכוכבים וקבוצות הכוכבים: "), el("a", { href: "https://github.com/ofrohn/d3-celestial", target: "_blank", rel: "noopener", text: "d3-celestial" }), document.createTextNode(" (BSD), מבוסס על קטלוג היפרכוס (XHIP) ו־IAU; קו שביל החלב: Milky Way Outline Catalog, J. R. Vieira. מיקומי השמש, הירח וכוכבי הלכת: "), el("a", { href: "https://github.com/cosinekitty/astronomy", target: "_blank", rel: "noopener", text: "Astronomy Engine" }), document.createTextNode(" (MIT). מסלול תחנת החלל: CelesTrak ו־satellite.js (MIT). המולד לפי חשבון העיבור.")])]);
   });
 
@@ -879,7 +944,7 @@ return new kd(this.curr.time,a,b)};$jscomp.global.Object.defineProperties(H.prot
   (function startView() { var d = new Date(); frameSetup(d); updBodies(d, true); var m = BOD.Moon, a = altOf(m.v); if (a > 5 && altOf(BOD.Sun.v) < 0) { cam.az = azOf(m.v); cam.alt = Math.min(60, a + 10); } else { cam.az = 180; cam.alt = 30; } })();
   $("where").textContent = S.place.name + " · " + when(new Date());
   setInterval(function () { $("where").textContent = S.place.name + " · " + when(now()); if (!T.speed) timeLabel(); }, 30000);
-  drawCards(); loadTLE(); requestAnimationFrame(loop);
+  drawCards(); loadTLE(); plFetch(); requestAnimationFrame(loop);
   setTimeout(function () { var s = $("splash"); s.style.opacity = "0"; setTimeout(function () { s.remove(); }, 1300); }, 2100);
   if ("serviceWorker" in navigator) addEventListener("load", function () { navigator.serviceWorker.register("/sw.js").catch(function () {}); });
 })();
