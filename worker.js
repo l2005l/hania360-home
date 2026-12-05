@@ -13,6 +13,7 @@ import RIDEAPP, { FILES as RIDE_FILES, IMAGES as RIDE_IMAGES } from "./ride/page
 import CAPTIONAPP, { FILES as CAPTION_FILES, IMAGES as CAPTION_IMAGES } from "./caption/page.js";
 import CHECKAPP, { FILES as CHECK_FILES, IMAGES as CHECK_IMAGES } from "./check/page.js";
 import YEARSAPP, { FILES as YEARS_FILES, IMAGES as YEARS_IMAGES } from "./years/page.js";
+import { skyPlanes, skyRoute } from "./lib/planes.js";
 import CHAIMAPP, { FILES as CHAIM_FILES, IMAGES as CHAIM_IMAGES } from "./chaim/page.js";
 import TISAAPP, { FILES as TISA_FILES, IMAGES as TISA_IMAGES } from "./tisa/page.js";
 import { FlightHub, tisaApi, meApi } from "./tisa/hub.js";
@@ -675,7 +676,7 @@ export default {
     if (url.hostname === "party.hania360.com" || url.searchParams.get("app") === "party" && /workers\.dev$/.test(url.hostname)) return url.pathname.startsWith("/api/party/") ? partyApi(request, env || {}, url) : smallApp(url, PARTYPAGE, PARTY_FILES, PARTY_IMAGES, "https://party.hania360.com/");
     // HaniaFrame: a photo frame for grandparents that the whole family fills (frame/room.js)
     if (url.hostname === "frame.hania360.com" || url.searchParams.get("app") === "frame" && /workers\.dev$/.test(url.hostname)) return url.pathname.startsWith("/api/frame/") ? frameApi(request, env || {}, url) : smallApp(url, FRAMEPAGE, FRAME_FILES, FRAME_IMAGES, "https://frame.hania360.com/");
-    if (url.hostname === "sky.hania360.com" || url.searchParams.get("app") === "sky" && /workers\.dev$/.test(url.hostname)) return url.pathname === "/api/sky/tle" ? skyTle(ctx) : smallApp(url, SKYPAGE, SKY_FILES, SKY_IMAGES, "https://sky.hania360.com/");
+    if (url.hostname === "sky.hania360.com" || url.searchParams.get("app") === "sky" && /workers\.dev$/.test(url.hostname)) return url.pathname === "/api/sky/tle" ? skyTle(ctx) : url.pathname === "/api/sky/planes" ? skyPlanes(url, ctx, request) : url.pathname === "/api/sky/route" ? skyRoute(url, ctx, request) : smallApp(url, SKYPAGE, SKY_FILES, SKY_IMAGES, "https://sky.hania360.com/");
     if (url.hostname === "shamayim.hania360.com") return Response.redirect("https://sky.hania360.com" + url.pathname + url.search, 301); // its first address
     // "השנה שלנו": the family's year as a story (shana.hania360.com), from the person's own backup (lib/year.js)
     if (url.hostname === "shana.hania360.com" || url.searchParams.get("app") === "shana" && /workers\.dev$/.test(url.hostname)) return url.pathname === "/api/year" ? yearApi(request, env || {}, passUser) : smallApp(url, SHANAPAGE, SHANA_FILES, SHANA_IMAGES, "https://shana.hania360.com/");
