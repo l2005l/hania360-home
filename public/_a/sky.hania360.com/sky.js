@@ -776,7 +776,7 @@ return new kd(this.curr.time,a,b)};$jscomp.global.Object.defineProperties(H.prot
       if (a.ty) facts.push(["מטוס", TYPES[a.ty] || a.ty]); if (a.r) facts.push(["רישום", a.r]);
       var vr = a.vr > 500 ? "מטפס" : a.vr < -500 ? "יורד, כנראה לקראת נחיתה" : "";
       sheet("✈️ " + plName(a, rt), plFrom(rt) || (rt && rt.none ? "המסלול לא ידוע" : "מחפשים מאיפה ולאן…"), facts,
-        a.ft > 30000 ? "בגובה הזה הטמפרטורה בחוץ בערך 50 מעלות מתחת לאפס, והאוויר דליל פי ארבעה מאשר על הקרקע." : a.ft < 8000 ? "מטוס נמוך: הוא ממריא או נוחת בשדה תעופה קרוב." : "מטוס נוסעים טס בערך פי 8 ממכונית בכביש המהיר.", vr, [el("p", { class: "sub", style: "font-size:12px;opacity:.7", text: "לפי נתוני ADS-B פתוחים (adsb.lol), באיחור של כמה שניות. מוצגים רק מטוסים אזרחיים." })]);
+        a.ft > 30000 ? "בגובה הזה הטמפרטורה בחוץ בערך 50 מעלות מתחת לאפס, והאוויר דליל פי ארבעה מאשר על הקרקע." : a.ft < 8000 ? "מטוס נמוך: הוא ממריא או נוחת בשדה תעופה קרוב." : "מטוס נוסעים טס בערך פי 8 ממכונית בכביש המהיר.", vr, [el("p", { class: "sub", style: "font-size:12px;opacity:.7", text: "לפי נתוני ADS-B פתוחים (adsb.fi, adsb.lol), באיחור של כמה שניות. מוצגים רק מטוסים אזרחיים." })]);
       if (!rt) plRoute(a.cs, function () { if ($("sheet").classList.contains("open")) openObj({ plane: a }); });
     } else if (o.iss) {
       sel = null; sheet("תחנת החלל הבין־לאומית", "מעבדה שמקיפה את כדור הארץ כל 92 דקות", [["גובה מעל האופק", o.alt.toFixed(0) + "°"], ["כיוון", dirName(o.az)], ["מרחק ממך", Math.round(o.km).toLocaleString("he-IL") + " ק״מ"], ["מהירות", "כ־28,000 קמ״ש"]], "גרים בה אסטרונאוטים, והם רואים 16 זריחות ו־16 שקיעות בכל יום!", "");
