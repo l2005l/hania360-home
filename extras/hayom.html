@@ -135,6 +135,8 @@ function fmt(d) { return d.getDate() + "." + (d.getMonth() + 1) + "." + d.getFul
 // the next day (from `from`) that is day `day` of month `m`; a missing day 30 moves to the 1st of the next month
 function hebFind(m, day, from, kind, max) { var d = noon(from), prev = heb(addDays(d, -1)); for (var i = 0; i < (max || 400); i++) { var h = heb(d), mm = monthIn(m, h.y, kind); if (h.m === mm && h.d === day) return d; if (day === 30 && h.d === 1 && prev.m === mm && prev.d === 29) return d; prev = h; d = addDays(d, 1); } return null; }
 // a Hebrew year in letters ("ה'תקנ"ט", "תש"ח") → 5559
+// 5759 → תקנ״ט, 3595 → ג׳תקצ״ה (the thousands shown only before the fifth)
+function yearTxt(hy) { var k = Math.floor(hy / 1000), r = hy % 1000; return (k !== 5 ? gem(k).replace(/״|׳/g, "") + "׳" : "") + (r ? gem(r) : ""); }
 function hebYearNum(s) { s = String(s).replace(/[֑-ׇ]/g, "").trim(); var thousands = 0, m = /^([א-ת])['׳]\s*(.*)$/.exec(s); if (m) { thousands = ({ א: 1, ב: 2, ג: 3, ד: 4, ה: 5, ו: 6 })[m[1]] || 0; s = m[2]; } var V = {}; GEM.forEach(function (g) { V[g[1]] = g[0]; }); V["ך"] = 20; V["ם"] = 40; V["ן"] = 50; V["ף"] = 80; V["ץ"] = 90; var n = 0; s.replace(/[^א-ת]/g, "").split("").forEach(function (c) { n += V[c] || 0; }); if (!n) return null; return (thousands || 5) * 1000 + n; }
 
 /* ---- state ---- */
@@ -172,17 +174,18 @@ function parseWiki(txt) {
   txt.split("\n").forEach(function (line) {
     var h = /^==\s*([^=]+?)\s*==\s*$/.exec(line); if (h) { sec = h[1].trim(); return; }
     if (!sec || !/^\*/.test(line) || /^\*\*/.test(line)) return;
-    var raw = line.replace(/^\*+\s*/, ""), yr = null, text = raw, m = /^\[\[([^\]|]+)(?:\|[^\]]*)?\]\]\s*[–\-—:]\s*([\s\S]*)$/.exec(raw);
-    if (m && /^[א-ת]['׳]?[א-ת"״']+$/.test(m[1].replace(/\s/g, "")) && hebYearNum(m[1])) { yr = m[1]; text = m[2]; }
-    else { var m2 = /^(?:בשנת\s+)?([א-ת]['׳][א-ת"״]+)\s*[–\-—:]\s*([\s\S]*)$/.exec(clean(raw)); if (m2 && hebYearNum(m2[1])) { yr = m2[1]; text = m2[2]; } }
-    var t = clean(text); if (t.length < 3) return;
-    (out[sec] = out[sec] || []).push({ yr: yr ? clean(yr) : null, t: t });
+    var raw = line.replace(/^\*+\s*/, ""), hy = null, text = raw, m;
+    if ((m = /^\{\{\s*קישור לשנה עברית\s*\|\s*(\d{3,4})[^}]*\}\}\s*(?:\([^)]*\)\s*)?[–\-—:]\s*([\s\S]*)$/.exec(raw))) { hy = +m[1]; text = m[2]; }
+    else if ((m = /^\[\[([^\]|]+)(?:\|[^\]]*)?\]\]\s*(?:\([^)]*\)\s*)?[–\-—:]\s*([\s\S]*)$/.exec(raw)) && /^[א-ת]['׳]?[א-ת"״']+$/.test(m[1].replace(/\s/g, "")) && hebYearNum(m[1])) { hy = hebYearNum(m[1]); text = m[2]; }
+    else { var m2 = /^(?:בשנת\s+)?([א-ת]['׳][א-ת"״']+)\s*(?:\([^)]*\)\s*)?[–\-—:]\s*([\s\S]*)$/.exec(clean(raw)); if (m2 && hebYearNum(m2[1])) { hy = hebYearNum(m2[1]); text = m2[2]; } }
+    var t = clean(text).replace(/^[–\-—:]\s*/, ""); if (t.length < 3) return;
+    (out[sec] = out[sec] || []).push({ hy: hy, yr: hy ? yearTxt(hy) : null, t: t });
   });
   return out;
 }
 var WK = {};
 function wikiFor(h, then) {
-  var title = wikiTitle(h), key = "w1:" + title, c = WK[title] || store.get(key, null);
+  var title = wikiTitle(h), key = "w2:" + title, c = WK[title] || store.get(key, null);
   if (c && Date.now() - c.at < 20 * DAY) { WK[title] = c; return then(c); }
   fetch("https://he.wikipedia.org/w/api.php?action=parse&format=json&prop=wikitext&redirects=1&origin=*&page=" + encodeURIComponent(title)).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
     var w = j && j.parse && j.parse.wikitext && j.parse.wikitext["*"];
@@ -259,8 +262,8 @@ function render() {
     if (w.none || w.off) { W.append(el("section", { class: "card" }, [el("h2", { text: "📜 מה קרה בתאריך הזה" }), el("p", { class: "empty", text: w.off ? "אין חיבור כרגע. ננסה שוב כשתחזור הרשת." : "לא מצאנו מידע על התאריך הזה." })])); $("src").textContent = ""; return; }
     SECT.forEach(function (sd) {
       var items = w.s[sd[0]]; if (!items || !items.length) return;
-      items.forEach(function (x) { LAST.items.push({ cat: sd[2], yr: x.yr, t: x.t, e: sd[1] }); });
-      var ul = el("ul", { class: "list" }), all = items.length > 6, draw = function (n) { ul.replaceChildren(); items.slice(0, n).forEach(function (x) { var hy = x.yr ? hebYearNum(x.yr) : null; ul.append(el("li", { class: "in" }, [x.yr ? el("span", { class: "yr" }, [document.createTextNode(x.yr.replace(/^ה['׳]/, "").replace(/"/g, "״")), hy ? el("small", { text: gregYear(hy) }) : null]) : el("span", { class: "yr", text: "•" }), el("span", { text: x.t })])); }); };
+      items.forEach(function (x) { LAST.items.push({ cat: sd[2], yr: x.yr, hy: x.hy, t: x.t, e: sd[1] }); });
+      var ul = el("ul", { class: "list" }), all = items.length > 6, draw = function (n) { ul.replaceChildren(); items.slice(0, n).forEach(function (x) { var hy = x.hy || null; ul.append(el("li", { class: "in" }, [x.yr ? el("span", { class: "yr" }, [document.createTextNode(x.yr), hy ? el("small", { text: gregYear(hy) }) : null]) : el("span", { class: "yr", text: "•" }), el("span", { text: x.t })])); }); };
       draw(all ? 5 : items.length);
       var more = all ? el("button", { class: "more", type: "button", text: "עוד " + (items.length - 5), onclick: function () { draw(items.length); more.remove(); } }) : null;
       W.append(el("section", { class: "card" }, [el("h2", {}, [document.createTextNode(sd[1] + " " + sd[2]), el("small", { text: items.length + "" })]), ul, more]));
@@ -281,7 +284,7 @@ var TB = null;
 function table() {
   var d = cur.getDay() === 5 ? addDays(cur, 1) : cur, h = heb(d);
   wikiFor(h, function (w) {
-    var items = []; SECT.forEach(function (sd) { ((w.s || {})[sd[0]] || []).forEach(function (x) { items.push({ cat: sd[2], e: sd[1], yr: x.yr, t: x.t }); }); });
+    var items = []; SECT.forEach(function (sd) { ((w.s || {})[sd[0]] || []).forEach(function (x) { items.push({ cat: sd[2], e: sd[1], yr: x.yr, hy: x.hy, t: x.t }); }); });
     // the people and events first, a few of each, the way one tells them at the table
     var pick = [], by = {}; items.forEach(function (x) { (by[x.cat] = by[x.cat] || []).push(x); });
     for (var r = 0; r < 4; r++) ["אירועים בהיסטוריה", "הסתלקו בתאריך הזה", "חגים ומועדים", "נולדו בתאריך הזה"].forEach(function (c) { if (by[c] && by[c][r]) pick.push(by[c][r]); });
@@ -291,8 +294,8 @@ function table() {
       body.replaceChildren();
       if (!pick.length) { body.append(el("div", { class: "tx", text: "בתאריך הזה עוד אין אירועים לספר. שבת שלום!" })); return; }
       if (i >= pick.length) { body.append(el("div", { class: "candle in", "aria-hidden": "true" }, [el("i"), el("i")]), el("div", { class: "yr2 in", text: "שבת שלום" }), el("div", { class: "cat in", text: "סיפרנו " + pick.length + " דברים על " + hebTxt(h).replace(/ [^ ]+$/, "") })); return; }
-      var x = pick[i], hy = x.yr ? hebYearNum(x.yr) : null;
-      body.append(el("div", { class: "cat in", text: x.e + " " + x.cat }), x.yr ? el("div", { class: "yr2 in", text: x.yr.replace(/^ה['׳]/, "").replace(/"/g, "״") + (hy ? " · " + gregYear(hy) : "") }) : null, el("div", { class: "tx in", text: x.t }));
+      var x = pick[i], hy = x.hy || null;
+      body.append(el("div", { class: "cat in", text: x.e + " " + x.cat }), x.yr ? el("div", { class: "yr2 in", text: x.yr + (hy ? " · " + gregYear(hy) : "") }) : null, el("div", { class: "tx in", text: x.t }));
       nb.textContent = i === pick.length - 1 ? "סיום" : "הבא ←";
     }
     var nb = el("button", { class: "n", type: "button", text: "הבא ←", onclick: function () { if (i < pick.length) { i++; show(); } else close(); } });
@@ -306,7 +309,7 @@ function table() {
 $("tableBtn").onclick = table;
 $("share").onclick = function () {
   var h = heb(cur), lines = ["📜 " + hebTxt(h) + " (" + fmt(cur) + ")"];
-  LAST.items.filter(function (x) { return x.cat !== "נולדו בתאריך הזה"; }).slice(0, 4).forEach(function (x) { lines.push("• " + (x.yr ? x.yr.replace(/"/g, "״") + ": " : "") + x.t); });
+  LAST.items.filter(function (x) { return x.cat !== "נולדו בתאריך הזה"; }).slice(0, 4).forEach(function (x) { lines.push("• " + (x.yr ? x.yr + (x.hy ? " (" + gregYear(x.hy) + ")" : "") + ": " : "") + x.t); });
   lines.push("", "מתוך היהדות שלי: https://yahadut.hania360.com/hayom/");
   var text = lines.join("\n");
   if (navigator.share) navigator.share({ text: text }).catch(function () {}); else location.href = "https://wa.me/?text=" + encodeURIComponent(text);
