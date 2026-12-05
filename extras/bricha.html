@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>חדר בריחה בבית · הילדים שלי</title>
+<meta name="description" content="משחק בריחה בבית שלכם: חידות שמובילות ממחבוא למחבוא, קודים, טיימר ואוצר בסוף. מותאם לגיל, עם כרטיסים להדפסה.">
+<meta name="theme-color" content="#1B1035">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800;900&display=swap">
+<style>
+:root{--bg:#FBF7FF;--card:#fff;--ink:#1E1B33;--mut:#6B6888;--line:rgba(30,27,51,.1);--c:#623EF9;--t1:#1B1035;--t2:#3A1F7A;--gold:#FFC23D;--grn:#21B573;--red:#E5484D}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Rubik,system-ui,sans-serif}
+body{padding:12px max(14px,env(safe-area-inset-right)) calc(26px + env(safe-area-inset-bottom));-webkit-tap-highlight-color:transparent}
+main{max-width:680px;margin:0 auto;display:grid;gap:14px}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+h1{font-size:clamp(28px,8vw,40px);font-weight:900;margin:0;line-height:1.1}h2{margin:0;font-size:21px}
+p{margin:0;line-height:1.55}.fine{font-size:14px;color:var(--mut)}
+.btn{appearance:none;border:0;border-radius:18px;padding:14px 18px;font-weight:800;font-size:18px;background:var(--c);color:#fff;display:inline-flex;gap:8px;align-items:center;justify-content:center}
+.btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)}.btn.sm{padding:9px 14px;font-size:15px;border-radius:14px}
+.btn.gold{background:var(--gold);color:#2B1C00}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>.btn{flex:1}
+.card{background:var(--card);border-radius:24px;padding:16px;box-shadow:0 1px 0 var(--line),0 10px 24px -18px rgba(20,16,60,.3);display:grid;gap:12px}
+.hero{border-radius:28px;padding:22px 18px;color:#fff;background:radial-gradient(120% 100% at 80% 0%,#5B2FD1 0%,#2A1463 55%,#140A33 100%);position:relative;overflow:hidden;display:grid;gap:8px}
+.hero .door{position:absolute;inset-inline-start:-10px;bottom:-14px;font-size:110px;opacity:.18;transform:rotate(-8deg)}
+.opt{display:flex;gap:8px;flex-wrap:wrap}
+.opt button{border:2px solid var(--line);background:var(--card);border-radius:16px;padding:10px 12px;font-weight:700;font-size:15px;display:grid;justify-items:center;gap:2px;min-width:84px;flex:1}
+.opt button b{font-size:24px}
+.opt button[aria-pressed=true]{border-color:var(--c);background:#F0EBFF}
+.places{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.places button{border:2px solid var(--line);background:var(--card);border-radius:14px;padding:8px 4px;font-size:13px;font-weight:600;display:grid;justify-items:center;gap:2px}
+.places button span{font-size:24px}
+.places button[aria-pressed=true]{border-color:var(--grn);background:#E9FBF1}
+.step{display:flex;align-items:center;gap:8px;font-weight:800;color:var(--c)}
+.step i{font-style:normal;width:26px;height:26px;border-radius:99px;background:var(--c);color:#fff;display:grid;place-items:center;font-size:14px}
+.hide{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.hide li{display:flex;gap:10px;align-items:center;background:#F6F3FF;border-radius:14px;padding:10px 12px}
+.hide li b{min-width:72px}.hide li .code{margin-inline-start:auto;font-weight:900;letter-spacing:2px;font-size:18px}
+/* the game: dark, with a glow */
+.game{position:fixed;inset:0;z-index:30;overflow:auto;color:#fff;background:radial-gradient(130% 90% at 50% 0%,var(--g1,#3A1F7A) 0%,var(--g2,#140A33) 70%);padding:max(14px,env(safe-area-inset-top)) 16px max(20px,env(safe-area-inset-bottom))}
+.game .in{max-width:620px;margin:0 auto;display:grid;gap:16px}
+.gbar{display:flex;align-items:center;gap:10px}
+.gbar .clock{margin-inline-start:auto;font-weight:900;font-size:22px;font-variant-numeric:tabular-nums;background:rgba(255,255,255,.12);border-radius:14px;padding:6px 12px}
+.gbar .clock.low{color:#FF8A8A;animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.55}}
+.gbar button{background:rgba(255,255,255,.12);border:0;color:#fff;border-radius:12px;width:42px;height:42px;font-size:18px}
+.track{display:flex;gap:6px}.track i{flex:1;height:8px;border-radius:99px;background:rgba(255,255,255,.18)}.track i.on{background:var(--gold)}.track i.now{background:#fff}
+.scroll{background:linear-gradient(#FFF7E2,#F6E5BC);color:#3B2A07;border-radius:22px;padding:20px 18px;box-shadow:0 18px 40px -20px #000;display:grid;gap:10px;position:relative}
+.scroll .k{font-size:14px;font-weight:800;color:#8A6416}
+.scroll .q{font-size:clamp(21px,5.6vw,27px);font-weight:700;line-height:1.5}
+.scroll .em{font-size:46px;letter-spacing:6px;text-align:center}
+.scroll .cipher{font-size:clamp(30px,9vw,44px);font-weight:900;text-align:center;letter-spacing:4px;direction:rtl}
+.key{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:3px;font-weight:800;text-align:center;font-size:15px}
+.key span{background:rgba(59,42,7,.08);border-radius:6px;padding:3px 0;line-height:1.25}
+.story{font-size:18px;line-height:1.6;background:rgba(255,255,255,.08);border-radius:18px;padding:14px 16px}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pad button{background:rgba(255,255,255,.12);border:0;color:#fff;border-radius:16px;font-size:26px;font-weight:800;padding:14px 0}
+.pad button.em{font-size:34px}
+.slots{display:flex;gap:10px;justify-content:center}
+.slots span{width:62px;height:70px;border-radius:16px;background:rgba(255,255,255,.1);border:2px dashed rgba(255,255,255,.35);display:grid;place-items:center;font-size:32px;font-weight:900}
+.slots span.f{border-style:solid;border-color:var(--gold);background:rgba(255,194,61,.16)}
+.shake{animation:shake .35s}@keyframes shake{20%{transform:translateX(-8px)}60%{transform:translateX(8px)}}
+.open{animation:open .7s cubic-bezier(.2,.9,.3,1.3) both}@keyframes open{from{transform:scale(.6) rotate(-6deg);opacity:0}to{transform:none;opacity:1}}
+.chest{font-size:110px;text-align:center;animation:bob 2s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-10px)}}
+.conf{position:fixed;inset:0;pointer-events:none;z-index:60;overflow:hidden}
+.conf i{position:absolute;top:-20px;width:10px;height:16px;border-radius:2px;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+.big{font-size:clamp(30px,9vw,46px);font-weight:900;text-align:center;line-height:1.15}
+/* the cards to print */
+#print{display:none}
+@media print{
+  body{padding:0;background:#fff}main,.game,dialog{display:none!important}
+  #print{display:grid;grid-template-columns:1fr 1fr;gap:6mm;padding:8mm}
+  .pc{border:3px dashed #3A1F7A;border-radius:6mm;height:85mm;display:grid;align-content:center;justify-items:center;gap:3mm;page-break-inside:avoid;break-inside:avoid;text-align:center;font-family:Rubik,sans-serif;color:#1B1035}
+  .pc .t{font-size:30pt}.pc .n{font-size:13pt;font-weight:700}.pc .c{font-size:40pt;font-weight:900;letter-spacing:4mm}.pc .s{font-size:10pt;color:#555}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<div id="print" aria-hidden="true"></div>
+<script>
+(function () {
+"use strict";
+var $ = function (i) { return document.getElementById(i); };
+function el(t, a, k) { var e = document.createElement(t); if (typeof a === "string") { e.textContent = a; a = null; } Object.keys(a || {}).forEach(function (n) { if (n.slice(0, 2) === "on") e.addEventListener(n.slice(2), a[n]); else if (n === "text") e.textContent = a[n]; else if (n === "html") e.innerHTML = a[n]; else if (a[n] != null) e.setAttribute(n, a[n]); }); (k || []).forEach(function (c) { if (c != null) e.append(typeof c === "string" ? document.createTextNode(c) : c); }); return e; }
+var Q = new URLSearchParams(location.search), KID = (Q.get("kid") || "").slice(0, 20), IN = Q.get("in") === "hub" && window.parent !== window;
+var KEY = "bricha.v1";
+function load() { try { return JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { return {}; } }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+var S = load();
+function rnd(n) { return Math.floor(Math.random() * n); }
+function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = rnd(i + 1), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+
+/* ---- the hiding places, and riddles for each at three levels (4–6, 7–9, 10+) ---- */
+// [id, emoji, name, the word for ciphers, [little: question with pictures], [middle riddles], [older riddles]]
+var P = [
+  ["fridge", "🧊", "המקרר", "מקרר", ["איפה שומרים את החלב והגבינה, ובפנים קר קר?", "🥛🧀❄️"], ["אני עומד במטבח, לבן וגבוה,\nבבטן שלי קר גם כשבחוץ חם.\nפותחים אותי כשרעבים. מי אני?"], ["כל היום אני מזמזם בשקט, ובכל זאת אף אחד לא שומע שיר.\nבחורף ובקיץ, אצלי תמיד חורף."]],
+  ["pillow", "🛏️", "מתחת לכרית", "כרית", ["על מה מניחים את הראש כשהולכים לישון?", "😴🛏️"], ["כל לילה מניחים עליי את הראש,\nאני רכה ונעימה ושומרת על חלומות.\nחפשו מתחת לי!"], ["ביום אני משעממת, בלילה אני הכי חשובה.\nמה שמתחתיי נשאר בחושך עד הבוקר."]],
+  ["shoes", "👟", "ליד הנעליים", "נעליים", ["מה נועלים ברגליים לפני שיוצאים?", "👟👞"], ["יש לנו לשון אבל אנחנו לא מדברות,\nתמיד באות בזוג, והולכות לכל מקום שאתם הולכים."], ["יש לי לשון ואין לי פה, יש לי שרוכים ואין לי ידיים.\nבלילה אני נחה ליד הדלת."]],
+  ["teeth", "🪥", "ליד מברשות השיניים", "מברשת", ["במה מצחצחים שיניים בבוקר ובערב?", "🪥🦷"], ["יש לי שערות אבל אני לא מסתרקת,\nפעמיים ביום אני מבריקה לכם את החיוך."], ["אני עובדת בבוקר ובערב, תמיד עם משחה, ואף פעם לא בצלחת.\nחפשו אותי ליד הכיור."]],
+  ["books", "📚", "בין הספרים", "ספרים", ["איפה גרים הסיפורים לפני השינה?", "📚📖"], ["יש לנו דפים אבל אנחנו לא עצים,\nיש לנו כריכה אבל אנחנו לא מגבות.\nפתחו אותנו ותמצאו סיפור!"], ["יש לי עמודים ואין בי בניין, יש לי פרקים ואין בי שיר.\nאני עומד בשורה עם האחים שלי."]],
+  ["plant", "🪴", "ליד העציץ", "עציץ", ["מה ירוק, גדל ושותה מים בבית?", "🪴💧"], ["אני ירוק ושותה מים, אבל אין לי כוס,\nאני גדל וגדל אבל אף פעם לא הולך."], ["יש לי שורשים ואין לי משפחה, יש לי עלים ואין לי ספר.\nאני גר באדמה, בתוך הבית."]],
+  ["socks", "🧦", "במגירת הגרביים", "גרביים", ["מה לובשים ברגליים לפני הנעליים?", "🧦🧦"], ["אנחנו תמיד זוג, אבל במכונה אחד מאיתנו תמיד נעלם!\nחפשו במגירה שלנו."], ["אנחנו מחממים בלי אש, ואחד מאיתנו נעלם בכל כביסה.\nבמגירה אנחנו מקופלים בזוגות."]],
+  ["table", "🍽️", "שולחן האוכל", "שולחן", ["איפה כל המשפחה יושבת לאכול?", "🍽️🍞"], ["יש לי ארבע רגליים אבל אני לא הולך,\nעליי מגישים את ארוחת השבת."], ["יש לי רגליים ואין לי נעליים, ובשבת אני לבוש מפה לבנה.\nחפשו מתחת לאחת הצלחות או הכיסאות."]],
+  ["door", "🚪", "ליד דלת הכניסה", "דלת", ["דרך מה נכנסים ויוצאים מהבית?", "🚪🔑"], ["יש לי ידית אבל אני לא סיר,\nפותחים אותי כשמישהו מגיע הביתה."], ["אני נפתחת לכל מי שמגיע ונסגרת אחרי כל מי שיוצא.\nעל המשקוף שלי יש מזוזה."]],
+  ["wash", "🫧", "מכונת הכביסה", "כביסה", ["מה מסתובב ומנקה את הבגדים?", "🫧👕"], ["אני מסתובבת ומסתובבת ולא מקבלת סחרחורת,\nנכנסים אליי בגדים מלוכלכים ויוצאים נקיים."], ["יש לי פה עגול ובטן מלאה מים, ואני אוכלת רק בגדים.\nחפשו לידי, לא בתוכי!"]],
+  ["tv", "📺", "ליד הטלוויזיה", "שלט", ["על מה רואים סרטים בסלון?", "📺🍿"], ["יש לי כפתורים אבל אני לא חולצה,\nבלעדיי אי אפשר להחליף ערוץ."], ["אני קטן ושולט על הגדול, ותמיד נעלם בין הכריות.\nחפשו אותי בסלון."]],
+  ["towels", "🧺", "בארון המגבות", "מגבות", ["במה מתנגבים אחרי האמבטיה?", "🛁🧺"], ["ככל שאני מנגבת יותר, אני נהיית יותר רטובה.\nמה אני?"], ["אני יבשה כשאני מקופלת ורטובה כשאני עובדת.\nחפשו בארון שלי."]],
+  ["toys", "🧸", "בקופסת המשחקים", "משחקים", ["איפה גרים כל הצעצועים?", "🧸🚗"], ["אני קופסה מלאה בכיף,\nאחרי שמשחקים מחזירים הכול אליי."], ["בתוכי יש מכוניות שלא נוסעות, בובות שלא מדברות וקוביות שלא נשברות."]],
+  ["sofa", "🛋️", "מתחת לכרית של הספה", "ספה", ["על מה יושבים בסלון כשרואים טלוויזיה?", "🛋️📺"], ["אני רכה ויש לי מקום לכולם,\nמתחת לכריות שלי מסתתרים פירורים ומטבעות."], ["יש לי ידיות ואני לא דלת, יש לי גב ואני לא אדם.\nבסלון, מתחת לכריות."]],
+  ["window", "🪟", "על אדן החלון", "חלון", ["דרך מה רואים את השמיים מהבית?", "🪟☀️"], ["אני שקוף, ודרכי רואים את העולם,\nבחורף טיפות גשם דופקות עליי."], ["אני נותן לאור להיכנס ולגשם להישאר בחוץ.\nחפשו על האדן שלי."]],
+  ["mirror", "🪞", "ליד המראה", "מראה", ["איפה רואים את עצמנו מסתרקים?", "🪞😊"], ["כשאתה מחייך גם אני מחייכת,\nכשאתה מרים יד ימין, אני מרימה שמאל!"], ["אני תמיד עושה מה שאתה עושה, אבל הפוך.\nחפשו מאחוריי או לידי."]]
+];
+/* the themes: a story around the clues */
+var T = {
+  pirate: { n: "שודדי ים", e: "🏴‍☠️", g: ["#0E4D64", "#06222E"], parts: ["המפה", "המצפן", "המפתח", "העוגן", "המשקפת", "הדגל", "מטבע הזהב", "החבל"],
+    intro: "קפטן זקן־כחול החביא אוצר בבית הזה! הוא השאיר אחריו חידות, וכל חידה מובילה לכרטיס עם קוד. רק מי שיפתור את כולן ימצא את האוצר.", got: "מצאתם את {p}! הקפטן היה גאה בכם.", end: "פתחתם את תיבת האוצר של הקפטן! אתם שודדי הים הכי חכמים בים התיכון." },
+  space: { n: "חלל", e: "🚀", g: ["#2B2268", "#090A26"], parts: ["המנוע", "הכנף", "האנטנה", "מצפן הכוכבים", "מיכל הדלק", "ההגה", "הקסדה", "מחשב הניווט"],
+    intro: "החללית שלנו התפרקה, והחלקים שלה נפלו בכל הבית! כל חידה מובילה לחלק. מצאו את כולם כדי להמריא הביתה.", got: "מצאתם את {p}! עוד קצת והחללית תמריא.", end: "3... 2... 1... המראה! החללית שלמה, ואתם אסטרונאוטים אמיתיים." },
+  detective: { n: "בלשים", e: "🕵️", g: ["#3B2A14", "#120C05"], parts: ["טביעת אצבע", "זכוכית מגדלת", "פתק סודי", "עקבות", "כפפה", "שערה", "פירור עוגייה", "מפתח קטן"],
+    intro: "מישהו לקח את העוגיות מהצנצנת! הגנב השאיר רמזים בכל הבית. פתרו את החידות, אספו ראיות, וגלו איפה העוגיות.", got: "ראיה חדשה: {p}! הבלש הראשי מתקרב לפתרון.", end: "התעלומה נפתרה! מצאתם את המחבוא. אתם הבלשים הכי טובים בעיר." },
+  wizard: { n: "קוסמים", e: "🧙", g: ["#4A1660", "#1A0624"], parts: ["אבקת כוכבים", "נוצת עוף החול", "קשקש דרקון", "טיפת טל", "עלה מכושף", "אבן ירח", "שורש כסף", "ניצוץ"],
+    intro: "הקוסם הגדול צריך לבשל שיקוי קסם, אבל המרכיבים התפזרו בבית! כל חידה מובילה למרכיב. אספו את כולם, והשיקוי יתגלה.", got: "מצאתם {p}! השיקוי מתחיל לבעבע.", end: "השיקוי מוכן! הקסם הגדול נפתח בפניכם. אתם קוסמים אמיתיים." }
+};
+var AGES = [[1, "4–6", "🐣", "חידות בתמונות, הטלפון מקריא"], [2, "7–9", "🦊", "חידות בחרוזים"], [3, "10+", "🦉", "צפנים, גימטריה וחידות קשות"]];
+var EMO = ["🐶", "🐱", "🐸", "🦁", "🐵", "🐼", "🦄", "🐢"];
+
+/* ---- ciphers for the older ones ---- */
+var AB = "אבגדהוזחטיכלמנסעפצקרשת", FIN = { "ך": "כ", "ם": "מ", "ן": "נ", "ף": "פ", "ץ": "צ" };
+function norm(w) { return w.split("").map(function (c) { return FIN[c] || c; }).join(""); }
+function atbash(w) { return norm(w).split("").map(function (c) { var i = AB.indexOf(c); return i < 0 ? c : AB[21 - i]; }).join(""); }
+var GV = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 200, 300, 400];
+function gematria(w) { return norm(w).split("").map(function (c) { var i = AB.indexOf(c); return i < 0 ? "" : GV[i]; }).join(" · "); }
+function scramble(w) { var s = w, n = 0; while (s === w && n++ < 9) s = shuffle(w.split("")).join(""); return s.split("").join(" "); }
+
+/* ---- a game: places in order, a riddle for each, a code on each card ---- */
+function makeGame(o) {
+  var places = shuffle(P.filter(function (p) { return o.places.indexOf(p[0]) >= 0; })).slice(0, o.n + 1), used = {};
+  var steps = places.map(function (p, i) {
+    var kind = "riddle", lv = o.level;
+    if (lv === 3) kind = ["riddle", "atbash", "gematria", "scramble"][i % 4];
+    var code; if (lv === 1) { code = shuffle(EMO).slice(0, 3); } else { do { code = String(100 + rnd(900)); } while (used[code]); used[code] = 1; }
+    var pool = lv === 1 ? [p[4][0]] : lv === 2 ? p[5] : p[6];
+    return { pid: p[0], kind: kind, q: pool[rnd(pool.length)], code: code, last: i === places.length - 1 };
+  });
+  return { theme: o.theme, level: o.level, n: o.n, min: o.min, steps: steps, at: 0, hints: 0, t0: 0, done: false };
+}
+function place(id) { return P.filter(function (p) { return p[0] === id; })[0]; }
+
+/* ---- sound, made here ---- */
+var AC = null; function ac() { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume(); } catch (e) {} return AC; }
+function tone(f, d, type, vol, at) { var a = ac(); if (!a) return; var t = a.currentTime + (at || 0), o = a.createOscillator(), g = a.createGain(); o.type = type || "sine"; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol || .22, t + .01); g.gain.exponentialRampToValueAtTime(.0008, t + (d || .3)); o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + (d || .3) + .05); }
+function good() { [523, 659, 784, 1046].forEach(function (f, i) { tone(f, .35, "triangle", .2, i * .09); }); }
+function bad() { tone(180, .3, "sawtooth", .12); tone(150, .35, "sawtooth", .1, .1); }
+function tick() { tone(1800, .03, "square", .04); }
+// a quiet suspense loop: a low pulse and a few notes from a minor scale
+var MUS = { on: S.music !== false, t: 0 };
+function musicStep() { if (!MUS.on || !GAME || GAME.done) return; var a = ac(); if (!a) return; var nn = [220, 261.6, 293.7, 329.6, 349.2, 392]; tone(55, 1.4, "sine", .18); tone(nn[rnd(nn.length)], .9, "triangle", .05, .35); if (rnd(3) === 0) tone(nn[rnd(nn.length)] * 2, .6, "sine", .03, .8); }
+setInterval(function () { if (GAME && !GAME.done && document.visibilityState === "visible") musicStep(); }, 1600);
+/* a Hebrew voice for the little ones */
+var HV = null; function hv() { try { var he = speechSynthesis.getVoices().filter(function (v) { return /^(he|iw)/i.test(v.lang); }); HV = he[0] || null; } catch (e) {} }
+if ("speechSynthesis" in window) { hv(); try { speechSynthesis.addEventListener("voiceschanged", hv); } catch (e) {} }
+function say(t) { if (!HV) return false; try { speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(t.replace(/\n/g, " ")); u.lang = "he-IL"; u.voice = HV; u.rate = .92; speechSynthesis.speak(u); return true; } catch (e) { return false; } }
+function hush() { try { speechSynthesis.cancel(); } catch (e) {} }
+
+/* ---- the parent's screens ---- */
+var M = $("app"), O = S.opt || { level: 2, theme: "pirate", n: 5, min: 30, places: P.map(function (p) { return p[0]; }) };
+function seg(list, val, on) { return el("div", { class: "opt", role: "group" }, list.map(function (x) { return el("button", { type: "button", "aria-pressed": String(x[0] === val), onclick: function () { on(x[0]); setup(); } }, [el("b", { text: x[2] }), el("span", { text: x[1] }), x[3] ? el("small", { class: "fine", text: x[3] }) : null]); })); }
+function home() {
+  hush(); var g = S.game;
+  M.replaceChildren(
+    el("section", { class: "hero" }, [el("span", { class: "door", text: "🚪", "aria-hidden": "true" }), el("h1", { text: "חדר בריחה בבית" }), el("p", { text: "חידות שמובילות ממחבוא למחבוא, קודים סודיים, שעון שרץ, ואוצר אמיתי בסוף. ההורים מחביאים, הילדים פותרים." })]),
+    g && !g.done ? el("div", { class: "card" }, [el("h2", { text: "יש משחק באמצע" }), el("p", { class: "fine", text: T[g.theme].e + " " + T[g.theme].n + " · תחנה " + (g.at + 1) + " מתוך " + g.steps.length }), el("div", { class: "row" }, [el("button", { class: "btn gold", type: "button", text: "▶ להמשיך לשחק", onclick: play }), el("button", { class: "btn ghost", type: "button", text: "📋 דף ההחבאה", onclick: parent })])]) : null,
+    el("button", { class: "btn", type: "button", text: "✨ משחק חדש", onclick: setup }),
+    el("p", { class: "fine", style: "text-align:center", text: "שומרים על כולם: לא מחביאים ליד חשמל, תנור, כיריים או במקום גבוה." }));
+}
+function setup() {
+  var cnt = O.places.length;
+  M.replaceChildren(
+    el("div", { class: "row", style: "align-items:center" }, [el("h2", { text: "משחק חדש" }), el("button", { class: "btn ghost sm", type: "button", text: "→ חזרה", style: "margin-inline-start:auto;flex:0", onclick: home })]),
+    el("div", { class: "card" }, [el("div", { class: "step" }, [el("i", { text: "1" }), "בני כמה המשחקים?"]), seg(AGES, O.level, function (v) { O.level = v; })]),
+    el("div", { class: "card" }, [el("div", { class: "step" }, [el("i", { text: "2" }), "באיזה עולם?"]), seg(Object.keys(T).map(function (k) { return [k, T[k].n, T[k].e]; }), O.theme, function (v) { O.theme = v; })]),
+    el("div", { class: "card" }, [el("div", { class: "step" }, [el("i", { text: "3" }), "כמה תחנות, וכמה זמן?"]), seg([[3, "3 תחנות", "⚡", "קצר"], [5, "5 תחנות", "🎯", ""], [7, "7 תחנות", "🏆", "ארוך"]], O.n, function (v) { O.n = v; }), seg([[0, "בלי שעון", "😌"], [20, "20 דק׳", "⏱️"], [30, "30 דק׳", "⏰"], [45, "45 דק׳", "⌛"]], O.min, function (v) { O.min = v; })]),
+    el("div", { class: "card" }, [el("div", { class: "step" }, [el("i", { text: "4" }), "איפה אפשר להחביא אצלכם?"]), el("p", { class: "fine", text: "מסמנים מקומות שיש בבית. צריך לפחות " + (O.n + 1) + " (תחנה לכל כרטיס ועוד אחת לאוצר)." }),
+      el("div", { class: "places" }, P.map(function (p) { var on = O.places.indexOf(p[0]) >= 0; return el("button", { type: "button", "aria-pressed": String(on), onclick: function () { O.places = on ? O.places.filter(function (x) { return x !== p[0]; }) : O.places.concat([p[0]]); setup(); } }, [el("span", { text: p[1] }), p[2]]); }))]),
+    el("button", { class: "btn", type: "button", text: cnt < O.n + 1 ? "צריך עוד " + (O.n + 1 - cnt) + " מקומות" : "🎲 ליצור את המשחק", disabled: cnt < O.n + 1 ? "" : null, onclick: function () { S.opt = O; S.game = makeGame(O); save(); parent(); } }));
+  scrollTo(0, 0);
+}
+function codeTxt(s) { return Array.isArray(s.code) ? s.code.join(" ") : s.code; }
+function parent() {
+  var g = S.game, th = T[g.theme];
+  M.replaceChildren(
+    el("div", { class: "row", style: "align-items:center" }, [el("h2", { text: "📋 דף ההחבאה (רק להורים!)" }), el("button", { class: "btn ghost sm", type: "button", text: "→ חזרה", style: "margin-inline-start:auto;flex:0", onclick: home })]),
+    el("div", { class: "card" }, [el("p", { text: "מדפיסים את הכרטיסים, או כותבים את הקודים על פתקים. כל כרטיס מחביאים במקום שכתוב לידו, ואת האוצר (ממתק, הפתעה, מכתב) מחביאים בתחנה האחרונה." }),
+      el("ul", { class: "hide" }, g.steps.map(function (s, i) { var p = place(s.pid); return el("li", {}, [el("b", { text: s.last ? "🎁 האוצר" : "כרטיס " + (i + 1) }), el("span", { text: p[1] + " " + p[2] }), s.last ? null : el("span", { class: "code", text: codeTxt(s) })]); })),
+      el("div", { class: "row" }, [el("button", { class: "btn ghost", type: "button", text: "🖨️ להדפיס כרטיסים", onclick: printCards }), el("button", { class: "btn gold", type: "button", text: "▶ הכול מוחבא, מתחילים!", onclick: function () { g.at = 0; g.hints = 0; g.t0 = 0; g.done = false; save(); play(); } })])]),
+    el("p", { class: "fine", text: th.e + " " + th.n + " · " + AGES.filter(function (a) { return a[0] === g.level; })[0][1] + " · " + (g.min ? g.min + " דקות" : "בלי שעון") }));
+}
+function printCards() {
+  var g = S.game, th = T[g.theme], box = $("print");
+  box.replaceChildren.apply(box, g.steps.filter(function (s) { return !s.last; }).map(function (s, i) { return el("div", { class: "pc" }, [el("div", { class: "t", text: th.e }), el("div", { class: "n", text: "כרטיס " + (i + 1) + " · " + th.parts[i % th.parts.length] }), el("div", { class: "c", text: codeTxt(s) }), el("div", { class: "s", text: "הקלידו את הקוד במשחק כדי לקבל את החידה הבאה" })]); }));
+  setTimeout(function () { window.print(); }, 60);
+}
+
+/* ---- the game ---- */
+var GAME = null, CL = 0, typed = [];
+function left() { var g = S.game; if (!g.min || !g.t0) return null; return Math.max(0, g.min * 60 - Math.floor((Date.now() - g.t0) / 1000) + 0); }
+function fmt(s) { return Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2); }
+function play() {
+  var g = S.game, th = T[g.theme]; if (!g.t0) { g.t0 = Date.now(); save(); }
+  GAME = g; typed = [];
+  var box = $("gm") || el("div", { class: "game", id: "gm", role: "dialog", "aria-modal": "true", "aria-label": "חדר הבריחה" });
+  box.style.setProperty("--g1", th.g[0]); box.style.setProperty("--g2", th.g[1]);
+  if (!box.isConnected) document.body.append(box);
+  clearInterval(CL); CL = setInterval(clock, 1000);
+  if (g.at === 0 && !g.seenIntro) return intro();
+  stage();
+}
+function bar() {
+  var g = S.game, l = left();
+  return el("div", { class: "gbar" }, [el("button", { type: "button", "aria-label": "יציאה", text: "✕", onclick: quit }), el("button", { type: "button", "aria-label": MUS.on ? "להשתיק מוזיקה" : "מוזיקה", text: MUS.on ? "🔊" : "🔇", onclick: function (e) { MUS.on = !MUS.on; S.music = MUS.on; save(); e.target.textContent = MUS.on ? "🔊" : "🔇"; } }), el("span", { class: "clock" + (l != null && l < 120 ? " low" : ""), id: "clk", text: l == null ? "∞" : fmt(l) })]);
+}
+function track() { var g = S.game; return el("div", { class: "track", "aria-label": "תחנה " + (g.at + 1) + " מתוך " + g.steps.length }, g.steps.map(function (s, i) { return el("i", { class: i < g.at ? "on" : i === g.at ? "now" : "" }); })); }
+function clock() { var c = $("clk"); if (!c || !S.game) return; var l = left(); if (l == null) return; c.textContent = fmt(l); c.classList.toggle("low", l < 120); if (l > 0 && l <= 10) tick(); if (l === 0 && !S.game.done && !S.game.late) { S.game.late = true; save(); bad(); toast("⏰ הזמן נגמר! אבל אפשר להמשיך עד האוצר 💪"); } }
+function screen(kids) { var box = $("gm"); box.replaceChildren(el("div", { class: "in" }, [bar(), track()].concat(kids))); box.scrollTop = 0; }
+function intro() {
+  var g = S.game, th = T[g.theme];
+  screen([el("div", { class: "big open", text: th.e }), el("div", { class: "story open", text: (KID ? KID + ", " : "") + th.intro }), el("button", { class: "btn gold", type: "button", text: "יוצאים לדרך! 🗝️", onclick: function () { g.seenIntro = true; save(); good(); stage(); } })]);
+  if (g.level === 1) say(th.intro);
+}
+function riddleBox(s) {
+  var p = place(s.pid), g = S.game, parts = [el("div", { class: "k", text: s.last ? "🎁 החידה האחרונה: איפה האוצר?" : "חידה " + (g.at + 1) })];
+  if (s.kind === "riddle") { parts.push(el("div", { class: "q", text: s.q })); if (g.level === 1) parts.push(el("div", { class: "em", text: p[4][1] })); }
+  else if (s.kind === "atbash") { parts.push(el("div", { class: "q", text: "המקום כתוב בצופן אתב״ש: כל אות מתחלפת באות שבצד השני של האלף־בית (א↔ת, ב↔ש, ג↔ר...)." }), el("div", { class: "cipher", text: atbash(p[3]) }), keyAtbash()); }
+  else if (s.kind === "gematria") { parts.push(el("div", { class: "q", text: "כל מספר הוא אות לפי הגימטריה (א=1, ב=2... י=10, כ=20... ק=100). מה המילה?" }), el("div", { class: "cipher", style: "font-size:clamp(22px,7vw,32px);letter-spacing:1px", text: gematria(p[3]) }), keyGem()); }
+  else { parts.push(el("div", { class: "q", text: "האותיות התבלבלו! סדרו אותן ותגלו איפה לחפש:" }), el("div", { class: "cipher", text: scramble(norm(p[3])) })); }
+  return el("div", { class: "scroll open" }, parts);
+}
+function keyAtbash() { var k = el("div", { class: "key", "aria-label": "מפתח אתב״ש" }); for (var i = 0; i < 11; i++) k.append(el("span", {}, [AB[i], el("br"), AB[21 - i]])); return el("details", {}, [el("summary", { text: "🔑 המפתח" }), k]); }
+function keyGem() { var k = el("div", { class: "key", "aria-label": "מפתח גימטריה" }); for (var i = 0; i < 22; i++) k.append(el("span", {}, [AB[i], el("br"), String(GV[i])])); return el("details", {}, [el("summary", { text: "🔑 המפתח" }), k]); }
+function stage() {
+  var g = S.game, s = g.steps[g.at], p = place(s.pid), th = T[g.theme];
+  typed = [];
+  var hint = el("button", { class: "btn ghost sm", type: "button", style: "color:#fff;box-shadow:inset 0 0 0 2px rgba(255,255,255,.3)", text: "💡 רמז", onclick: function () { g.hints++; if (g.t0 && g.min) g.t0 -= 60000; save(); hint.replaceWith(el("div", { class: "story", text: "💡 " + p[4][0] + " " + p[4][1] + (g.min ? " (עלה דקה)" : "") })); } });
+  var read = el("button", { class: "btn ghost sm", type: "button", style: "color:#fff;box-shadow:inset 0 0 0 2px rgba(255,255,255,.3)", text: "🔈 להקריא", onclick: function () { if (!say(s.kind === "riddle" ? s.q : "פתרו את הצופן")) toast("אין קול עברי במכשיר"); } });
+  if (s.last) {
+    screen([riddleBox(s), el("div", { class: "row" }, [read, hint]), el("p", { style: "text-align:center;opacity:.85", text: "כשמצאתם את האוצר, לוחצים:" }), el("button", { class: "btn gold", type: "button", text: "🎁 מצאנו את האוצר!", onclick: finale })]);
+  } else {
+    screen([riddleBox(s), el("div", { class: "row" }, [read, hint]), el("p", { style: "text-align:center;opacity:.85", text: "מצאתם את הכרטיס? הקלידו את הקוד:" }), pad(s)]);
+  }
+  if (g.level === 1 && s.kind === "riddle") say(s.q);
+}
+function pad(s) {
+  var emo = Array.isArray(s.code), slots = el("div", { class: "slots", "aria-live": "polite" }), wrap = el("div", { style: "display:grid;gap:12px" });
+  function draw() { slots.replaceChildren.apply(slots, [0, 1, 2].map(function (i) { return el("span", { class: typed[i] ? "f" : "", text: typed[i] || "" }); })); }
+  function press(k) { if (typed.length >= 3) return; typed.push(k); tone(emo ? 660 + typed.length * 90 : 520 + (+k) * 30, .08, "triangle", .12); draw(); if (typed.length === 3) setTimeout(check, 250); }
+  function check() { var ok = emo ? typed.join("") === s.code.join("") : typed.join("") === s.code; if (ok) return unlock(); bad(); slots.classList.remove("shake"); void slots.offsetWidth; slots.classList.add("shake"); setTimeout(function () { typed = []; draw(); }, 450); }
+  var keys = emo ? EMO : ["1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0", "✓"];
+  var grid = el("div", { class: "pad" }, keys.map(function (k) { return el("button", { type: "button", class: emo ? "em" : "", "aria-label": k === "⌫" ? "מחיקה" : k === "✓" ? "בדיקה" : k, text: k, onclick: function () { if (k === "⌫") { typed.pop(); draw(); } else if (k === "✓") { if (typed.length === 3) check(); } else press(k); } }); }));
+  if (emo) grid.append(el("button", { type: "button", text: "⌫", "aria-label": "מחיקה", onclick: function () { typed.pop(); draw(); } }));
+  draw(); wrap.append(slots, grid); return wrap;
+}
+function unlock() {
+  var g = S.game, th = T[g.theme], part = th.parts[g.at % th.parts.length];
+  good(); confetti(30);
+  g.at++; save();
+  screen([el("div", { class: "big open", text: "🔓" }), el("div", { class: "story open", text: th.got.replace("{p}", part) }), el("button", { class: "btn gold", type: "button", text: g.steps[g.at].last ? "לחידה האחרונה! 🎁" : "לחידה הבאה ←", onclick: stage })]);
+  if (g.level === 1) say(th.got.replace("{p}", part));
+}
+function finale() {
+  var g = S.game, th = T[g.theme], took = Math.round((Date.now() - g.t0) / 60000);
+  g.done = true; save(); clearInterval(CL);
+  [0, 300, 600].forEach(function (d) { setTimeout(function () { good(); confetti(70); }, d); });
+  var first = star();
+  screen([el("div", { class: "chest", text: "💎" }), el("div", { class: "big", text: "ברחתם!" }), el("div", { class: "story", text: th.end }),
+    el("p", { style: "text-align:center;font-size:18px", text: "⏱️ " + took + " דקות" + (g.hints ? " · 💡 " + g.hints + " רמזים" : " · בלי רמזים! 🏅") + (first ? " · ⭐ +3" : "") }),
+    el("div", { class: "row" }, [el("button", { class: "btn gold", type: "button", text: "🔄 עוד משחק", onclick: function () { quit(); setup(); } }), el("button", { class: "btn ghost", type: "button", style: "color:#fff;box-shadow:inset 0 0 0 2px rgba(255,255,255,.3)", text: "סיום", onclick: quit })])]);
+  say(th.end);
+}
+function star() { var d = new Date().toLocaleDateString("en-CA"); if (S.sd === d) return false; S.sd = d; save(); if (IN) try { window.parent.postMessage({ hania: "stars", n: 3, src: "חדר בריחה" }, "*"); } catch (e) {} return true; }
+function quit() { hush(); clearInterval(CL); GAME = null; var b = $("gm"); if (b) b.remove(); home(); }
+function confetti(n) { var c = el("div", { class: "conf", "aria-hidden": "true" }), cols = ["#FFC23D", "#FF6B6B", "#7C5CFF", "#21B573", "#3BA3FF", "#fff"]; for (var i = 0; i < n; i++) { var p = el("i"); p.style.left = rnd(100) + "%"; p.style.background = cols[rnd(cols.length)]; p.style.animationDuration = (1.6 + Math.random() * 1.6) + "s"; p.style.animationDelay = Math.random() * .4 + "s"; c.append(p); } document.body.append(c); setTimeout(function () { c.remove(); }, 3600); }
+var TT = 0; function toast(t) { var x = $("tst") || el("div", { id: "tst", role: "status", style: "position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#FFC23D;color:#2B1C00;font-weight:800;padding:12px 16px;border-radius:14px;z-index:70;max-width:90vw;text-align:center" }); x.textContent = t; if (!x.isConnected) document.body.append(x); clearTimeout(TT); TT = setTimeout(function () { x.remove(); }, 3200); }
+
+home();
+if (window.parent !== window) try { window.parent.postMessage({ hania: "ready", app: "bricha" }, "*"); } catch (e) {}
+// for the tests
+window.__bricha = { atbash: atbash, gematria: gematria, makeGame: makeGame, S: function () { return S; } };
+})();
+</script>
+</body>
+</html>
