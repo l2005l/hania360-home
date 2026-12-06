@@ -249,6 +249,7 @@
     var zc = sAlt > 0 ? mix(zTw, zDay, Math.min(1, sAlt / 10)) : mix(zN, zTw, Math.max(0, 1 - night)), hc = sAlt > 0 ? mix(hTw, hDay, Math.min(1, sAlt / 8)) : mix(hN, hTw, tw);
     gr.addColorStop(0, zc); gr.addColorStop(1, hc);
     g.globalCompositeOperation = "source-over"; g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    if (CAMV.on) { g.clearRect(0, 0, W, H); g.fillStyle = "rgba(0,8,24,.22)"; g.fillRect(0, 0, W, H); }
     // the Sun's glow over the horizon
     var sp = projE(sun.v);
     if (sp && sAlt > -18) {
@@ -334,7 +335,7 @@
         if (label([p[0], p[1] - 15], c.he, mz ? "rgba(245,199,107,.85)" : "rgba(170,185,255,.7)", mz ? 15 : 14, 0, mz ? "600 " : "500 ")) hits.push([p[0], p[1], 3, { cons: c }]); });
       g.globalAlpha = 1;
     }
-    drawGround(sAlt);
+    if (!CAMV.on) drawGround(sAlt);
     // the selected object: a ring
     if (sel && sel.v) { var p3 = projE(sel.v); if (p3) { var pulse = 1 + 0.12 * Math.sin(t / 300); g.strokeStyle = "rgba(245,199,107,.95)"; g.lineWidth = 2; g.beginPath(); g.arc(p3[0], p3[1], 16 * pulse, 0, TAU); g.stroke(); } }
     pointer(d);
@@ -531,6 +532,98 @@
   var toastT = 0;
   function toast(t) { var x = $("toast"); x.textContent = t; x.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(function () { x.classList.remove("on"); }, 2600); }
 
+  // ---------- what's coming up in the sky: eclipses, meteor showers, the Moon beside planets, oppositions, seasons ----------
+  var EVC = null, EVQ = 0;
+  var SHOWERS = [["מטר הקוודרנטידים", 0, 4, 110, "בוטס"], ["מטר הלירידים", 3, 22, 18, "נבל"], ["מטר האטא־אקווארידים", 4, 6, 50, "דלי"], ["מטר הפרסאידים", 7, 12, 100, "פרסאוס"], ["מטר האוריונידים", 9, 21, 20, "אוריון"], ["מטר הלאונידים", 10, 17, 15, "אריה"], ["מטר הגמינידים", 11, 14, 150, "תאומים"], ["מטר האורסידים", 11, 22, 10, "הדובה הקטנה"]];
+  var PLAN = [["Venus", "נוגה"], ["Mars", "מאדים"], ["Jupiter", "צדק"], ["Saturn", "שבתאי"]];
+  function skyEvents() {
+    var key = new Date().toDateString() + S.place.lat; if (EVC && EVC.key === key) return EVC.list;
+    var o = observer(), d0 = new Date(), out = [], horizon = new Date(d0.getTime() + 400 * 864e5);
+    var altAt = function (body, t) { try { var eq = A.Equator(body, t, o, true, true); return A.Horizon(t, o, eq.ra, eq.dec, "normal").altitude; } catch (e) { return -90; } };
+    var evening = function (t) { var x = new Date(t); var p = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Jerusalem", hour: "2-digit", hour12: false }).format(x); x = new Date(x.getTime() + (21 - +p) * 3600e3); return x; };
+    // lunar eclipses
+    try { var le = A.SearchLunarEclipse(d0); for (var i = 0; i < 4 && le.peak.date < horizon; i++) { var up = altAt(A.Body.Moon, le.peak.date) > 0, K = { penumbral: "ליקוי ירח חלש (חצי־צל)", partial: "ליקוי ירח חלקי", total: "ליקוי ירח מלא" }[le.kind];
+      if (up || le.kind !== "penumbral") out.push({ t: le.peak.date, icon: le.kind === "total" ? "🔴" : "🌘", title: K, text: up ? "נראה מכאן! השיא " + when(le.peak.date) + (le.kind === "total" ? ". הירח יהפוך לאדום־נחושת" : "") : "לא נראה מכאן: הירח מתחת לאופק בשיא", body: "Moon", vis: up, big: le.kind !== "penumbral" && up }); le = A.NextLunarEclipse(le.peak); } } catch (e) {}
+    // solar eclipses seen from here (the next two, even years away: they are rare)
+    try { var se = A.SearchLocalSolarEclipse(d0, o); for (var j = 0; j < 2; j++) { var pk = se.peak, pct = Math.round(se.obscuration * 100);
+      out.push({ t: pk.time.date, icon: "🌒", title: se.kind === "total" ? "ליקוי חמה מלא" : se.kind === "annular" ? "ליקוי חמה טבעתי" : "ליקוי חמה חלקי", text: pct + "% מהשמש יוסתר כאן, בשיא " + when(pk.time.date) + ". מסתכלים רק דרך משקפי ליקוי!", body: "Sun", vis: pk.altitude > 0, big: pct >= 30, far: true }); se = A.NextLocalSolarEclipse(pk.time, o); } } catch (e) {}
+    // meteor showers in the coming year, with how much the Moon spoils them
+    SHOWERS.forEach(function (m) { var y = d0.getFullYear(), t = new Date(y, m[1], m[2], 23, 0); if (t < d0 - 864e5) t = new Date(y + 1, m[1], m[2], 23, 0); if (t > horizon) return; var il = 0; try { il = A.Illumination(A.Body.Moon, t).phase_fraction; } catch (e) {}
+      out.push({ t: t, icon: "☄️", title: m[0], text: "עד " + m[3] + " מטאורים בשעה בשמיים חשוכים, מכיוון " + m[4] + ". " + (il < 0.35 ? "הירח לא יפריע השנה, זה זמן טוב!" : il > 0.75 ? "הירח כמעט מלא ויסתיר את החלשים." : "הירח מואר בחלקו.") + " הכי טוב אחרי חצות, הרחק מאורות.", cons: m[4], vis: true, big: m[3] >= 50 && il < 0.5 }); });
+    // the Moon close to a bright planet, the next 45 days (in the evening)
+    try { for (var dd = 0; dd < 45; dd++) { var t1 = evening(d0.getTime() + dd * 864e5), mv = A.GeoVector(A.Body.Moon, t1, true);
+      PLAN.forEach(function (p) { var sep = A.AngleBetween(mv, A.GeoVector(A.Body[p[0]], t1, true)), prev = A.AngleBetween(A.GeoVector(A.Body.Moon, new Date(t1 - 864e5), true), A.GeoVector(A.Body[p[0]], new Date(t1 - 864e5), true)), next = A.AngleBetween(A.GeoVector(A.Body.Moon, new Date(+t1 + 864e5), true), A.GeoVector(A.Body[p[0]], new Date(+t1 + 864e5), true));
+        if (sep < 6 && sep <= prev && sep <= next) out.push({ t: t1, icon: "🌙", title: "הירח ליד " + p[1], text: "רק " + Math.round(sep) + "° ביניהם. " + (altAt(A.Body[p[0]], t1) > 5 ? "רואים אותם יחד בערב בעין." : "קרובים לאופק או מתחתיו בערב: אולי לפני הזריחה."), body: p[0], vis: altAt(A.Body[p[0]], t1) > 5, big: sep < 3 }); }); } } catch (e) {}
+    // two planets close together
+    try { for (var a = 0; a < PLAN.length; a++) for (var b = a + 1; b < PLAN.length; b++) { var best = null; for (var k = 0; k < 365; k += 1) { var tk = evening(d0.getTime() + k * 864e5), s2 = A.AngleBetween(A.GeoVector(A.Body[PLAN[a][0]], tk, true), A.GeoVector(A.Body[PLAN[b][0]], tk, true)); if (s2 < 2.5 && (!best || s2 < best.s)) best = { s: s2, t: tk }; else if (best && s2 > best.s + 1) break; }
+      if (best) out.push({ t: best.t, icon: "✨", title: PLAN[a][1] + " ו" + PLAN[b][1] + " נפגשים", text: "רק " + best.s.toFixed(1) + "° ביניהם, כמו כוכב כפול בוהק.", body: PLAN[a][0], vis: true, big: best.s < 1 }); } } catch (e) {}
+    // planets at their brightest (opposite the Sun)
+    [["Mars", "מאדים"], ["Jupiter", "צדק"], ["Saturn", "שבתאי"]].forEach(function (p) { try { var op = A.SearchRelativeLongitude(A.Body[p[0]], 180, d0); if (op.date < horizon) out.push({ t: evening(op.date), icon: "🪐", title: p[1] + " בשיא הבהירות", text: "מול השמש: עולה בשקיעה ונראה כל הלילה, הכי קרוב והכי בוהק השנה.", body: p[0], vis: true, big: p[0] !== "Saturn" }); } catch (e) {} });
+    // the biggest full moon of the year
+    try { var fm = A.SearchMoonPhase(180, d0, 40), fulls = []; for (var f = 0; f < 13 && fm; f++) { var dist = A.GeoVector(A.Body.Moon, fm.date, false).Length() * 149597870.7; fulls.push({ t: fm.date, km: dist }); fm = A.SearchMoonPhase(180, new Date(fm.date.getTime() + 20 * 864e5), 40); }
+      var sup = fulls.slice().sort(function (x, y) { return x.km - y.km; })[0]; if (sup) out.push({ t: sup.t, icon: "🌕", title: "ירח־על", text: "הירח המלא הכי גדול השנה: " + Math.round(sup.km).toLocaleString("he-IL") + " ק״מ מאיתנו, כ־" + Math.round((405500 / sup.km - 1) * 100) + "% גדול מהירח המלא הכי קטן.", body: "Moon", vis: true, big: true }); } catch (e) {}
+    // equinoxes and solstices
+    try { [d0.getFullYear(), d0.getFullYear() + 1].forEach(function (y) { var s = A.Seasons(y); [[s.mar_equinox, "🌸", "השוויון האביבי", "יום ולילה כמעט שווים. מכאן הימים מתארכים מהלילות."], [s.jun_solstice, "☀️", "היום הארוך בשנה", "השמש הכי גבוהה בצהריים."], [s.sep_equinox, "🍂", "השוויון הסתווי", "יום ולילה כמעט שווים, ומכאן הלילות מתארכים."], [s.dec_solstice, "🌑", "הלילה הארוך בשנה", "השמש הכי נמוכה, ומכאן הימים מתארכים."]].forEach(function (x) { if (x[0].date > d0 && x[0].date < horizon) out.push({ t: x[0].date, icon: x[1], title: x[2], text: x[3] + " " + when(x[0].date) + ".", body: "Sun", vis: true }); }); }); } catch (e) {}
+    out.sort(function (x, y) { return x.t - y.t; });
+    EVC = { key: key, list: out }; return out;
+  }
+
+  function goEvent(e) {
+    closeSheet(); T.off = e.t.getTime() - Date.now(); T.speed = 0; $("play").classList.remove("on"); timeLabel(); bodT = 0; need = 1;
+    var d = now(); updBodies(d, true); frameSetup(d);
+    if (e.body && BOD[e.body]) flyTo(BOD[e.body].v, BOD[e.body].he || e.title); else if (e.cons) { var c = CONS.filter(function (x) { return x.he === e.cons; })[0]; if (c) flyTo(c.v, c.he, 70); }
+    toast("⏩ " + when(d) + " · " + e.title + ". ״עכשיו״ למטה מחזיר להיום");
+  }
+  function eventsSheet() {
+    var list = skyEvents(), box = el("div", { class: "list" });
+    list.forEach(function (e) {
+      var days = Math.round((e.t - Date.now()) / 864e5), w = days <= 0 ? "הלילה" : days === 1 ? "מחר" : days < 60 ? "בעוד " + days + " ימים" : e.t.toLocaleDateString("he-IL", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jerusalem" });
+      box.append(el("button", { type: "button", class: e.big ? "evbig" : "", onclick: function () { goEvent(e); } }, [el("span", { text: e.icon + " " + e.title }), el("small", { text: w + " · " + e.text })]));
+    });
+    var bd = el("button", { class: "btn", type: "button", text: "🎂 השמיים ביום שנולדתי", onclick: birthSheet });
+    sheet("בקרוב בשמיים", "ליקויים, מטרי מטאורים, הירח ליד כוכבי לכת ועוד, מחושבים ל" + S.place.name + ". לוחצים כדי לראות איך זה ייראה.", [], null, null, [bd, box]);
+  }
+  // the sky over your town on the night you were born
+  function birthSheet() {
+    var di = el("input", { type: "date", "aria-label": "תאריך לידה", value: S.bday || "" }), ti = el("input", { type: "time", "aria-label": "שעה", value: S.btime || "21:00" });
+    var go = el("button", { class: "btn", type: "button", text: "✨ להראות", onclick: function () {
+      if (!di.value) return toast("בוחרים תאריך");
+      S.bday = di.value; S.btime = ti.value || "21:00"; save();
+      var a = di.value.split("-"), hm = (ti.value || "21:00").split(":"), t = new Date(Date.UTC(+a[0], a[1] - 1, +a[2], +hm[0], +hm[1]));
+      var off = new Date(t.toLocaleString("en-US", { timeZone: "Asia/Jerusalem" })).getTime() - new Date(t.toLocaleString("en-US", { timeZone: "UTC" })).getTime(); t = new Date(t.getTime() - off);
+      closeSheet(); T.off = t.getTime() - Date.now(); T.speed = 0; $("play").classList.remove("on"); timeLabel(); bodT = 0;
+      var d = now(); updBodies(d, true); frameSetup(d); var m = BOD.Moon, up = BODIES.filter(function (b) { return b[0] !== "Sun" && b[0] !== "Moon" && altOf(BOD[b[0]].v) > 3; }).map(function (b) { return b[1]; });
+      var heb = d.toLocaleDateString("he-u-ca-hebrew", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jerusalem" });
+      if (altOf(m.v) > 0) flyTo(m.v, "הירח", 90); else { cam.az = 180; cam.alt = 40; }
+      need = 1;
+      setTimeout(function () {
+        var share = el("button", { class: "btn", type: "button", text: "📤 לשתף את השמיים", onclick: function () { snap("השמיים מעל " + S.place.name + " בלילה שנולדתי · " + heb); } });
+        sheet("השמיים בלילה שנולדת", heb + " · " + d.toLocaleDateString("he-IL", { day: "numeric", month: "long", year: "numeric" }), [["הירח", phaseName(m.phase, m.frac) + ", " + Math.round(m.frac * 100) + "% מואר" + (altOf(m.v) > 0 ? " ובשמיים" : " ומתחת לאופק")], ["כוכבי לכת בשמיים", up.length ? up.join(", ") : "אף אחד באותה שעה"]], "האור של הכוכבים שראית אז יצא לדרך לפני שנים רבות. חלק ממנו עוד לא הגיע אלינו!", "״עכשיו״ למטה מחזיר להיום.", [share]);
+      }, 1400);
+    } });
+    sheet("🎂 השמיים ביום שנולדתי", "בוחרים תאריך ושעה, ורואים את השמיים מעל " + S.place.name + " באותו רגע", [], null, null, [el("div", { class: "row" }, [di, ti]), go]);
+  }
+  // a picture of the sky as it is on the screen, with a line of text, to send
+  function snap(title) {
+    var c = document.createElement("canvas"), k = Math.min(2, DPR); c.width = W * k; c.height = H * k; var x = c.getContext("2d"); x.drawImage(cv, 0, 0, c.width, c.height);
+    x.scale(k, k); var gr = x.createLinearGradient(0, H - 130, 0, H); gr.addColorStop(0, "rgba(0,0,0,0)"); gr.addColorStop(1, "rgba(0,0,0,.75)"); x.fillStyle = gr; x.fillRect(0, H - 130, W, 130);
+    x.direction = "rtl"; x.textAlign = "center"; x.fillStyle = "#fff"; x.font = "700 18px Rubik, sans-serif"; x.fillText(title, W / 2, H - 52, W - 30); x.fillStyle = "rgba(255,255,255,.7)"; x.font = "500 13px Rubik, sans-serif"; x.fillText("sky.hania360.com", W / 2, H - 28);
+    c.toBlob(function (b) { var f = null; try { f = new File([b], "שמיים.png", { type: "image/png" }); } catch (e) {} if (f && navigator.canShare && navigator.canShare({ files: [f] })) navigator.share({ files: [f], text: title }).catch(function () {}); else { var a = el("a", { href: URL.createObjectURL(b), download: "שמיים.png" }); document.body.append(a); a.click(); setTimeout(function () { a.remove(); }, 800); } }, "image/png");
+  }
+
+  // ---------- the camera behind the sky: point the phone, see the real sky with the names on it ----------
+  var CAMV = { on: false, s: null, v: null, fov: 80 };
+  function camOn(on) {
+    if (on) {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return toast("אין גישה למצלמה בדפדפן הזה");
+      navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false }).then(function (st) {
+        CAMV.s = st; var v = CAMV.v || (CAMV.v = el("video", { playsinline: "", muted: "", autoplay: "", class: "camv" })); v.muted = true; v.srcObject = st; cv.parentNode.insertBefore(v, cv); v.play().catch(function () {});
+        CAMV.on = true; CAMV.fov = cam.fov; cam.fov = 62; document.body.classList.add("ar"); $("camb").classList.add("on"); need = 1; toast("📷 השמיים על המצלמה: כל כוכב מסומן במקום האמיתי שלו");
+      }).catch(function () { toast("לא אושרה גישה למצלמה"); });
+    } else { if (CAMV.s) CAMV.s.getTracks().forEach(function (t) { t.stop(); }); if (CAMV.v) CAMV.v.remove(); if (CAMV.on) cam.fov = CAMV.fov || 80; CAMV.on = false; document.body.classList.remove("ar"); $("camb").classList.remove("on"); need = 1; }
+  }
+  $("camb").addEventListener("click", function () { camOn(!CAMV.on); });
+
   // ---------- the cards: tonight in the sky ----------
   function moonIcon(frac, phase) { var c = document.createElement("canvas"); c.width = c.height = 104; c.style.width = c.style.height = "52px"; var x = c.getContext("2d"); x.translate(52, 52); if (phase > 180) x.scale(-1, 1);
     x.fillStyle = "#2A2C33"; x.beginPath(); x.arc(0, 0, 44, 0, TAU); x.fill(); var k = Math.cos(frac * Math.PI); x.fillStyle = "#F4F1E4"; x.beginPath(); x.arc(0, 0, 44, -Math.PI / 2, Math.PI / 2, false); x.ellipse(0, 0, Math.abs(k) * 44, 44, 0, Math.PI / 2, -Math.PI / 2, k > 0); x.fill(); return c; }
@@ -542,6 +635,8 @@
     var mr = null; try { mr = A.SearchRiseSet(A.Body.Moon, o, +1, d, 1); } catch (e) {}
     var ms = null; try { ms = A.SearchRiseSet(A.Body.Moon, o, -1, d, 1); } catch (e) {}
     var mUp = (function () { frameSetup(d); return altOf(m.v) > 0; })();
+    (function () { if (!EVC) { if (!EVQ) { EVQ = 1; setTimeout(function () { try { skyEvents(); } catch (e) {} drawCards(); }, 2500); } return; } var ev = EVC.list.filter(function (e) { return e.big && e.vis && e.t > Date.now() - 6 * 3600e3; })[0]; if (!ev) return; var days = Math.round((ev.t - Date.now()) / 864e5);
+      list.push(card("gold", "בקרוב בשמיים", ev.title, (days <= 0 ? "הלילה" : days === 1 ? "מחר" : "בעוד " + days + " ימים") + ". לוחצים לכל האירועים, ולשמיים ביום שנולדתם", ev.icon, eventsSheet)); })();
     list.push(card("", "הירח · " + hebDate, phaseName(m.phase, m.frac), Math.round(m.frac * 100) + "% מואר" + (mUp ? (ms ? " · בשמיים עד " + when(ms.date) : "") : (mr ? " · עולה " + when(mr.date) : "")), moonIcon(m.frac, m.phase), function () { flyTo(BOD.Moon.v, "הירח"); openObj({ body: "Moon" }); }));
     // Kiddush Levana
     var lv = levana(d), nowT = Date.now(), kl;
@@ -625,9 +720,9 @@
   }
   function gyroOn(on) {
     if (on) {
-      var start = function () { gyro.on = true; gyro.q = null; $("gyro").classList.add("on"); addEventListener("deviceorientationabsolute", onOri); if (!("ondeviceorientationabsolute" in window)) addEventListener("deviceorientation", onOri); toast("📱 הרימו את הטלפון לשמיים"); setTimeout(function () { if (gyro.on && !gyro.q) { toast("הטלפון הזה לא מדווח על כיוון. אפשר לגרור באצבע."); gyroOn(false); } }, 2500); };
+      var start = function () { gyro.on = true; gyro.q = null; $("gyro").classList.add("on"); $("camb").hidden = false; addEventListener("deviceorientationabsolute", onOri); if (!("ondeviceorientationabsolute" in window)) addEventListener("deviceorientation", onOri); toast("📱 הרימו את הטלפון לשמיים"); setTimeout(function () { if (gyro.on && !gyro.q) { toast("הטלפון הזה לא מדווח על כיוון. אפשר לגרור באצבע."); gyroOn(false); } }, 2500); };
       if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === "function") DeviceOrientationEvent.requestPermission().then(function (p) { if (p === "granted") start(); else toast("לא אושרה גישה לחיישנים"); }).catch(function () {}); else start();
-    } else { gyro.on = false; cam.roll = 0; $("gyro").classList.remove("on"); removeEventListener("deviceorientationabsolute", onOri); removeEventListener("deviceorientation", onOri); need = 1; }
+    } else { gyro.on = false; cam.roll = 0; $("gyro").classList.remove("on"); $("camb").hidden = true; camOn(false); removeEventListener("deviceorientationabsolute", onOri); removeEventListener("deviceorientation", onOri); need = 1; }
   }
   $("gyro").addEventListener("click", function () { gyroOn(!gyro.on); });
 

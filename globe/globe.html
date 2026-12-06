@@ -22,6 +22,7 @@ canvas#g:active{cursor:grabbing}
 #dock{position:fixed;bottom:calc(12px + env(safe-area-inset-bottom,0px));inset-inline:10px;z-index:5;display:flex;justify-content:center;gap:8px;transition:transform .4s,opacity .4s}
 #dock button{flex:1 1 0;max-width:124px;border-radius:20px;padding:9px 4px 8px;display:flex;flex-direction:column;align-items:center;gap:2px;font-family:var(--kid);font-weight:600;font-size:13.5px;cursor:pointer}
 #dock button span{font-size:26px;line-height:1}
+#dock button.on{background:linear-gradient(135deg,rgba(255,209,92,.4),rgba(255,107,139,.35));border-color:#FFD15C}
 #dock.hide{transform:translateY(130%);opacity:0;pointer-events:none}
 /* the country card */
 #card{position:fixed;inset-inline:10px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:8;max-width:520px;margin:0 auto;border-radius:26px;padding:16px 18px;transform:translateY(calc(100% + 30px));transition:transform .45s cubic-bezier(.2,.85,.2,1)}
@@ -88,6 +89,7 @@ canvas#g:active{cursor:grabbing}
 <div id="quiz" class="glass" hidden></div>
 <nav id="dock">
   <button class="glass" type="button" id="dFly"><span>✈️</span>טסים</button>
+  <button class="glass" type="button" id="dAni"><span>🐾</span>חיות</button>
   <button class="glass" type="button" id="dWhere"><span>🎯</span>איפה זה?</button>
   <button class="glass" type="button" id="dFlag"><span>🏳️</span>של מי הדגל?</button>
   <button class="glass" type="button" id="dPass"><span>🛂</span>הדרכון שלי</button>

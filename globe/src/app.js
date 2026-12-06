@@ -138,9 +138,57 @@
     });
     if (SEL && SEL.at && visible(SEL.at)) { var q = proj(SEL.at); if (q) label(flag(SEL.iso) + " " + SEL.he, q[0], q[1] - 4, 17, "#1A1A3A", "#fff"); }
     if (MARK && MARK.pulse && MARK.c.at && visible(MARK.c.at)) { var m = proj(MARK.c.at), k = (performance.now() / 900) % 1; if (m) { g.strokeStyle = "rgba(255,209,92," + (1 - k) + ")"; g.lineWidth = 3; g.beginPath(); g.arc(m[0], m[1], 12 + k * 30, 0, TAU); g.stroke(); } }
+    drawAnimals();
   }
   function label(t, x, y, size, ink, halo) { g.font = "700 " + size + "px Rubik, sans-serif"; g.lineWidth = 4; g.strokeStyle = halo; g.strokeText(t, x, y); g.fillStyle = ink; g.fillText(t, x, y); }
 
+
+  // ---------- animals of the world: where they live, a fact each, and a game ----------
+  var ANIMALS = [
+    ["🦘", "קנגורו", "AU", 134, -25, "קנגורו קופץ עד 9 מטרים בקפיצה אחת, והגור שלו גדל בכיס של אמא."],
+    ["🐨", "קואלה", "AU", 147, -32, "הקואלה ישנה עד 20 שעות ביום, ואוכלת כמעט רק עלי אקליפטוס."],
+    ["🐼", "פנדה", "CN", 104, 31, "הפנדה אוכלת במבוק רוב היום: יותר מ־10 שעות בכל יום!"],
+    ["🐅", "טיגריס", "IN", 79, 22, "לכל טיגריס יש פסים אחרים, כמו טביעת אצבע."],
+    ["🦁", "אריה", "KE", 36.5, 0.5, "את השאגה של אריה שומעים עד 8 קילומטרים."],
+    ["🦓", "זברה", "KE", 38.5, -2.5, "אין שתי זברות עם אותם פסים."],
+    ["🦒", "ג׳ירפה", "TZ", 34.5, -5, "הג׳ירפה היא החיה הגבוהה בעולם, והלשון שלה כחולה־סגולה."],
+    ["🐘", "פיל", "BW", 24, -20, "הפיל האפריקני הוא חיית היבשה הגדולה בעולם."],
+    ["🐪", "גמל", "EG", 29, 26, "הדבשת של הגמל מלאה שומן ולא מים, והיא עוזרת לו לשרוד במדבר."],
+    ["🐧", "פינגווין", "AQ", 20, -76, "אבא פינגווין קיסרי מחמם את הביצה על הרגליים כל החורף."],
+    ["🐻‍❄️", "דוב קוטב", "GL", -42, 74, "מתחת לפרווה הלבנה, העור של דוב הקוטב שחור."],
+    ["🦫", "בונה", "CA", -100, 56, "הבונה בונה סכרים מענפים ובוץ, וגר בבית באמצע המים."],
+    ["🦅", "עיט קירח", "US", -105, 42, "העיט הקירח הוא הסמל של ארצות הברית, והקן שלו ענק."],
+    ["🦙", "לאמה", "PE", -75, -11, "הלאמות חיות גבוה בהרי האנדים, ועוזרות לסחוב משאות."],
+    ["🦜", "תוכי מקאו", "BR", -55, -8, "תוכי המקאו חי ביערות הגשם, ויכול לחיות יותר מ־50 שנה."],
+    ["🦥", "עצלן", "CR", -84, 10, "העצלן כל כך איטי, שאצות ירוקות גדלות לו על הפרווה."],
+    ["🦧", "אורנגאוטן", "ID", 114, 0, "האורנגאוטן בונה לעצמו מיטה חדשה מעלים, למעלה על העץ, בכל ערב."],
+    ["🦎", "דרקון קומודו", "ID", 120, -8.6, "דרקון הקומודו הוא הלטאה הגדולה בעולם: עד 3 מטרים!"],
+    ["🐒", "קוף השלג", "JP", 138, 36.5, "ביפן הקופים מתחממים בחורף במעיינות חמים."],
+    ["🦌", "אייל הצפון", "NO", 18, 68, "לאיילי הצפון, גם לזכרים וגם לנקבות, יש קרניים."],
+    ["🐻", "דוב חום", "RU", 95, 62, "הדוב החום ישן כמעט כל החורף במאורה שלו."],
+    ["🐑", "כבשה", "NZ", 172, -42, "בניו זילנד יש יותר כבשים מאנשים!"],
+    ["🐐", "יעל", "IL", 35.3, 31.45, "היעלים מטפסים על צוקים תלולים במדבר, למשל בעין גדי."],
+  ].map(function (a) { return { e: a[0], he: a[1], iso: a[2], at: [a[3], a[4]], fact: a[5] }; }).filter(function (a) { return C[a.iso]; });
+  var ANI = { on: false, hits: [] };
+  function drawAnimals() {
+    ANI.hits = []; if (!ANI.on) return; var t = performance.now() / 1000;
+    ANIMALS.forEach(function (a, i) { if (!visible(a.at)) return; var p = proj(a.at); if (!p) return; var sz = Math.round(24 + 6 * Math.min(2, V.zoom - 0.8)), y = p[1] - (RM ? 0 : Math.abs(Math.sin(t * 2 + i)) * 6);
+      g.save(); g.globalAlpha = 0.35; g.fillStyle = "#000"; g.beginPath(); g.ellipse(p[0], p[1] + sz * 0.45, sz * 0.4, sz * 0.12, 0, 0, TAU); g.fill(); g.restore();
+      g.font = sz + "px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(a.e, p[0], y); ANI.hits.push([p[0], y, sz * 0.7, a]); });
+  }
+  function animalCard(a) {
+    var c = C[a.iso];
+    sheet(function () { return [el("div", { style: "font-size:84px;text-align:center;line-height:1.1", text: a.e }), el("h2", { style: "text-align:center", text: a.he }),
+      el("p", { class: "sub", style: "text-align:center", text: "גר ב" + (a.iso === "AQ" ? "אנטארקטיקה" : flag(a.iso) + " " + c.he) }), el("div", { class: "fun", text: a.fact }),
+      el("div", { class: "row" }, [HEV ? el("button", { class: "btn ghost", type: "button", text: "🔊 להקשיב", onclick: function () { say(a.he + ". גר ב" + c.he + ". " + a.fact); } }) : null,
+        el("button", { class: "btn gold", type: "button", text: "🎯 איפה גרות החיות?", onclick: function () { closeSheet(); startGame("animal"); } })])]; });
+    if (HEV) say(a.he + ". " + a.fact);
+  }
+  // reading out loud, when the phone has a Hebrew voice
+  var HEV = null;
+  function voices() { try { HEV = speechSynthesis.getVoices().filter(function (v) { return /^(he|iw)/i.test(v.lang); })[0] || null; } catch (e) {} }
+  if ("speechSynthesis" in window) { voices(); try { speechSynthesis.onvoiceschanged = voices; } catch (e) {} }
+  function say(t) { if (!HEV) return; try { speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(t); u.lang = HEV.lang; u.voice = HEV; u.rate = 0.95; speechSynthesis.speak(u); } catch (e) {} }
   // ---------- the loop: inertia, a slow spin when nobody touches, flights and fly-to ----------
   var last = performance.now(), MOVING = false, odd = false;
   function loop(t) {
@@ -151,7 +199,7 @@
       if (Math.abs(V.vx) + Math.abs(V.vy) > 0.001) { V.lon += V.vx * dt; V.lat = clampLat(V.lat - V.vy * dt); V.vx *= 0.94; V.vy *= 0.94; need = 1; }
       else if (!RM && t - V.idle > 5000 && !SEL && !Q) { odd = !odd; if (odd) { V.lon += dt * 0.008; need = 1; MOVING = true; } }
     }
-    if (MARK && MARK.pulse) need = 1;
+    if (MARK && MARK.pulse) need = 1; if (ANI.on && !RM) need = 1;
     if (need) { need = 0; draw(); }
   }
   function clampLat(l) { return Math.max(-80, Math.min(80, l)); }
@@ -177,7 +225,7 @@
   cv.addEventListener("wheel", function (e) { e.preventDefault(); V.zoom = Math.max(0.8, Math.min(7, V.zoom * (1 - e.deltaY * 0.0012))); V.idle = performance.now(); need = 1; }, { passive: false });
   function at(x, y) { var p = proj.invert([x, y]); if (!p || Math.hypot(x - W / 2, y - (H / 2 + (W > H ? 10 : 0))) > BASE * V.zoom) return null; for (var i = 0; i < feats.length; i++) if (feats[i].c && G.geoContains(feats[i], p)) return feats[i].c; return null; }
   function tap(x, y) {
-    if (FLY) return; var c = at(x, y);
+    if (FLY) return; if (ANI.on && !Q) { var hit = null; ANI.hits.forEach(function (h) { if (Math.hypot(h[0] - x, h[1] - y) < h[2]) hit = h[3]; }); if (hit) return animalCard(hit); } var c = at(x, y);
     if (Q) return quizTap(c);
     if (c) open(c); else close();
   }
@@ -192,7 +240,7 @@
       el("div", { class: "hd" }, [el("span", { class: "flag", text: flag(c.iso) }), el("div", null, [el("h2", { text: c.he }), el("div", { class: "sub", text: (CONT[c.cont] || "") + (S.stamps[c.iso] ? " · 🛂 ביקרת כאן" : "") })])]),
       el("div", { class: "facts" }, [el("div", null, ["עיר הבירה", el("b", { text: CAP[c.iso] || "—" })]), el("div", null, ["גודל", el("b", { text: size })]), el("div", null, ["מרחק מאיתנו", el("b", { text: c.iso === "IL" ? "🏠" : d.toLocaleString("he-IL") + " ק״מ" })])]),
       f ? el("div", { class: "fun", text: f[0] + " " + f[1] }) : null,
-      c.iso !== "IL" ? el("div", { class: "row" }, [el("button", { class: "btn gold", type: "button", text: "✈️ לטוס לשם", onclick: function () { fly(c); } })]) : null);
+      el("div", { class: "row" }, [c.iso !== "IL" ? el("button", { class: "btn gold", type: "button", text: "✈️ לטוס לשם", onclick: function () { fly(c); } }) : null, HEV ? el("button", { class: "btn ghost", type: "button", text: "🔊", "aria-label": "להקשיב", onclick: function () { say(c.he + (CAP[c.iso] ? ". עיר הבירה: " + CAP[c.iso] : "") + (f ? ". " + f[1] : "")); } }) : null]));
     card.classList.add("open"); $("dock").classList.add("hide");
   }
   function close() { SEL = null; need = 1; $("card").classList.remove("open"); if (!Q) $("dock").classList.remove("hide"); }
@@ -223,22 +271,28 @@
   var POOL = Object.keys(FACT).filter(function (k) { return C[k] && k !== "IL" && k !== "AQ"; }).concat(["KZ", "DZ", "CD", "LY", "IR", "SD", "ID", "PK", "NG", "CO", "VE", "PL", "UA", "SY", "JO", "IQ", "PH", "VN", "MY", "AF", "TZ"].filter(function (k) { return C[k]; }));
   function pickN(list, n, not) { var a = list.filter(function (x) { return (not || []).indexOf(x) < 0; }), out = []; while (out.length < n && a.length) out.push(a.splice(Math.floor(Math.random() * a.length), 1)[0]); return out; }
   function startGame(kind) {
-    close(); $("dock").classList.add("hide"); Q = { kind: kind, n: 0, ok: 0, total: 10, used: [] }; $("score").hidden = false; nextQ();
+    close(); $("dock").classList.add("hide"); Q = { kind: kind, n: 0, ok: 0, total: kind === "animal" ? Math.min(8, ANIMALS.length - 1) : 10, used: [] }; $("score").hidden = false; nextQ();
   }
   function endGame() {
     var Q0 = Q; Q = null; MARK = null; need = 1; $("quiz").hidden = true; $("score").hidden = true; $("dock").classList.remove("hide");
     var best = S.best[Q0.kind] || 0; if (Q0.ok > best) { S.best[Q0.kind] = Q0.ok; save(); }
     var stars = Q0.ok >= 9 ? "⭐⭐⭐" : Q0.ok >= 6 ? "⭐⭐" : Q0.ok >= 3 ? "⭐" : "💪";
-    sheet(function () { return [el("h2", { text: stars + " " + Q0.ok + " מתוך " + Q0.total }), el("p", { class: "sub", text: Q0.ok > best ? "🏆 שיא חדש!" : "השיא שלך: " + best + " מתוך 10" }),
+    sheet(function () { return [el("h2", { text: stars + " " + Q0.ok + " מתוך " + Q0.total }), el("p", { class: "sub", text: Q0.ok > best ? "🏆 שיא חדש!" : "השיא שלך: " + best + " מתוך " + Q0.total }),
       el("div", { class: "row" }, [el("button", { class: "btn", type: "button", text: "🔁 עוד פעם", onclick: function () { closeSheet(); startGame(Q0.kind); } }), el("button", { class: "btn ghost", type: "button", text: "סיום", onclick: closeSheet })])]; });
     if (Q0.ok >= 6) confetti();
+    if (Q0.ok >= Q0.total / 2 && window.parent !== window) try { window.parent.postMessage({ hania: "stars", n: Q0.ok >= Q0.total - 1 ? 2 : 1, src: "כדור הארץ" }, "*"); } catch (e) {}
   }
   function nextQ() {
     if (!Q) return;
     if (Q.n >= Q.total) return endGame();
     Q.n++; Q.tries = 0; MARK = null; need = 1; $("score").textContent = "⭐ " + Q.ok + " · " + Q.n + "/" + Q.total;
-    var iso = pickN(POOL, 1, Q.used)[0]; Q.used.push(iso); Q.c = C[iso];
     var box = $("quiz"); box.hidden = false;
+    if (Q.kind !== "animal") { var iso = pickN(POOL, 1, Q.used)[0]; Q.used.push(iso); Q.c = C[iso]; }
+    if (Q.kind === "animal") {
+      var pool = ANIMALS.filter(function (x) { return Q.used.indexOf(x.he) < 0 && x.iso !== "AQ"; }); if (!pool.length) return endGame(); var an = pool[Math.floor(Math.random() * pool.length)]; Q.used.push(an.he); Q.c = C[an.iso]; Q.an = an;
+      box.replaceChildren(el("div", { class: "fl", style: "font-size:64px", text: an.e }), el("b", { text: "איפה גר ה" + an.he + "?" }), el("small", { text: "מסובבים את הכדור ונוגעים במדינה" })); if (HEV) say("איפה גר ה" + an.he + "?");
+      goTo(C[pickN(Object.keys(C), 1, [an.iso])[0]].at, 1.05, 900); return;
+    }
     if (Q.kind === "where") {
       box.replaceChildren(el("div", { class: "fl", text: flag(iso) }), el("b", { text: "איפה " + Q.c.he + "?" }), el("small", { text: "מסובבים את הכדור ונוגעים בה" }));
       var r = pickN(Object.keys(C), 1, [iso])[0]; goTo(C[r].at, 1.05, 900);
@@ -256,14 +310,15 @@
     setTimeout(nextQ, right ? 1700 : 2600);
   }
   function quizTap(c) {
-    if (Q.kind !== "where" || !c || Q.answered === Q.n) return;
-    if (c === Q.c) { Q.answered = Q.n; good(); MARK = { c: c, col: "#3DDC97", pulse: true }; need = 1; toast("🎉 נכון! זו " + c.he); setTimeout(nextQ, 1600); return; }
+    if ((Q.kind !== "where" && Q.kind !== "animal") || !c || Q.answered === Q.n) return;
+    if (c === Q.c) { Q.answered = Q.n; good(); MARK = { c: c, col: "#3DDC97", pulse: true }; need = 1; toast(Q.kind === "animal" ? "🎉 נכון! " + Q.an.e + " " + Q.an.fact : "🎉 נכון! זו " + c.he); if (Q.kind === "animal" && HEV) say("נכון! " + Q.an.fact); setTimeout(nextQ, Q.kind === "animal" ? 3200 : 1600); return; }
     Q.tries++; beep([60, 55]); MARK = { c: c, col: "#FF6B8B" }; need = 1;
     var miss = Math.round(G.geoDistance(c.at, Q.c.at) * 6371);
     if (Q.tries < 3) toast("זו " + c.he + " 🙂 " + (miss < 1500 ? "חם! ממש קרוב" : miss < 4000 ? "פושר… עוד קצת" : "קר! רחוק") + " · נסו שוב");
     else { Q.answered = Q.n; toast("הנה " + Q.c.he + "!"); MARK = { c: Q.c, col: "#FFD15C", pulse: true }; goTo(Q.c.at, zoomFor(Q.c), 1100); setTimeout(nextQ, 2800); }
   }
   $("dWhere").addEventListener("click", function () { startGame("where"); });
+  $("dAni").addEventListener("click", function () { ANI.on = !ANI.on; $("dAni").classList.toggle("on", ANI.on); need = 1; if (ANI.on) { close(); goTo([40, 5], 1.1, 1100); toast("🐾 החיות יצאו! נוגעים בחיה כדי להכיר אותה"); } });
   $("dFlag").addEventListener("click", function () { startGame("flag"); });
 
   // ---------- sheets: search, flights, passport ----------

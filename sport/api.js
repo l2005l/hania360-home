@@ -375,10 +375,13 @@ async function esMatch(ctx, eid) {
   const bt = (x) => { const b = box.find((y) => String(y.team && y.team.id) === String((x.team || {}).id)), o = {}; ((b && b.statistics) || []).forEach((s) => { o[s.name] = s.displayValue; }); return o; };
   const bh = bt(H), ba = bt(A), stats = STATS_ES.map(([key, t, u]) => bh[key] != null && ba[key] != null && bh[key] !== "" ? { t, h: bh[key], a: ba[key], u: u || "" } : null).filter(Boolean);
   const gi = d.gameInfo || {}, home = lu("home"), away = lu("away");
+  // each side's last five games: W/D/L from its own side
+  const five = (x) => { const f = (d.lastFiveGames || []).find((y) => String(y.team && y.team.id) === String((x.team || {}).id)); return ((f && f.events) || []).slice(0, 5).map((e) => ({ r: e.gameResult || "", opp: (e.opponent && (e.opponent.displayName || e.opponent.abbreviation)) || "", sc: e.score || "", at: e.atVs || "" })); };
+  const form = { home: five(H), away: five(A) };
   return {
     id: XM + eid, league: slugHe(lg.slug, lg.name), leagueId: lg.slug || null, round: "", ...st,
     home: side(H), away: side(A), events: evs, lineup: home && away ? { home, away } : null, stats: st.done || st.live ? stats : [],
-    venue: (gi.venue && gi.venue.fullName) || "", ref: ((gi.officials || [])[0] || {}).displayName || "", crowd: gi.attendance || null, source: "ESPN",
+    venue: (gi.venue && gi.venue.fullName) || "", ref: ((gi.officials || [])[0] || {}).displayName || "", crowd: gi.attendance || null, source: "ESPN", form,
   };
 }
 async function tsMatch(ctx, tid) {
@@ -488,6 +491,20 @@ async function world(ctx, day) {
   got.forEach((d, i) => { const ms = ((d && d.events) || []).filter((e) => ilDayOf(e.date) === day).map((e) => esRow(e, WORLD[i][1])); if (ms.length) out.push({ id: WORLD[i][0], league: WORLD[i][1], matches: ms.slice(0, 14) }); });
   return { day, leagues: out };
 }
+// the big leagues' tables (ESPN), with the places that go up, down or to Europe coloured as ESPN marks them
+const TABLES = { "eng.1": "פרמייר ליג", "esp.1": "לה ליגה", "ita.1": "סרייה A", "ger.1": "בונדסליגה", "fra.1": "ליג 1", "uefa.champions": "ליגת האלופות" };
+const NOTE_HE = (t) => /champions league/i.test(t) ? (/qual|play/i.test(t) ? "פלייאוף ליגת האלופות" : "ליגת האלופות") : /europa league/i.test(t) ? "הליגה האירופית" : /conference/i.test(t) ? "הקונפרנס ליג" : /relegation play/i.test(t) ? "פלייאוף ירידה" : /relegat/i.test(t) ? "ירידה" : /round of 16|last 16|knockout/i.test(t) ? "לשמינית הגמר" : /play.?off/i.test(t) ? "פלייאוף" : /champion/i.test(t) ? "אליפות" : t;
+async function wtable(ctx, slug) {
+  if (!TABLES[slug]) throw new Error("league");
+  return memo("wt1-" + slug, 900, ctx, async () => {
+    const s = await get(SOC2 + "/" + slug + "/standings", ctx, 900), ents = (s.children || []).flatMap((ch) => (ch.standings && ch.standings.entries) || []), legend = [], seen = {};
+    const rows = ents.map((e) => { const v = {}; (e.stats || []).forEach((x) => { v[x.name] = x.value; }); const t = esTeam(e.team), n = e.note || null, col = n && n.color ? (/^#/.test(n.color) ? n.color : "#" + n.color) : "";
+      if (n && n.description && !seen[n.description]) { seen[n.description] = 1; legend.push({ he: NOTE_HE(n.description), color: col }); }
+      return { pos: v.rank || 0, id: t.id, name: t.name, p: v.gamesPlayed || 0, w: v.wins || 0, d: v.ties || 0, l: v.losses || 0, gf: (v.pointsFor || 0) + ":" + (v.pointsAgainst || 0), pts: v.points || 0, color: col }; }).sort((a, b) => a.pos - b.pos);
+    const uniq = []; legend.forEach((l) => { if (!uniq.some((u) => u.he === l.he)) uniq.push(l); });
+    return { id: slug, league: TABLES[slug], season: (s.children && s.children[0] && s.children[0].standings && s.children[0].standings.seasonDisplayName) || "", table: rows, legend: uniq, source: "ESPN" };
+  });
+}
 // for the alerts: today's games of the teams people follow, in the shape the alarm reads
 export async function dayGames(day, ctx) {
   const w = await world(ctx, day);
@@ -574,6 +591,7 @@ export async function sportApi(request, ctx, env) {
     if (p === "europe") return json(await europe(ctx), 200, 300);
     if (p === "nt") return json(await nt(ctx), 200, 900);
     if (p === "abroad") return json(await abroad(ctx), 200, 1800);
+    if (p === "wtable") return json(await wtable(ctx, url.searchParams.get("l") || "eng.1"), 200, 900);
     if (p === "search") return json(await search(ctx, q.get("q")), 200, 3600);
     if (p === "world") {
       const day = /^\d{8}$/.test(q.get("d") || "") ? q.get("d") : new Date(Date.now() + 2 * 3600e3).toISOString().slice(0, 10).replace(/-/g, "");
