@@ -1,0 +1,620 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>עץ המשפחה החי · הבית שלנו</title>
+<meta name="description" content="עץ משפחה חי: תמונות, סיפורים, תאריכים עבריים, ימי הולדת ויארצייט, המשפחה במספרים וסרט משפחתי עם מוזיקה. הכול נשמר רק בטלפון.">
+<meta name="theme-color" content="#221A3A">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700;900&family=Rubik:wght@400;500;700;800&display=swap">
+<style>
+:root{--d1:#2A1B3D;--d2:#17223F;--panel:rgba(30,24,58,.86);--line:rgba(255,226,160,.14);--ink:#F6F1FF;--mut:#B9B0D6;--gold:#E9B949;--gold2:#FFD98A;--sage:#9CD3B4;--rose:#F2A7B8;--r:18px}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;height:100%;color:var(--ink);font-family:Rubik,system-ui,sans-serif;background:radial-gradient(120% 80% at 50% 0%,#3B2756 0%,var(--d1) 38%,var(--d2) 100%) fixed;overflow:hidden;-webkit-text-size-adjust:100%}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
+.view{position:fixed;inset:0 0 calc(64px + env(safe-area-inset-bottom)) 0;overflow:auto}
+#vtree{overflow:hidden;touch-action:none}
+.hdr{position:absolute;top:calc(10px + env(safe-area-inset-top));inset-inline:12px;display:flex;align-items:center;gap:8px;z-index:4;pointer-events:none}
+.hdr h1{margin:0;font:900 22px/1.1 "Frank Ruhl Libre",serif;letter-spacing:.2px;text-shadow:0 2px 16px rgba(0,0,0,.4)}
+.hdr small{display:block;color:var(--mut);font:500 13px Rubik}
+.hdr .sp{flex:1}
+.hdr button{pointer-events:auto;height:40px;padding:0 14px;border-radius:12px;background:rgba(255,255,255,.07);border:1px solid var(--line);font:700 14px Rubik}
+#world{position:absolute;left:50%;top:46%;transform-origin:0 0;will-change:transform}
+#edges{position:absolute;overflow:visible;left:0;top:0;width:1px;height:1px}
+#edges path{fill:none;stroke:url(#gl);stroke-width:2.4;stroke-linecap:round;opacity:.9;filter:drop-shadow(0 0 5px rgba(233,185,73,.55))}
+#edges path.cpl{stroke-dasharray:2 5;stroke-width:2}
+#edges path.draw{animation:draw 1.1s cubic-bezier(.3,.6,.2,1) both}
+@keyframes draw{from{stroke-dashoffset:var(--len)}to{stroke-dashoffset:0}}
+.node{position:absolute;left:0;top:0;width:96px;margin:-38px 0 0 -48px;display:flex;flex-direction:column;align-items:center;gap:5px;transition:transform .75s cubic-bezier(.2,.75,.2,1),opacity .5s;text-align:center}
+.node.new{opacity:0}
+.node .ph{width:68px;height:68px;border-radius:50%;display:grid;place-items:center;font:800 24px Rubik;color:#2A1B3D;background:var(--c,#C9B8F0) center/cover no-repeat;box-shadow:0 0 0 3px var(--ring,var(--gold)),0 8px 22px rgba(0,0,0,.35);transition:box-shadow .3s,transform .3s}
+.node.m .ph{--c:#B8D8F2}.node.f .ph{--c:#F5C7D3}
+.node.dead .ph{--ring:#8D86A8;filter:saturate(.55)}
+.node.focus .ph{width:86px;height:86px;font-size:30px;box-shadow:0 0 0 4px var(--gold2),0 0 34px rgba(255,217,138,.55),0 10px 28px rgba(0,0,0,.4);animation:breathe 4s ease-in-out infinite}
+@keyframes breathe{50%{box-shadow:0 0 0 4px var(--gold2),0 0 48px rgba(255,217,138,.8),0 10px 28px rgba(0,0,0,.4)}}
+.node.small .ph{width:52px;height:52px;font-size:18px}
+.node b{font:700 14px/1.15 "Frank Ruhl Libre",serif;max-width:104px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 1px 8px rgba(0,0,0,.6)}
+.node span{font:500 11.5px Rubik;color:var(--mut);white-space:nowrap}
+.node .me{position:absolute;top:-6px;inset-inline-end:8px;background:var(--gold);color:#2A1B3D;font:800 10px Rubik;border-radius:8px;padding:2px 6px}
+.ghost .ph{background:transparent;border:2px dashed rgba(255,217,138,.5);box-shadow:none;color:var(--gold2);font:700 26px Rubik}
+.ghost b{color:var(--gold2);font:600 13px Rubik}
+.tabs{position:fixed;inset:auto 0 0 0;height:calc(64px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);display:flex;background:rgba(20,16,40,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);z-index:6}
+.tabs button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:600 12px Rubik;color:var(--mut)}
+.tabs button i{font-style:normal;font-size:21px;transition:transform .25s}
+.tabs button[aria-selected=true]{color:var(--gold2)}
+.tabs button[aria-selected=true] i{transform:translateY(-2px) scale(1.12)}
+.page{max-width:640px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 16px 30px}
+.page h2{font:900 28px/1.15 "Frank Ruhl Libre",serif;margin:4px 0 6px}
+.page .lead{color:var(--mut);margin:0 0 16px;line-height:1.5}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.list li{display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px 12px}
+.av{width:46px;height:46px;flex:none;border-radius:50%;display:grid;place-items:center;font:800 17px Rubik;color:#2A1B3D;background:#C9B8F0 center/cover}
+.list .tx{flex:1;min-width:0}
+.list b{display:block;font:700 16px "Frank Ruhl Libre",serif}
+.list small{display:block;color:var(--mut);font-size:13px;line-height:1.4}
+.when{font:800 13px Rubik;color:var(--gold2);white-space:nowrap;text-align:center}
+.when big{display:block;font:900 22px Rubik;color:var(--ink)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:46px;padding:0 18px;border-radius:14px;background:linear-gradient(135deg,var(--gold2),var(--gold));color:#2A1B3D;font:800 15px Rubik;box-shadow:0 8px 22px rgba(233,185,73,.25)}
+.btn.ghost{background:rgba(255,255,255,.07);color:var(--ink);border:1px solid var(--line);box-shadow:none}
+.btn.sm{height:34px;padding:0 12px;font-size:13px;border-radius:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px}
+.stat big{display:block;font:900 34px/1 Rubik;color:var(--gold2);font-variant-numeric:tabular-nums}
+.stat span{display:block;margin-top:6px;color:var(--mut);font-size:13.5px;line-height:1.35}
+.stat.w{grid-column:1/-1}
+.sheet{position:fixed;inset-inline:0;bottom:0;z-index:8;max-width:560px;margin:0 auto;background:#241C45;border:1px solid var(--line);border-bottom:0;border-radius:24px 24px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .35s cubic-bezier(.2,.8,.2,1);max-height:84vh;overflow:auto}
+.sheet.on{transform:none}
+.scrim{position:fixed;inset:0;z-index:7;background:rgba(10,8,25,.45);opacity:0;pointer-events:none;transition:opacity .3s}
+.scrim.on{opacity:1;pointer-events:auto}
+.who{display:flex;gap:14px;align-items:center}
+.who .av{width:84px;height:84px;font-size:30px;box-shadow:0 0 0 3px var(--gold)}
+.who h3{margin:0;font:900 25px/1.15 "Frank Ruhl Libre",serif}
+.who p{margin:4px 0 0;color:var(--mut);font-size:14px;line-height:1.45}
+.story{margin:14px 0 4px;padding:12px 14px;border-inline-start:3px solid var(--gold);background:rgba(255,255,255,.04);border-radius:10px;font:500 16px/1.6 "Frank Ruhl Libre",serif;white-space:pre-wrap}
+.facts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
+.facts div{background:rgba(255,255,255,.05);border-radius:12px;padding:9px 11px}
+.facts b{display:block;font:700 15px Rubik}
+.facts span{color:var(--mut);font-size:12.5px}
+.acts{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:6px}
+dialog{border:1px solid var(--line);border-radius:22px;background:#241C45;color:var(--ink);padding:0;width:min(520px,94vw);max-height:92vh}
+dialog::backdrop{background:rgba(10,8,25,.6)}
+dialog form{padding:18px 16px;display:grid;gap:12px}
+dialog h3{margin:0;font:900 22px "Frank Ruhl Libre",serif}
+label{display:grid;gap:5px;font:600 13.5px Rubik;color:var(--mut)}
+input,select,textarea{background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:12px;padding:11px 12px;color:var(--ink);width:100%}
+textarea{min-height:84px;resize:vertical;font-family:"Frank Ruhl Libre",serif;font-size:16px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.seg{display:flex;gap:6px}
+.seg button{flex:1;height:42px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid var(--line);font-weight:700}
+.seg button[aria-pressed=true]{background:rgba(255,217,138,.18);border-color:var(--gold);color:var(--gold2)}
+.chk{display:flex;align-items:center;gap:8px;color:var(--ink);font-weight:500}
+.chk input{width:20px;height:20px;accent-color:var(--gold)}
+.photo{display:flex;align-items:center;gap:12px}
+.photo .av{width:64px;height:64px}
+.hint{color:var(--gold2);font-size:13px;min-height:1em}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translate(-50%,20px);z-index:20;background:#3A2D63;border:1px solid var(--line);border-radius:14px;padding:10px 16px;font-weight:700;opacity:0;transition:.3s;pointer-events:none;white-space:nowrap}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.hello{position:fixed;inset:0 0 calc(64px + env(safe-area-inset-bottom));display:grid;place-items:center;z-index:5;padding:20px;text-align:center}
+.hello h2{font:900 clamp(34px,9vw,52px)/1.05 "Frank Ruhl Libre",serif;margin:0 0 12px}
+.hello p{color:var(--mut);max-width:32ch;margin:0 auto 22px;line-height:1.55;font-size:17px}
+.seed{width:120px;height:120px;margin:0 auto 18px;border-radius:50%;display:grid;place-items:center;font-size:54px;background:radial-gradient(circle,rgba(255,217,138,.35),transparent 70%);animation:breathe2 3.5s ease-in-out infinite}
+@keyframes breathe2{50%{transform:scale(1.08)}}
+.demo{position:absolute;top:calc(58px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:4;background:rgba(233,185,73,.16);border:1px solid var(--gold);color:var(--gold2);border-radius:999px;padding:6px 12px;font:700 13px Rubik;display:flex;gap:8px;align-items:center;white-space:nowrap}
+.demo button{color:var(--ink);text-decoration:underline;font-weight:800}
+.zoom{position:absolute;inset-inline-start:12px;bottom:14px;z-index:4;display:flex;flex-direction:column;gap:6px}
+.zoom button{width:42px;height:42px;border-radius:12px;background:rgba(255,255,255,.08);border:1px solid var(--line);font:800 18px Rubik}
+.film{display:grid;place-items:center;gap:14px}
+.film canvas{width:min(300px,70vw);aspect-ratio:9/16;border-radius:18px;box-shadow:0 20px 50px rgba(0,0,0,.45);background:#1B1433}
+.bar{height:8px;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden;width:min(300px,70vw)}
+.bar b{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),var(--gold2));transition:width .2s}
+.rec{position:fixed;inset:0;z-index:30;background:rgba(14,10,30,.92);display:grid;place-items:center;align-content:center;gap:14px;padding:20px;text-align:center}
+.rec video{width:min(300px,70vw);border-radius:16px}
+@media (prefers-reduced-motion:reduce){.node,.sheet,#edges path.draw{transition:none;animation:none}.node.focus .ph,.seed{animation:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="gl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD98A"/><stop offset="1" stop-color="#E9B949"/></linearGradient></defs></svg>
+
+<section class="view" id="vtree" role="tabpanel" aria-label="העץ">
+  <div class="hdr"><div><h1 id="title">עץ המשפחה</h1><small id="sub"></small></div><span class="sp"></span><button id="bme" type="button">🏠 אני</button></div>
+  <div class="demo" id="demo" hidden>זו משפחה לדוגמה <button type="button" id="demoGo">להתחיל את העץ שלי</button></div>
+  <div id="world"><svg id="edges"></svg></div>
+  <div class="zoom"><button type="button" id="zin" aria-label="הגדלה">+</button><button type="button" id="zout" aria-label="הקטנה">−</button></div>
+  <div class="hello" id="hello" hidden><div><div class="seed" aria-hidden="true">🌱</div><h2>כל עץ מתחיל<br>במישהו אחד</h2><p>מוסיפים את עצמכם, ומשם מגדלים: הורים, סבים, ילדים ונכדים. עם תמונות, סיפורים ותאריכים עבריים.</p>
+    <div class="row" style="justify-content:center"><button class="btn" type="button" id="start">🌳 להתחיל ממני</button><button class="btn ghost" type="button" id="tryDemo">לראות דוגמה</button></div></div></div>
+</section>
+
+<section class="view" id="vdates" role="tabpanel" hidden><div class="page"><h2>📅 התאריכים של המשפחה</h2><p class="lead">ימי הולדת עבריים, יארצייט וימי נישואין, לפי התאריך העברי. מוסיפים ליומן בלחיצה.</p><ul class="list" id="dates"></ul></div></section>
+<section class="view" id="vfilm" role="tabpanel" hidden><div class="page film"><h2 style="justify-self:stretch">🎬 הסרט של המשפחה</h2><p class="lead" style="justify-self:stretch">סרט קצר עם מוזיקה: הדורות אחד אחרי השני, עם התמונות והשמות. מכינים ושולחים לקבוצה של המשפחה.</p><canvas id="fc" width="720" height="1280"></canvas><div class="row" style="justify-content:center"><button class="btn" type="button" id="frec">🎬 להכין סרטון</button><button class="btn ghost" type="button" id="fplay">▶ תצוגה</button></div></div></section>
+<section class="view" id="vnums" role="tabpanel" hidden><div class="page"><h2>✨ המשפחה במספרים</h2><p class="lead">מה העץ שלכם מספר.</p><div class="stats" id="stats"></div></div></section>
+<section class="view" id="vmore" role="tabpanel" hidden><div class="page"><h2>⚙️ גיבוי ושיתוף</h2><p class="lead">העץ נשמר רק בטלפון הזה. כדי שלא ילך לאיבוד, ושגם אחרים במשפחה יוכלו לראות ולהוסיף, שומרים קובץ ושולחים אותו.</p>
+  <div class="card" style="display:grid;gap:10px">
+    <button class="btn" type="button" id="exp">📤 לשמור או לשלוח את העץ</button>
+    <label class="btn ghost" style="display:flex;cursor:pointer">📥 לפתוח עץ מקובץ<input type="file" id="imp" accept=".json,application/json" hidden></label>
+    <button class="btn ghost" type="button" id="poster">🖼️ תמונה של העץ להדפסה</button>
+    <button class="btn ghost" type="button" id="wipe" style="color:#FFB3B3">🗑️ למחוק את כל העץ מהטלפון</button>
+  </div>
+  <p class="lead" style="margin-top:14px;font-size:13.5px">כשפותחים קובץ, אנשים שכבר יש בעץ מתעדכנים, וחדשים מתווספים. שום דבר לא נשלח לשרת.</p></div></section>
+
+<nav class="tabs" role="tablist">
+  <button role="tab" data-v="tree" aria-selected="true"><i>🌳</i>העץ</button>
+  <button role="tab" data-v="dates" aria-selected="false"><i>📅</i>תאריכים</button>
+  <button role="tab" data-v="film" aria-selected="false"><i>🎬</i>סרט</button>
+  <button role="tab" data-v="nums" aria-selected="false"><i>✨</i>במספרים</button>
+  <button role="tab" data-v="more" aria-selected="false"><i>⚙️</i>גיבוי</button>
+</nav>
+
+<div class="scrim" id="scrim"></div>
+<section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="פרטים"></section>
+
+<dialog id="dlg"><form method="dialog" id="pf">
+  <h3 id="ptitle">אדם חדש</h3>
+  <div class="photo"><div class="av" id="pav">📷</div><div class="row"><label class="btn ghost sm" style="display:flex;cursor:pointer">📷 תמונה<input type="file" id="pphoto" accept="image/*" hidden></label><button class="btn ghost sm" type="button" id="pnophoto" hidden>להסיר</button></div></div>
+  <div class="two"><label>שם פרטי<input id="pfirst" required maxlength="40" autocomplete="off"></label><label>שם משפחה<input id="plast" maxlength="40" autocomplete="off"></label></div>
+  <div class="seg" id="psex"><button type="button" data-v="m" aria-pressed="false">זכר</button><button type="button" data-v="f" aria-pressed="false">נקבה</button></div>
+  <label id="lmaiden" hidden>שם משפחה לפני הנישואין<input id="pmaiden" maxlength="40"></label>
+  <div class="two"><label>תאריך לידה<input type="date" id="pborn"></label><label>או רק שנה<input type="number" id="pyear" min="1700" max="2100" inputmode="numeric" placeholder="1950"></label></div>
+  <label class="chk"><input type="checkbox" id="pafter">נולד/ה אחרי השקיעה</label>
+  <div class="hint" id="pheb"></div>
+  <label class="chk"><input type="checkbox" id="pdead">נפטר/ה</label>
+  <div id="ddead" hidden style="display:grid;gap:8px"><div class="two"><label>תאריך פטירה<input type="date" id="pdied"></label><label>או רק שנה<input type="number" id="pdyear" min="1700" max="2100" inputmode="numeric"></label></div><label class="chk"><input type="checkbox" id="pdafter">אחרי השקיעה</label><div class="hint" id="pdheb"></div></div>
+  <label>מקום לידה<input id="pplace" maxlength="60" placeholder="למשל: בגדד, תל אביב, קייב"></label>
+  <label id="lother" hidden>ההורה השני<select id="pother"></select></label>
+  <label id="lwed" hidden>תאריך החתונה (אם יודעים)<input type="date" id="pwed"></label>
+  <label>הסיפור (מה כדאי שהנכדים יידעו)<textarea id="pstory" maxlength="2000"></textarea></label>
+  <div class="row" style="justify-content:space-between"><button class="btn ghost" type="button" id="pcancel">ביטול</button><button class="btn" type="submit" id="psave">שמירה</button></div>
+</form></dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+/*MP4FIX*/
+</script>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const RM = matchMedia("(prefers-reduced-motion: reduce)").matches, IN = window.parent !== window;
+const el = (t, a, k) => { const e = document.createElement(t); for (const n in a || {}) { if (a[n] == null) continue; if (n.startsWith("on")) e.addEventListener(n.slice(2), a[n]); else if (n === "text") e.textContent = a[n]; else e.setAttribute(n, a[n]); } (k || []).forEach((c) => c != null && e.append(c)); return e; };
+let tt; const toast = (t) => { const x = $("toast"); x.textContent = t; x.classList.add("on"); clearTimeout(tt); tt = setTimeout(() => x.classList.remove("on"), 2600); };
+
+/* ---------- the Hebrew calendar (the browser's) ---------- */
+const HEF = new Intl.DateTimeFormat("en-u-ca-hebrew", { day: "numeric", month: "long", year: "numeric" });
+const heb = (d) => { const o = {}; HEF.formatToParts(d).forEach((p) => { o[p.type] = p.value; }); return { d: +o.day, m: o.month, y: +(o.year || o.relatedYear) }; };
+const GEM = [[400, "ת"], [300, "ש"], [200, "ר"], [100, "ק"], [90, "צ"], [80, "פ"], [70, "ע"], [60, "ס"], [50, "נ"], [40, "מ"], [30, "ל"], [20, "כ"], [10, "י"], [9, "ט"], [8, "ח"], [7, "ז"], [6, "ו"], [5, "ה"], [4, "ד"], [3, "ג"], [2, "ב"], [1, "א"]];
+const letters = (n) => { let o = ""; while (n > 0) { if (n === 15) { o += "טו"; break; } if (n === 16) { o += "טז"; break; } for (const g of GEM) if (n >= g[0]) { o += g[1]; n -= g[0]; break; } } return o.replace("שמד", "שדמ").replace(/רע$/, "ער").replace("רצח", "רחצ"); };
+const gem = (n) => { const o = letters(n); return o.length > 1 ? o.slice(0, -1) + "״" + o.slice(-1) : o + "׳"; };
+const HM = { Tishri: "תשרי", Heshvan: "חשוון", Kislev: "כסלו", Tevet: "טבת", Shevat: "שבט", Adar: "אדר", "Adar I": "אדר א׳", "Adar II": "אדר ב׳", Nisan: "ניסן", Iyar: "אייר", Sivan: "סיוון", Tamuz: "תמוז", Av: "אב", Elul: "אלול" };
+const hebTxt = (h, yr) => gem(h.d) + " ב" + (HM[h.m] || h.m) + (yr === false ? "" : " " + gem(h.y % 1000));
+const leap = (y) => (7 * y + 1) % 19 < 7;
+const monthIn = (m, y, kind) => { if (m === "Adar" && leap(y)) return kind === "y" ? "Adar I" : "Adar II"; if ((m === "Adar I" || m === "Adar II") && !leap(y)) return "Adar"; return m; };
+const noon = (d) => { const x = new Date(d); x.setHours(12, 0, 0, 0); return x; };
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const ymd = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+const fmt = (d) => d.getDate() + "." + (d.getMonth() + 1) + "." + d.getFullYear();
+const parseD = (s) => { const a = String(s || "").split("-"); return a.length === 3 ? noon(new Date(+a[0], a[1] - 1, +a[2])) : null; };
+function hebFind(m, day, from, kind) { let d = noon(from), prev = heb(addDays(d, -1)); for (let i = 0; i < 400; i++) { const h = heb(d), mm = monthIn(m, h.y, kind); if (h.m === mm && h.d === day) return d; if (day === 30 && h.d === 1 && prev.m === mm && prev.d === 29) return d; prev = h; d = addDays(d, 1); } return null; }
+const hebOf = (date, after) => { const d = parseD(date); return d ? heb(after ? addDays(d, 1) : d) : null; };
+const DOW = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"];
+
+/* ---------- the family, in this phone (IndexedDB, photos included) ---------- */
+let DB = null, P = new Map(), META = {}, DEMO = false;
+const idb = () => new Promise((ok, no) => { const r = indexedDB.open("etz", 1); r.onupgradeneeded = () => r.result.createObjectStore("p", { keyPath: "id" }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+const tx = (mode, fn) => new Promise((ok, no) => { const t = DB.transaction("p", mode), s = t.objectStore("p"), r = fn(s); t.oncomplete = () => ok(r && r.result); t.onerror = () => no(t.error); });
+async function load() { try { DB = await idb(); const all = await tx("readonly", (s) => s.getAll()); (all || []).forEach((p) => P.set(p.id, p)); } catch (e) { DB = null; } try { META = JSON.parse(localStorage.getItem("etz.meta")) || {}; } catch (e) { META = {}; } }
+const saveMeta = () => { if (!DEMO) try { localStorage.setItem("etz.meta", JSON.stringify(META)); } catch (e) {} };
+async function put(p) { P.set(p.id, p); if (DB && !DEMO) await tx("readwrite", (s) => s.put(p)).catch(() => toast("לא הצלחנו לשמור בטלפון")); }
+async function del(id) { P.delete(id); if (DB && !DEMO) await tx("readwrite", (s) => s.delete(id)).catch(() => {}); }
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const blank = (o) => Object.assign({ id: uid(), first: "", last: "", maiden: "", sex: "", born: "", year: "", after: false, dead: false, died: "", dyear: "", dafter: false, place: "", story: "", photo: "", parents: [], spouses: [], wed: {} }, o || {});
+
+/* ---------- relations ---------- */
+const get = (id) => P.get(id);
+const parentsOf = (p) => (p.parents || []).map(get).filter(Boolean);
+const spousesOf = (p) => (p.spouses || []).map(get).filter(Boolean);
+const childrenOf = (p) => [...P.values()].filter((c) => (c.parents || []).includes(p.id)).sort(byBirth);
+const siblingsOf = (p) => { const ps = p.parents || []; if (!ps.length) return []; return [...P.values()].filter((s) => s.id !== p.id && (s.parents || []).some((x) => ps.includes(x))).sort(byBirth); };
+const bYear = (p) => p.born ? +p.born.slice(0, 4) : +p.year || 0;
+const dYear = (p) => p.died ? +p.died.slice(0, 4) : +p.dyear || 0;
+const byBirth = (a, b) => (bYear(a) || 9999) - (bYear(b) || 9999);
+const name = (p) => p ? (p.first + (p.last ? " " + p.last : "")).trim() : "";
+const initials = (p) => (p.first || "?").slice(0, 1) + (p.last ? p.last.slice(0, 1) : "");
+const years = (p) => { const b = bYear(p), d = dYear(p); return p.dead ? (b ? b : "?") + "–" + (d || "?") : b ? "נולד" + (p.sex === "f" ? "ה" : "") + " ב־" + b : ""; };
+const ageOf = (p) => { const b = parseD(p.born); if (!b) { const y = bYear(p); return y ? new Date().getFullYear() - y : null; } const n = new Date(); let a = n.getFullYear() - b.getFullYear(); if (n.getMonth() < b.getMonth() || (n.getMonth() === b.getMonth() && n.getDate() < b.getDate())) a--; return a; };
+const relWord = (p, fem) => ({ father: "אבא", mother: "אמא", parent: "הורה" })[p] || p;
+
+/* ---------- laying the tree out around one person ---------- */
+const NW = 112, ROW = 168;
+function layout(fid) {
+  const F = get(fid), nodes = [], edges = [], ghosts = [], at = new Map();
+  const add = (p, x, y, kind) => { if (!p || at.has(p.id)) return; at.set(p.id, [x, y]); nodes.push({ id: p.id, x, y, kind }); };
+  add(F, 0, 0, "focus");
+  // ancestors, three generations up; each pair of parents is centered over their child
+  const SPAN = [0, 470, 236, 122];
+  const up = (p, gen, x) => {
+    if (gen > 3) return;
+    const ps = parentsOf(p).sort((a, b) => (a.sex === "m" ? -1 : 1) - (b.sex === "m" ? -1 : 1)), y = -gen * ROW, sp = SPAN[gen] / 2;
+    const slots = ps.length === 1 ? [ps[0].sex === "f" ? x - sp : x + sp] : [x + sp, x - sp];
+    ps.forEach((q, i) => { add(q, slots[i], y, gen === 3 ? "small" : ""); up(q, gen + 1, slots[i]); });
+    if (ps.length) { const [cx, cy] = at.get(p.id), mx = ps.length === 2 ? x : slots[0]; if (ps.length === 2) edges.push({ k: "cpl", d: `M${slots[0]},${y} C${slots[0] - sp * 0.4},${y + 20} ${slots[1] + sp * 0.4},${y + 20} ${slots[1]},${y}` }); edges.push({ d: `M${mx},${y + (ps.length === 2 ? 15 : 40)} C${mx},${(y + cy) / 2} ${cx},${(y + cy) / 2} ${cx},${cy - 46}` }); }
+    if (gen === 1 && p.id === fid) { const has = new Set(ps.map((q) => q.sex)); if (!has.has("m") && ps.length < 2) ghosts.push({ x: x + sp, y, label: "אבא", act: () => edit(null, { rel: "parent", of: fid, sex: "m" }) }); if (!has.has("f") && ps.length < 2) ghosts.push({ x: x - sp, y, label: "אמא", act: () => edit(null, { rel: "parent", of: fid, sex: "f" }) }); }
+  };
+  up(F, 1, 0);
+  // spouses beside the focus, siblings on the other side
+  const sps = spousesOf(F);
+  sps.forEach((s, i) => { add(s, -(i + 1) * NW * 1.15, 0, ""); edges.push({ k: "cpl", d: `M${-(i) * NW * 1.15 - 40},6 L${-(i + 1) * NW * 1.15 + 40},6` }); });
+  if (!sps.length) ghosts.push({ x: -NW * 1.15, y: 0, label: F.sex === "f" ? "בן זוג" : F.sex === "m" ? "בת זוג" : "בן/בת זוג", act: () => edit(null, { rel: "spouse", of: fid }) });
+  const sib = siblingsOf(F), pm = parentsOf(F).length;
+  sib.forEach((s, i) => { const x = (i + 1) * NW * 1.02 + 30; add(s, x, 0, "small"); if (pm) edges.push({ d: `M0,${-ROW + 15} C0,${-ROW / 2} ${x},${-ROW / 2} ${x},-36` }); });
+  // descendants, three generations down, each family under its couple
+  const width = (p, g) => { const k = g < 3 ? childrenOf(p) : []; return Math.max(NW * (g === 0 ? 1 : 1 + Math.min(1, spousesOf(p).length) * 0.9), k.reduce((s, c) => s + width(c, g + 1), 0)); };
+  const down = (p, g, x0, y) => {
+    if (g >= 3) return;
+    const kids = childrenOf(p); if (!kids.length) return;
+    const [px] = at.get(p.id), sp = g === 0 ? (sps[0] ? at.get(sps[0].id) : null) : (spousesOf(p)[0] ? at.get(spousesOf(p)[0].id) : null), mx = sp ? (px + sp[0]) / 2 : px;
+    const total = kids.reduce((s, c) => s + width(c, g + 1), 0); let cx = mx + total / 2;
+    kids.forEach((c) => { const w = width(c, g + 1), x = cx - w / 2; cx -= w; const ny = y + ROW, s2 = spousesOf(c)[0], hasS = s2 && !at.has(s2.id), xs = hasS ? x + NW * 0.45 : x;
+      add(c, xs, ny, g >= 1 ? "small" : ""); if (hasS) { add(s2, x - NW * 0.45, ny, "small"); edges.push({ k: "cpl", d: `M${xs - 30},${ny + 4} L${x - NW * 0.45 + 30},${ny + 4}` }); }
+      edges.push({ d: `M${mx},${y + 20} C${mx},${y + ROW / 2} ${xs},${y + ROW / 2} ${xs},${ny - 46}` }); down(c, g + 1, x, ny); });
+  };
+  down(F, 0, 0, 0);
+  ghosts.push({ x: (childrenOf(F).length ? -999 : sps.length ? -NW * 0.575 : 0), y: ROW, label: F.sex === "f" ? "ילד/ה" : "ילד/ה", act: () => edit(null, { rel: "child", of: fid }), hide: childrenOf(F).length > 0 });
+  return { nodes, edges, ghosts: ghosts.filter((g) => !g.hide) };
+}
+
+/* ---------- drawing it, with the moves animated ---------- */
+const V = { x: 0, y: 0, s: 1 }, EL = new Map();
+const world = $("world"), svg = $("edges");
+const setView = (anim) => { world.style.transition = anim && !RM ? "transform .7s cubic-bezier(.2,.75,.2,1)" : "none"; world.style.transform = `translate(${V.x}px,${V.y}px) scale(${V.s})`; };
+function photoStyle(p) { return p.photo ? "background-image:url(" + p.photo + ")" : ""; }
+function render(first) {
+  const fid = META.focus && get(META.focus) ? META.focus : META.me;
+  if (!fid || !get(fid)) { $("hello").hidden = false; EL.forEach((n) => n.remove()); EL.clear(); svg.innerHTML = ""; $("title").textContent = "עץ המשפחה"; $("sub").textContent = ""; return; }
+  $("hello").hidden = true;
+  const F = get(fid), L = layout(fid), keep = new Set();
+  $("title").textContent = F.last ? "משפחת " + F.last : "עץ המשפחה"; $("sub").textContent = P.size + " " + (P.size === 1 ? "אדם" : "אנשים") + " בעץ";
+  const dist = (n) => Math.round(Math.hypot(n.x, n.y) / 150);
+  L.nodes.forEach((n) => {
+    const p = get(n.id); keep.add(n.id); let e = EL.get(n.id);
+    if (!e) { e = el("button", { class: "node new", type: "button" }); e.addEventListener("click", () => { if (!moved) sheet(n.id); }); world.append(e); EL.set(n.id, e); e.style.transform = `translate(${n.x * 0.2}px,${n.y * 0.2}px) scale(.3)`; requestAnimationFrame(() => setTimeout(() => { e.classList.remove("new"); e.style.transform = `translate(${n.x}px,${n.y}px)`; }, first && !RM ? 120 + dist(n) * 160 : 30)); }
+    else e.style.transform = `translate(${n.x}px,${n.y}px)`;
+    e.className = "node " + (p.sex || "") + (p.dead ? " dead" : "") + (n.kind === "focus" ? " focus" : n.kind === "small" ? " small" : "");
+    e.setAttribute("aria-label", name(p) + (p.dead ? " ז״ל" : ""));
+    e.replaceChildren(el("div", { class: "ph", style: photoStyle(p), text: p.photo ? "" : initials(p) }), el("b", { text: p.first || "?" }), el("span", { text: p.dead ? years(p) + " ז״ל" : bYear(p) ? String(bYear(p)) : p.last || "" }), p.id === META.me ? el("i", { class: "me", text: "אני" }) : null);
+  });
+  // ghosts: the next people to add
+  world.querySelectorAll(".ghost").forEach((g) => g.remove());
+  L.ghosts.forEach((g, i) => { const e = el("button", { class: "node ghost new", type: "button", "aria-label": "להוסיף " + g.label, onclick: g.act }, [el("div", { class: "ph", text: "+" }), el("b", { text: g.label })]); e.style.transform = `translate(${g.x}px,${g.y}px)`; world.append(e); setTimeout(() => e.classList.remove("new"), RM ? 0 : 700 + i * 120); });
+  EL.forEach((e, id) => { if (!keep.has(id)) { e.style.opacity = 0; setTimeout(() => { e.remove(); }, 450); EL.delete(id); } });
+  svg.innerHTML = "";
+  L.edges.forEach((ed, i) => { const p = document.createElementNS("http://www.w3.org/2000/svg", "path"); p.setAttribute("d", ed.d); if (ed.k) p.setAttribute("class", ed.k); svg.append(p);
+    if (!RM && !ed.k) { const len = Math.ceil(p.getTotalLength()); p.style.strokeDasharray = len; p.style.setProperty("--len", len); p.style.animationDelay = (first ? 200 + i * 70 : 380) + "ms"; p.classList.add("draw"); } });
+  if (first) { const box = $("vtree").getBoundingClientRect(); V.s = Math.min(1, box.width / 760); V.x = 0; V.y = 0; setView(false); }
+}
+function focusOn(id) { META.focus = id; saveMeta(); V.x = 0; V.y = 0; setView(true); render(false); }
+
+/* ---------- pan and pinch ---------- */
+let moved = false; const pts = new Map(); let start = null;
+const tree = $("vtree");
+tree.addEventListener("pointerdown", (e) => { pts.set(e.pointerId, [e.clientX, e.clientY]); moved = false; start = { x: V.x, y: V.y, s: V.s, pts: new Map(pts) }; });
+tree.addEventListener("pointermove", (e) => {
+  if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, [e.clientX, e.clientY]);
+  const a = [...pts.values()], b = [...start.pts.values()];
+  if (a.length === 1 && b.length) { const dx = a[0][0] - b[0][0], dy = a[0][1] - b[0][1]; if (Math.hypot(dx, dy) > 6) moved = true; if (moved) { V.x = start.x + dx; V.y = start.y + dy; setView(false); } }
+  else if (a.length >= 2 && b.length >= 2) { moved = true; const d0 = Math.hypot(b[0][0] - b[1][0], b[0][1] - b[1][1]), d1 = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]); V.s = Math.max(0.3, Math.min(2.2, start.s * d1 / (d0 || 1))); setView(false); }
+});
+const up = (e) => { pts.delete(e.pointerId); start = { x: V.x, y: V.y, s: V.s, pts: new Map(pts) }; };
+tree.addEventListener("pointerup", up); tree.addEventListener("pointercancel", up);
+tree.addEventListener("wheel", (e) => { e.preventDefault(); V.s = Math.max(0.3, Math.min(2.2, V.s * (e.deltaY < 0 ? 1.1 : 0.9))); setView(false); }, { passive: false });
+$("zin").onclick = () => { V.s = Math.min(2.2, V.s * 1.25); setView(true); }; $("zout").onclick = () => { V.s = Math.max(0.3, V.s / 1.25); setView(true); };
+$("bme").onclick = () => { if (META.me) focusOn(META.me); };
+
+/* ---------- one person's card ---------- */
+function closeSheet() { $("sheet").classList.remove("on"); $("scrim").classList.remove("on"); }
+$("scrim").onclick = closeSheet;
+function sheet(id) {
+  const p = get(id); if (!p) return;
+  const hb = hebOf(p.born, p.after), hd = p.dead ? hebOf(p.died, p.dafter) : null, age = ageOf(p), f = p.sex === "f";
+  const facts = [];
+  if (hb) facts.push(["נולד" + (f ? "ה" : "") + " ב" + hebTxt(hb), fmt(parseD(p.born))]); else if (bYear(p)) facts.push([String(bYear(p)), "שנת לידה"]);
+  if (!p.dead && age != null) facts.push([age + "", "שנים"]);
+  if (p.dead) facts.push([hd ? hebTxt(hd) : String(dYear(p) || "?"), "נפטר" + (f ? "ה" : "") + (p.died ? " ב־" + fmt(parseD(p.died)) : "")]);
+  if (p.dead && hd) { const n = hebFind(hd.m, hd.d, new Date(), "y"); if (n) facts.push([fmt(addDays(n, -1)) + " בערב", "היארצייט הבא"]); }
+  if (p.place) facts.push([p.place, "מקום לידה"]);
+  const kids = childrenOf(p), gk = kids.reduce((s, c) => s + childrenOf(c).length, 0);
+  if (kids.length) facts.push([kids.length + (gk ? " · " + gk + " נכדים" : ""), "ילדים"]);
+  const s = $("sheet");
+  s.replaceChildren(
+    el("div", { class: "who" }, [el("div", { class: "av", style: photoStyle(p), text: p.photo ? "" : initials(p) }), el("div", {}, [el("h3", { text: name(p) + (p.dead ? " ז״ל" : "") }), el("p", { text: [p.maiden ? "לבית " + p.maiden : "", relLine(p)].filter(Boolean).join(" · ") })])]),
+    p.story ? el("div", { class: "story", text: p.story }) : null,
+    facts.length ? el("div", { class: "facts" }, facts.map(([b, t]) => el("div", {}, [el("b", { text: b }), el("span", { text: t })]))) : null,
+    el("div", { class: "acts" }, [
+      META.focus !== id ? el("button", { class: "btn", type: "button", text: "🎯 העץ של " + (p.first || ""), onclick: () => { closeSheet(); focusOn(id); } }) : null,
+      el("button", { class: "btn ghost", type: "button", text: "✏️ עריכה", onclick: () => { closeSheet(); edit(id); } }),
+      el("button", { class: "btn ghost", type: "button", text: "➕ הורה", onclick: () => { closeSheet(); edit(null, { rel: "parent", of: id }); } }),
+      el("button", { class: "btn ghost", type: "button", text: "➕ ילד/ה", onclick: () => { closeSheet(); edit(null, { rel: "child", of: id }); } }),
+      el("button", { class: "btn ghost", type: "button", text: "➕ בן/בת זוג", onclick: () => { closeSheet(); edit(null, { rel: "spouse", of: id }); } }),
+      el("button", { class: "btn ghost", type: "button", text: "➕ אח/ות", onclick: () => { closeSheet(); if (!(p.parents || []).length) return toast("קודם מוסיפים הורה, ואז אחים"); edit(null, { rel: "sibling", of: id }); } }),
+      id !== META.me ? el("button", { class: "btn ghost", type: "button", text: "🏠 זה אני", onclick: () => { META.me = id; saveMeta(); closeSheet(); render(false); toast("מעכשיו " + p.first + " הוא ״אני״"); } }) : null,
+      el("button", { class: "btn ghost", type: "button", style: "color:#FFB3B3", text: "🗑️ להסיר", onclick: () => remove(id) }),
+    ]));
+  s.classList.add("on"); $("scrim").classList.add("on");
+}
+function relLine(p) {
+  const me = META.me && get(META.me); if (!me || me.id === p.id) return p.id === META.me ? "זה אני" : "";
+  const f = p.sex === "f";
+  if ((me.parents || []).includes(p.id)) return f ? "אמא שלי" : "אבא שלי";
+  if ((me.spouses || []).includes(p.id)) return f ? "אשתי" : "בעלי";
+  if ((p.parents || []).includes(me.id)) return f ? "הבת שלי" : "הבן שלי";
+  if (siblingsOf(me).some((s) => s.id === p.id)) return f ? "אחותי" : "אחי";
+  if (parentsOf(me).some((q) => (q.parents || []).includes(p.id))) return f ? "סבתא שלי" : "סבא שלי";
+  if (childrenOf(me).some((c) => (p.parents || []).includes(c.id))) return f ? "הנכדה שלי" : "הנכד שלי";
+  return "";
+}
+async function remove(id) {
+  const p = get(id); if (!confirm("להסיר את " + name(p) + " מהעץ?")) return;
+  for (const q of P.values()) { let ch = false; if ((q.parents || []).includes(id)) { q.parents = q.parents.filter((x) => x !== id); ch = true; } if ((q.spouses || []).includes(id)) { q.spouses = q.spouses.filter((x) => x !== id); delete (q.wed || {})[id]; ch = true; } if (ch) await put(q); }
+  await del(id); if (META.focus === id) META.focus = META.me; if (META.me === id) { META.me = [...P.keys()][0] || null; META.focus = META.me; } saveMeta(); closeSheet(); render(false);
+}
+
+/* ---------- adding and editing ---------- */
+let ED = null;
+function edit(id, ctx) {
+  const p = id ? get(id) : null, base = get(ctx && ctx.of);
+  ED = { id, ctx: ctx || {}, photo: p ? p.photo : "", sex: p ? p.sex : (ctx && ctx.sex) || "" };
+  const T = { parent: "הורה של ", child: "ילד/ה של ", spouse: "בן/בת הזוג של ", sibling: "אח/ות של " };
+  $("ptitle").textContent = p ? "עריכה: " + name(p) : ctx && ctx.rel ? "➕ " + T[ctx.rel] + (base ? base.first : "") : ctx && ctx.self ? "🌱 נתחיל ממך" : "אדם חדש";
+  $("pfirst").value = p ? p.first : ""; $("plast").value = p ? p.last : ctx && (ctx.rel === "child" || ctx.rel === "sibling" || (ctx.rel === "parent" && ED.sex === "m")) && base ? base.last : "";
+  $("pmaiden").value = p ? p.maiden : ""; $("pborn").value = p ? p.born : ""; $("pyear").value = p ? p.year : ""; $("pafter").checked = !!(p && p.after);
+  $("pdead").checked = !!(p && p.dead); $("pdied").value = p ? p.died : ""; $("pdyear").value = p ? p.dyear : ""; $("pdafter").checked = !!(p && p.dafter);
+  $("pplace").value = p ? p.place : ""; $("pstory").value = p ? p.story : ""; $("pwed").value = "";
+  // a child's other parent: one of the spouses, or nobody known
+  const other = ctx && ctx.rel === "child" && base ? spousesOf(base) : [];
+  $("lother").hidden = !other.length; $("pother").replaceChildren(...other.map((s) => el("option", { value: s.id, text: name(s) })), el("option", { value: "", text: "לא בעץ" }));
+  $("lwed").hidden = !(ctx && ctx.rel === "spouse");
+  paintEdit(); $("dlg").showModal(); setTimeout(() => $("pfirst").focus(), 50);
+}
+function paintEdit() {
+  [...$("psex").children].forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === ED.sex)));
+  $("lmaiden").hidden = ED.sex !== "f"; $("ddead").hidden = !$("pdead").checked;
+  const av = $("pav"); av.style.backgroundImage = ED.photo ? "url(" + ED.photo + ")" : ""; av.textContent = ED.photo ? "" : "📷"; $("pnophoto").hidden = !ED.photo;
+  const h = $("pborn").value ? hebOf($("pborn").value, $("pafter").checked) : null; $("pheb").textContent = h ? "בתאריך העברי: " + hebTxt(h) : "";
+  const hd = $("pdied").value ? hebOf($("pdied").value, $("pdafter").checked) : null; $("pdheb").textContent = hd ? "בתאריך העברי: " + hebTxt(hd) + (/Adar/.test(hd.m) ? ". בשנה מעוברת היארצייט באדר א׳ (יש שנוהגים גם באדר ב׳)." : "") : "";
+}
+$("psex").onclick = (e) => { const b = e.target.closest("button"); if (b) { ED.sex = b.dataset.v; paintEdit(); } };
+["pborn", "pafter", "pdead", "pdied", "pdafter"].forEach((k) => $(k).addEventListener("input", paintEdit));
+$("pcancel").onclick = () => $("dlg").close();
+$("pnophoto").onclick = () => { ED.photo = ""; paintEdit(); };
+// a photo: the middle square, 360 pixels, kept small in the phone
+$("pphoto").onchange = (e) => {
+  const f = e.target.files && e.target.files[0]; if (!f) return;
+  const img = new Image(), url = URL.createObjectURL(f);
+  img.onload = () => { const s = Math.min(img.width, img.height), c = document.createElement("canvas"); c.width = c.height = 360; c.getContext("2d").drawImage(img, (img.width - s) / 2, (img.height - s) / 2.6, s, s, 0, 0, 360, 360); ED.photo = c.toDataURL("image/jpeg", 0.82); URL.revokeObjectURL(url); paintEdit(); };
+  img.onerror = () => toast("לא הצלחנו לפתוח את התמונה"); img.src = url; e.target.value = "";
+};
+$("pf").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const first = $("pfirst").value.trim(); if (!first) return $("pfirst").focus();
+  if (DEMO) { toast("זו דוגמה. כדי לשמור, מתחילים עץ משלכם"); $("dlg").close(); return; }
+  const p = ED.id ? get(ED.id) : blank();
+  Object.assign(p, { first, last: $("plast").value.trim(), maiden: ED.sex === "f" ? $("pmaiden").value.trim() : "", sex: ED.sex, born: $("pborn").value, year: $("pborn").value ? "" : $("pyear").value, after: $("pafter").checked,
+    dead: $("pdead").checked, died: $("pdead").checked ? $("pdied").value : "", dyear: $("pdead").checked && !$("pdied").value ? $("pdyear").value : "", dafter: $("pdafter").checked, place: $("pplace").value.trim(), story: $("pstory").value.trim(), photo: ED.photo });
+  const c = ED.ctx, base = get(c.of);
+  if (!ED.id && base) {
+    if (c.rel === "parent") { base.parents = (base.parents || []).concat(p.id).slice(-2); const other = parentsOf(base).find((q) => q.id !== p.id); if (other) { p.spouses = [other.id]; other.spouses = [...new Set((other.spouses || []).concat(p.id))]; await put(other); } await put(base); }
+    if (c.rel === "child") { const o = $("pother").value; p.parents = [base.id].concat(o ? [o] : []); }
+    if (c.rel === "spouse") { p.spouses = [base.id]; base.spouses = [...new Set((base.spouses || []).concat(p.id))]; if ($("pwed").value) { p.wed = { [base.id]: $("pwed").value }; base.wed = Object.assign(base.wed || {}, { [p.id]: $("pwed").value }); } await put(base); }
+    if (c.rel === "sibling") p.parents = (base.parents || []).slice();
+  }
+  await put(p);
+  if (c.self) { META.me = p.id; META.focus = p.id; saveMeta(); }
+  $("dlg").close(); render(!!c.self);
+  if (!ED.id) toast(p.first + " נוסף" + (p.sex === "f" ? "ה" : "") + " לעץ 🌿");
+});
+
+/* ---------- the dates ---------- */
+function occasions(days) {
+  const now = noon(new Date()), out = [];
+  for (const p of P.values()) {
+    const hb = hebOf(p.born, p.after);
+    if (!p.dead && hb) { const n = hebFind(hb.m, hb.d, now, "b"); if (n) out.push({ p, at: n, t: "b", e: "🎂", what: "יום הולדת עברי " + (heb(n).y - hb.y), h: hebTxt({ d: hb.d, m: monthIn(hb.m, heb(n).y, "b") }, false) }); }
+    if (!p.dead && p.born) { const b = parseD(p.born); let n = noon(new Date(now.getFullYear(), b.getMonth(), b.getDate())); if (n < now) n = noon(new Date(now.getFullYear() + 1, b.getMonth(), b.getDate())); out.push({ p, at: n, t: "g", e: "🎈", what: "יום הולדת " + (n.getFullYear() - b.getFullYear()), h: "לפי הלוח הלועזי" }); }
+    const hd = p.dead ? hebOf(p.died, p.dafter) : null;
+    if (hd) { const n = hebFind(hd.m, hd.d, addDays(now, 1), "y"); if (n) out.push({ p, at: n, t: "y", e: "🕯️", what: (heb(n).y - hd.y === 1 ? "היארצייט הראשון" : "יארצייט " + (heb(n).y - hd.y)) + ", מתחיל בערב שלפני", h: hebTxt({ d: hd.d, m: monthIn(hd.m, heb(n).y, "y") }, false) }); }
+    for (const [sid, w] of Object.entries(p.wed || {})) { if (sid < p.id || !w) continue; const s = get(sid); if (!s) continue; const b = parseD(w); let n = noon(new Date(now.getFullYear(), b.getMonth(), b.getDate())); if (n < now) n = noon(new Date(now.getFullYear() + 1, b.getMonth(), b.getDate())); out.push({ p, s, at: n, t: "w", e: "💍", what: (n.getFullYear() - b.getFullYear()) + " שנות נישואין", h: "עם " + s.first }); }
+  }
+  return out.filter((o) => (o.at - now) / 864e5 <= days).sort((a, b) => a.at - b.at);
+}
+function dates() {
+  const box = $("dates"), list = occasions(366), now = noon(new Date()); box.innerHTML = "";
+  if (!list.length) { box.append(el("li", {}, [el("div", { class: "tx" }, [el("b", { text: "עוד אין תאריכים" }), el("small", { text: "מוסיפים תאריכי לידה (ופטירה) לאנשים בעץ, והם יופיעו כאן לפי הלוח העברי." })])])); return; }
+  list.slice(0, 40).forEach((o) => {
+    const d = Math.round((o.at - now) / 864e5), when = d === 0 ? "היום" : d === 1 ? "מחר" : d;
+    box.append(el("li", {}, [el("div", { class: "av", style: photoStyle(o.p), text: o.p.photo ? "" : initials(o.p) }),
+      el("div", { class: "tx" }, [el("b", { text: o.e + " " + name(o.p) + (o.p.dead ? " ז״ל" : "") }), el("small", { text: o.what + " · " + o.h + " · יום " + DOW[(o.t === "y" ? addDays(o.at, -1) : o.at).getDay()] + " " + fmt(o.t === "y" ? addDays(o.at, -1) : o.at) })]),
+      el("div", { class: "when" }, [typeof when === "number" ? el("big", { text: String(when) }) : null, el("span", { text: typeof when === "number" ? "ימים" : when }), el("button", { class: "btn ghost sm", type: "button", text: "ליומן", style: "margin-top:4px", onclick: () => ics(o) })])]));
+  });
+}
+function ics(o) {
+  const d = o.t === "y" ? addDays(o.at, -1) : o.at, s = ymd(d).replace(/-/g, ""), e = ymd(addDays(d, 1)).replace(/-/g, "");
+  const rule = o.t === "g" || o.t === "w" ? ["RRULE:FREQ=YEARLY"] : [];
+  const body = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Hania360//Etz//HE", "BEGIN:VEVENT", "UID:" + s + "-" + o.p.id + o.t + "@bayit.hania360.com", "DTSTAMP:" + new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z", "DTSTART;VALUE=DATE:" + s, "DTEND;VALUE=DATE:" + e, ...rule, "SUMMARY:" + (o.e + " " + name(o.p) + " · " + o.what + " · " + o.h).replace(/[,;]/g, " "), "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+  const a = el("a", { href: URL.createObjectURL(new Blob([body], { type: "text/calendar" })), download: "etz-date.ics" }); document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+
+/* ---------- the family in numbers ---------- */
+function gens() { // generations: the longest parent-to-child chain
+  const memo = new Map(), depth = (p, seen) => { if (memo.has(p.id)) return memo.get(p.id); if (seen.has(p.id)) return 1; seen.add(p.id); const d = 1 + Math.max(0, ...parentsOf(p).map((q) => depth(q, seen))); memo.set(p.id, d); return d; };
+  return Math.max(0, ...[...P.values()].map((p) => depth(p, new Set())));
+}
+function nums() {
+  const box = $("stats"); box.innerHTML = ""; const all = [...P.values()]; if (!all.length) { box.append(el("div", { class: "stat w" }, [el("span", { text: "כשיהיו אנשים בעץ, כאן יופיע מה הוא מספר." })])); return; }
+  const living = all.filter((p) => !p.dead), withB = all.filter((p) => bYear(p)), oldest = withB.slice().sort(byBirth)[0], youngest = withB.slice().sort(byBirth).pop();
+  const oldLiving = living.filter((p) => bYear(p)).sort(byBirth)[0];
+  const lives = all.filter((p) => p.dead && bYear(p) && dYear(p)).map((p) => dYear(p) - bYear(p)), avg = lives.length ? Math.round(lives.reduce((s, x) => s + x, 0) / lives.length) : 0;
+  const cnt = (arr) => { const m = {}; arr.filter(Boolean).forEach((x) => { m[x] = (m[x] || 0) + 1; }); return Object.entries(m).sort((a, b) => b[1] - a[1]); };
+  const names = cnt(all.map((p) => p.first)), places = cnt(all.map((p) => p.place)), lasts = cnt(all.map((p) => p.last));
+  const desc = (p, s = new Set()) => { childrenOf(p).forEach((c) => { if (!s.has(c.id)) { s.add(c.id); desc(c, s); } }); return s.size; };
+  const top = all.map((p) => [p, desc(p)]).sort((a, b) => b[1] - a[1])[0];
+  const span = oldest && youngest ? bYear(youngest) - bYear(oldest) : 0;
+  const S = [
+    [all.length, "אנשים בעץ" + (living.length !== all.length ? ", " + living.length + " מהם איתנו" : "")], [gens(), "דורות"],
+    span ? [span, "שנים בין " + oldest.first + " (" + bYear(oldest) + ") ל" + youngest.first + " (" + bYear(youngest) + ")"] : null,
+    top && top[1] ? [top[1], "צאצאים ל" + name(top[0]) + (top[0].dead ? " ז״ל" : "")] : null,
+    oldLiving ? [ageOf(oldLiving), "שנים ל" + oldLiving.first + ", הכי מבוגר" + (oldLiving.sex === "f" ? "ת" : "") + " במשפחה היום"] : null,
+    avg ? [avg, "שנים בממוצע חיו אלה שכבר אינם"] : null,
+    places.length ? [places.length, "מקומות לידה" + (places.length > 1 ? ", הכי הרבה ב" + places[0][0] : ": " + places[0][0]), true] : null,
+    names[0] && names[0][1] > 1 ? [names[0][1], "פעמים השם " + names[0][0] + " בעץ"] : null,
+    lasts.length > 1 ? [lasts.length, "שמות משפחה: " + lasts.slice(0, 4).map((x) => x[0]).join(", "), true] : null,
+  ].filter(Boolean);
+  S.forEach(([n, t, w], i) => { const b = el("big", { text: "0" }), c = el("div", { class: "stat" + (w || i === 0 ? " w" : "") }, [b, el("span", { text: t })]); box.append(c); countUp(b, n, i); });
+}
+function countUp(b, n, i) { if (RM || typeof n !== "number") { b.textContent = n; return; } const t0 = performance.now() + i * 90; const step = (t) => { const k = Math.min(1, Math.max(0, (t - t0) / 900)); b.textContent = Math.round(n * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); }
+
+/* ---------- the film: generations one after another, with music made here ---------- */
+const FC = $("fc"), FG = FC.getContext("2d"), IMG = new Map();
+function imgOf(p) { if (!p.photo) return null; let i = IMG.get(p.id); if (!i || i.src !== p.photo) { i = new Image(); i.src = p.photo; IMG.set(p.id, i); } return i.complete ? i : null; }
+function filmPlan() {
+  const fid = META.focus && get(META.focus) ? META.focus : META.me, lv = new Map(), q = [[fid, 0]];
+  while (q.length) { const [id, g] = q.shift(); if (lv.has(id) || !get(id)) continue; lv.set(id, g); const p = get(id); parentsOf(p).forEach((x) => q.push([x.id, g - 1])); childrenOf(p).forEach((x) => q.push([x.id, g + 1])); spousesOf(p).forEach((x) => q.push([x.id, g])); siblingsOf(p).forEach((x) => q.push([x.id, g])); }
+  const by = new Map(); lv.forEach((g, id) => { if (!by.has(g)) by.set(g, []); by.get(g).push(get(id)); });
+  const order = [...by.keys()].sort((a, b) => a - b), F = get(fid);
+  const LBL = (g) => g <= -3 ? "הסבים של הסבים" : g === -2 ? "הסבים והסבתות" : g === -1 ? "ההורים" : g === 0 ? (F ? "הדור של " + F.first : "הדור שלנו") : g === 1 ? "הילדים" : g === 2 ? "הנכדים" : "הנינים";
+  const scenes = [{ k: "title", d: 3.6 }].concat(order.map((g) => ({ k: "gen", g, people: by.get(g).sort(byBirth).slice(0, 9), label: LBL(g), d: 3.8 }))).concat([{ k: "end", d: 4.4 }]);
+  let t = 0; scenes.forEach((s) => { s.t0 = t; t += s.d; });
+  return { scenes, total: t, F, count: lv.size, gens: order.length };
+}
+function roundImg(g, p, x, y, r, a) {
+  g.save(); g.globalAlpha = a; g.beginPath(); g.arc(x, y, r + 6, 0, 7); g.fillStyle = "#FFD98A"; g.shadowColor = "rgba(255,217,138,.7)"; g.shadowBlur = 24; g.fill(); g.shadowBlur = 0;
+  g.beginPath(); g.arc(x, y, r, 0, 7); g.closePath(); g.clip(); const im = imgOf(p);
+  if (im) g.drawImage(im, x - r, y - r, r * 2, r * 2); else { g.fillStyle = p.sex === "f" ? "#F5C7D3" : p.sex === "m" ? "#B8D8F2" : "#C9B8F0"; g.fillRect(x - r, y - r, r * 2, r * 2); g.fillStyle = "#2A1B3D"; g.font = "800 " + Math.round(r * 0.75) + "px Rubik"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(initials(p), x, y + 2); }
+  g.restore();
+}
+const ease = (k) => 1 - Math.pow(1 - Math.max(0, Math.min(1, k)), 3);
+function filmFrame(plan, t) {
+  const g = FG, W = 720, H = 1280; const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#3B2756"); bg.addColorStop(0.45, "#2A1B3D"); bg.addColorStop(1, "#17223F"); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  // drifting golden motes
+  for (let i = 0; i < 40; i++) { const x = (i * 131.7 + t * (8 + i % 5) * 3) % W, y = H - ((i * 211.3 + t * (14 + i % 7) * 4) % H); g.fillStyle = "rgba(255,217,138," + (0.08 + (i % 4) * 0.05) + ")"; g.beginPath(); g.arc(x, y, 1.5 + (i % 3), 0, 7); g.fill(); }
+  const s = plan.scenes.find((x) => t >= x.t0 && t < x.t0 + x.d) || plan.scenes[plan.scenes.length - 1], k = t - s.t0, fade = Math.min(1, k / 0.6, (s.d - k) / 0.5);
+  g.textAlign = "center"; g.textBaseline = "alphabetic"; g.direction = "rtl";
+  if (s.k === "title") {
+    g.globalAlpha = fade; g.fillStyle = "#FFD98A"; g.font = "600 34px Rubik"; g.fillText("🌳 עץ המשפחה", W / 2, 470);
+    g.fillStyle = "#F6F1FF"; g.font = "900 92px 'Frank Ruhl Libre', serif"; g.fillText(plan.F && plan.F.last ? "משפחת " + plan.F.last : "המשפחה שלנו", W / 2, 600);
+    g.fillStyle = "#B9B0D6"; g.font = "500 36px Rubik"; g.fillText(plan.count + " נפשות · " + plan.gens + " דורות", W / 2, 680);
+    const w = ease(k / 1.6) * 260; g.strokeStyle = "#E9B949"; g.lineWidth = 3; g.beginPath(); g.moveTo(W / 2 - w, 720); g.lineTo(W / 2 + w, 720); g.stroke(); g.globalAlpha = 1;
+  } else if (s.k === "gen") {
+    g.globalAlpha = fade; g.fillStyle = "#FFD98A"; g.font = "700 30px Rubik"; g.fillText("דור", W / 2, 230); g.fillStyle = "#F6F1FF"; g.font = "900 70px 'Frank Ruhl Libre', serif"; g.fillText(s.label, W / 2, 310);
+    const ys = s.people.map(bYear).filter(Boolean); if (ys.length) { g.fillStyle = "#B9B0D6"; g.font = "500 30px Rubik"; g.fillText(ys.length > 1 && Math.min(...ys) !== Math.max(...ys) ? "נולדו בין " + Math.min(...ys) + " ל־" + Math.max(...ys) : "נולדו ב־" + ys[0], W / 2, 365); }
+    const n = s.people.length, cols = n <= 2 ? n : n <= 4 ? 2 : 3, rows = Math.ceil(n / cols), r = n <= 2 ? 120 : n <= 4 ? 100 : 80, cw = W / cols, top = 470 + (3 - rows) * 90;
+    s.people.forEach((p, i) => { const c = i % cols, rr = Math.floor(i / cols), inRow = Math.min(cols, n - rr * cols), x = W / 2 + ((inRow - 1) / 2 - c) * cw, y = top + rr * (r * 2 + 120), a = ease((k - 0.25 - i * 0.22) / 0.6) * fade;
+      if (a <= 0) return; const sc = 0.6 + 0.4 * a; roundImg(g, p, x, y, r * sc, a);
+      g.globalAlpha = a; g.fillStyle = "#F6F1FF"; g.font = "700 " + (r > 90 ? 40 : 32) + "px 'Frank Ruhl Libre', serif"; g.fillText(p.first + (p.dead ? " ז״ל" : ""), x, y + r + 52); g.fillStyle = "#B9B0D6"; g.font = "500 24px Rubik"; g.fillText(p.dead ? years(p) : bYear(p) ? String(bYear(p)) : "", x, y + r + 86); g.globalAlpha = 1; });
+    g.globalAlpha = 1;
+  } else {
+    g.globalAlpha = fade; g.fillStyle = "#F6F1FF"; g.font = "900 76px 'Frank Ruhl Libre', serif"; g.fillText("וזה רק ההתחלה", W / 2, 560);
+    g.fillStyle = "#FFD98A"; g.font = "500 34px Rubik"; g.fillText("כל אחד מוסיף ענף", W / 2, 630);
+    const all = [...P.values()].slice(0, 30); all.forEach((p, i) => { const ang = (i / all.length) * Math.PI * 2 + k * 0.3, R = 210 + (i % 3) * 30; roundImg(g, p, W / 2 + Math.cos(ang) * R, 880 + Math.sin(ang) * R * 0.45, 26, fade * ease((k - i * 0.04) / 0.5)); });
+    g.fillStyle = "#B9B0D6"; g.font = "500 24px Rubik"; g.globalAlpha = fade; g.fillText("עץ המשפחה החי · hania360.com", W / 2, 1190); g.globalAlpha = 1;
+  }
+}
+let FA = 0, FT0 = 0, FPLAN = null;
+function filmPlay(on) { cancelAnimationFrame(FA); if (!on) return; FPLAN = filmPlan(); FT0 = performance.now(); const loop = (now) => { const t = ((now - FT0) / 1000) % FPLAN.total; filmFrame(FPLAN, t); FA = requestAnimationFrame(loop); }; FA = requestAnimationFrame(loop); }
+$("fplay").onclick = () => { if (!P.size) return toast("קודם מוסיפים אנשים לעץ"); filmPlay(true); };
+// warm music: slow chords and a soft bell melody, different every time
+let AC = null; const ac = () => { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume(); } catch (e) {} return AC; };
+function music(dst, secs) {
+  const a = ac(); if (!a) return; const comp = a.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 6; const out = a.createGain(); out.gain.value = 0.85; comp.connect(out); out.connect(dst);
+  const PROG = [[0, 4, 7, 11], [9, 12, 16, 19], [5, 9, 12, 16], [7, 11, 14, 17]], key = 220 * Math.pow(2, [0, 2, 3, 5][Math.floor(Math.random() * 4)] / 12), t0 = a.currentTime + 0.1, bar = 2.4, SC = [0, 2, 4, 7, 9, 12, 14, 16];
+  for (let b = 0; b * bar < secs; b++) {
+    const ch = PROG[b % 4], tb = t0 + b * bar;
+    ch.forEach((n, i) => { const o = a.createOscillator(), g = a.createGain(); o.type = i ? "sine" : "triangle"; o.frequency.value = key / (i ? 1 : 2) * Math.pow(2, n / 12); g.gain.setValueAtTime(0, tb); g.gain.linearRampToValueAtTime(0.06, tb + 0.6); g.gain.linearRampToValueAtTime(0.0001, tb + bar + 0.3); o.connect(g); g.connect(comp); o.start(tb); o.stop(tb + bar + 0.4); });
+    for (let s = 0; s < 4; s++) { if (Math.random() < 0.25) continue; const ts = tb + s * bar / 4 + 0.05, o = a.createOscillator(), g = a.createGain(), n = SC[(ch[0] + s * 3 + b) % SC.length] + 12; o.type = "sine"; o.frequency.value = key * Math.pow(2, n / 12); g.gain.setValueAtTime(0, ts); g.gain.linearRampToValueAtTime(0.09, ts + 0.01); g.gain.exponentialRampToValueAtTime(0.0005, ts + 1.4); o.connect(g); g.connect(comp); o.start(ts); o.stop(ts + 1.5); }
+  }
+  out.gain.setValueAtTime(0.85, t0 + secs - 1.6); out.gain.linearRampToValueAtTime(0.0001, t0 + secs);
+}
+function vidType(snd) { if (!window.MediaRecorder) return ""; return (snd ? ["video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/mp4;codecs=avc1,mp4a.40.2", "video/mp4;codecs=avc1.42E01E,opus", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus"] : []).concat(["video/mp4;codecs=avc1.42E01E", "video/mp4", "video/webm;codecs=vp9", "video/webm"]).filter((t) => { try { return MediaRecorder.isTypeSupported(t); } catch (e) { return false; } })[0] || ""; }
+$("frec").onclick = async () => {
+  if (!P.size) return toast("קודם מוסיפים אנשים לעץ");
+  try { await document.fonts.load("900 40px 'Frank Ruhl Libre'"); } catch (e) {}
+  const a = ac(), dst = a && a.createMediaStreamDestination ? a.createMediaStreamDestination() : null, type = vidType(!!dst);
+  if (!type || !FC.captureStream) return toast("הדפדפן הזה לא יודע להכין סרטון");
+  filmPlay(false); const plan = filmPlan(), stream = FC.captureStream(30); if (dst) { const tr = dst.stream.getAudioTracks()[0]; if (tr) stream.addTrack(tr); }
+  let rec; try { rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 5e6 }); } catch (e) { rec = new MediaRecorder(stream); }
+  const chunks = [], box = el("div", { class: "rec", role: "dialog", "aria-label": "מכינים סרטון" }, [el("h2", { text: "🎬 מכינים את הסרט…" }), el("div", { class: "bar" }, [el("b")]), el("p", { text: Math.round(plan.total) + " שניות. אפשר לחכות כאן." })]);
+  document.body.append(box);
+  rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+  rec.onstop = async () => {
+    stream.getTracks().forEach((t) => t.stop()); let blob = new Blob(chunks, { type: type.split(";")[0] }); const mp4 = /mp4/.test(type);
+    if (mp4 && window.Mp4Fix) try { const o = window.Mp4Fix.defrag(await blob.arrayBuffer()); if (o) blob = new Blob([o], { type: "video/mp4" }); } catch (e) {}
+    const fname = (plan.F && plan.F.last ? "משפחת " + plan.F.last : "המשפחה") + (mp4 ? ".mp4" : ".webm"), url = URL.createObjectURL(blob); let file = null; try { file = new File([blob], fname, { type: blob.type }); } catch (e) {}
+    const can = !!(file && navigator.canShare && navigator.canShare({ files: [file] }));
+    box.replaceChildren(el("h2", { text: "הסרט מוכן 🎬" }), el("video", { src: url, controls: "", playsinline: "", autoplay: "" }), el("div", { class: "row", style: "justify-content:center" }, [can ? el("button", { class: "btn", type: "button", text: "שליחה למשפחה", onclick: () => navigator.share({ files: [file], text: "עץ המשפחה שלנו 🌳" }).catch(() => {}) }) : null, el("a", { class: "btn ghost", href: url, download: fname, style: "text-decoration:none", text: "הורדה" }), el("button", { class: "btn ghost", type: "button", text: "סגירה", onclick: () => { box.remove(); URL.revokeObjectURL(url); } })]));
+  };
+  if (dst) music(dst, plan.total);
+  rec.start(250); const t0 = performance.now();
+  const loop = (now) => { const t = (now - t0) / 1000; filmFrame(plan, Math.min(t, plan.total - 0.01)); box.querySelector(".bar b") && (box.querySelector(".bar b").style.width = Math.min(100, t / plan.total * 100) + "%"); if (t < plan.total) requestAnimationFrame(loop); else setTimeout(() => { try { rec.stop(); } catch (e) {} }, 200); };
+  requestAnimationFrame(loop);
+};
+
+/* ---------- backup, sharing, a poster ---------- */
+$("exp").onclick = async () => {
+  if (!P.size || DEMO) return toast("אין עוד מה לשמור");
+  const me = get(META.me), body = JSON.stringify({ app: "etz", v: 1, at: new Date().toISOString(), people: [...P.values()] }), fname = "עץ המשפחה" + (me && me.last ? " " + me.last : "") + ".json";
+  const file = new File([body], fname, { type: "application/json" });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], text: "עץ המשפחה שלנו. פותחים ב־bayit.hania360.com/etz ← גיבוי ← לפתוח עץ מקובץ" }); return; } catch (e) { if (e && e.name === "AbortError") return; } }
+  const a = el("a", { href: URL.createObjectURL(file), download: fname }); document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+};
+$("imp").onchange = async (e) => {
+  const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f) return;
+  try { const d = JSON.parse(await f.text()); if (d.app !== "etz" || !Array.isArray(d.people)) throw 0; if (DEMO) leaveDemo();
+    let n = 0; for (const p of d.people) { if (!p || !p.id || typeof p.first !== "string") continue; await put(blank(p)); n++; }
+    if (!META.me) { META.me = d.people[0].id; META.focus = META.me; saveMeta(); } toast(n + " אנשים נכנסו לעץ 🌳"); tab("tree"); render(true);
+  } catch (er) { toast("זה לא קובץ של עץ משפחה"); }
+};
+$("wipe").onclick = async () => { if (DEMO || !P.size) return; if (!confirm("למחוק את כל העץ מהטלפון? אי אפשר לבטל.")) return; for (const id of [...P.keys()]) await del(id); META = {}; saveMeta(); tab("tree"); render(false); };
+$("poster").onclick = () => {
+  if (!P.size) return toast("קודם מוסיפים אנשים לעץ");
+  const fid = META.focus && get(META.focus) ? META.focus : META.me, L = layout(fid), xs = L.nodes.map((n) => n.x), ys = L.nodes.map((n) => n.y), pad = 160, s = 2;
+  const x0 = Math.min(...xs) - pad, y0 = Math.min(...ys) - pad - 120, w = Math.max(...xs) - x0 + pad, h = Math.max(...ys) - y0 + pad + 60, c = document.createElement("canvas"); c.width = w * s; c.height = h * s;
+  const g = c.getContext("2d"); g.scale(s, s); const bg = g.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, "#3B2756"); bg.addColorStop(1, "#17223F"); g.fillStyle = bg; g.fillRect(0, 0, w, h);
+  g.translate(-x0, -y0); g.strokeStyle = "#E9B949"; g.lineWidth = 2.4; g.shadowColor = "rgba(233,185,73,.5)"; g.shadowBlur = 6; L.edges.forEach((ed) => { g.setLineDash(ed.k ? [2, 5] : []); g.stroke(new Path2D(ed.d)); }); g.setLineDash([]); g.shadowBlur = 0;
+  g.textAlign = "center"; g.direction = "rtl"; const F = get(fid);
+  g.fillStyle = "#F6F1FF"; g.font = "900 52px 'Frank Ruhl Libre', serif"; g.fillText(F.last ? "משפחת " + F.last : "עץ המשפחה", (Math.min(...xs) + Math.max(...xs)) / 2, Math.min(...ys) - 110);
+  L.nodes.forEach((n) => { const p = get(n.id), r = n.kind === "focus" ? 43 : n.kind === "small" ? 26 : 34; roundImg(g, p, n.x, n.y, r, 1); g.fillStyle = "#F6F1FF"; g.font = "700 15px 'Frank Ruhl Libre', serif"; g.fillText(p.first + (p.dead ? " ז״ל" : ""), n.x, n.y + r + 22); g.fillStyle = "#B9B0D6"; g.font = "500 12px Rubik"; g.fillText(p.dead ? years(p) : bYear(p) ? String(bYear(p)) : "", n.x, n.y + r + 39); });
+  c.toBlob((b) => { const fname = "עץ המשפחה.png", file = new File([b], fname, { type: "image/png" }); if (navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file] }).catch(() => {}); else { const a = el("a", { href: URL.createObjectURL(b), download: fname }); document.body.append(a); a.click(); setTimeout(() => a.remove(), 1000); } }, "image/png");
+};
+
+/* ---------- a sample family to look around in (not saved) ---------- */
+function demo() {
+  DEMO = true; P.clear(); const mk = (o) => { const p = blank(o); P.set(p.id, p); return p; };
+  const g1 = mk({ first: "יעקב", last: "לוי", sex: "m", year: "1928", dead: true, dyear: "2009", place: "בגדד", story: "עלה ארצה ב־1951 עם שני מזוודות ותרנגולת. פתח מאפייה קטנה ברמת גן." }), g2 = mk({ first: "רחל", last: "לוי", sex: "f", maiden: "שושן", year: "1932", dead: true, dyear: "2016", place: "בגדד" });
+  const g3 = mk({ first: "משה", last: "כהן", sex: "m", year: "1930", dead: true, dyear: "2012", place: "קזבלנקה" }), g4 = mk({ first: "אסתר", last: "כהן", sex: "f", born: "1935-03-14", place: "קזבלנקה" });
+  [g1, g2].forEach((x, i) => { x.spouses = [[g2, g1][i].id]; }); [g3, g4].forEach((x, i) => { x.spouses = [[g4, g3][i].id]; });
+  const f = mk({ first: "דוד", last: "לוי", sex: "m", born: "1958-11-02", place: "רמת גן", parents: [g1.id, g2.id] }), m = mk({ first: "מרים", last: "לוי", maiden: "כהן", sex: "f", born: "1961-06-20", place: "אשדוד", parents: [g3.id, g4.id] });
+  f.spouses = [m.id]; m.spouses = [f.id]; f.wed = { [m.id]: "1984-08-30" }; m.wed = { [f.id]: "1984-08-30" };
+  mk({ first: "שרה", last: "לוי", sex: "f", born: "1956-01-10", parents: [g1.id, g2.id] });
+  const me = mk({ first: "נועה", last: "לוי", sex: "f", born: "1988-04-11", place: "תל אביב", parents: [f.id, m.id], story: "מי שהתחילה את העץ הזה 🌱" });
+  mk({ first: "יונתן", last: "לוי", sex: "m", born: "1991-09-05", parents: [f.id, m.id] }); mk({ first: "תמר", last: "לוי", sex: "f", born: "1995-12-24", parents: [f.id, m.id] });
+  const sp = mk({ first: "אורי", last: "בן דוד", sex: "m", born: "1986-02-17", spouses: [me.id] }); me.spouses = [sp.id];
+  mk({ first: "אלה", last: "בן דוד", sex: "f", born: "2015-07-01", parents: [me.id, sp.id] }); mk({ first: "איתי", last: "בן דוד", sex: "m", born: "2018-10-09", parents: [me.id, sp.id] });
+  META = { me: me.id, focus: me.id }; $("demo").hidden = false; render(true);
+}
+function leaveDemo() { DEMO = false; P.clear(); META = {}; $("demo").hidden = true; EL.forEach((n) => n.remove()); EL.clear(); }
+$("tryDemo").onclick = demo;
+$("demoGo").onclick = () => { leaveDemo(); render(false); edit(null, { self: true }); };
+$("start").onclick = () => edit(null, { self: true });
+
+/* ---------- tabs ---------- */
+function tab(v) {
+  document.querySelectorAll(".tabs button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.v === v)));
+  ["tree", "dates", "film", "nums", "more"].forEach((k) => { $("v" + k).hidden = k !== v; });
+  if (v === "dates") dates(); if (v === "nums") nums(); filmPlay(v === "film" && P.size > 0); if (v === "film" && !P.size) { FG.fillStyle = "#1B1433"; FG.fillRect(0, 0, 720, 1280); }
+}
+document.querySelector(".tabs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) tab(b.dataset.v); });
+
+load().then(() => { render(true); if (IN) try { parent.postMessage({ hania: "ready", app: "etz" }, "*"); } catch (e) {} });
+</script>
+</body>
+</html>
