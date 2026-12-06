@@ -67,7 +67,14 @@ body.zlo .wx.minor{display:none}
 .info{font:600 13px/1.5 Assistant;color:var(--mute)}
 .info a{color:var(--sky)}
 .tbar{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);inset-inline:10px;z-index:7;background:var(--glass2);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,159,67,.45);border-radius:18px;padding:10px 12px;display:grid;gap:8px;max-width:560px;margin-inline:auto}
-.tst{font:700 15px Rubik;text-align:center}
+.tst{font:700 14px Rubik;text-align:center;color:var(--mute)}
+.tq{display:flex;gap:6px}
+.tq input{flex:1;min-width:0;height:42px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.08);color:var(--text);padding:0 12px;font:600 15px Assistant}
+.tq button{width:46px;height:42px;border-radius:12px;background:linear-gradient(135deg,#FF9F43,#FF6B57);font-size:18px}
+.tres{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.tres button{width:100%;display:grid;gap:2px;text-align:start;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.tres b{font:800 16px Rubik}
+.tres span{color:var(--mute);font:600 13px Assistant}
 .trow{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
 .trow button,.tgpx{height:38px;padding:0 12px;border-radius:11px;background:rgba(255,255,255,.08);border:1px solid var(--line);font:700 14px Rubik;display:inline-flex;align-items:center;cursor:pointer}
 .trow .hot{background:linear-gradient(135deg,#FF9F43,#FF6B57);border:0}
@@ -110,7 +117,7 @@ body.trip .top,body.trip .dock{display:none}
   <div class="chips" id="chips" role="toolbar" aria-label="שכבות"></div>
   <button class="go" id="tour" aria-pressed="false"><span>▶</span> סיור</button>
 </nav>
-<div class="tbar" id="tbar" hidden><div class="tst" id="tst">נוגעים במפה כדי לסמן את המסלול</div><div class="trow"><button id="tundo">↩ נקודה</button><button id="tclear">🗑️</button><label class="tgpx">📂 GPX<input type="file" id="tgpx" accept=".gpx,application/gpx+xml,application/xml,text/xml" hidden></label><button id="tsat">🛰️ לוויין</button><button id="tdone" class="hot">✅ סיימתי</button><button id="texit">✕</button></div></div>
+<div class="tbar" id="tbar" hidden><form class="tq" id="tqf"><input id="tq" type="search" enterkeyhint="search" placeholder="מסלול או מקום: שביל הנחש, נחל עמוד, מצדה…" aria-label="חיפוש מסלול או מקום"><button type="submit">🔍</button></form><div class="tst" id="tst">או נוגעים במפה ומסמנים את המסלול</div><div class="trow"><button id="tundo">↩ נקודה</button><button id="tclear">🗑️</button><label class="tgpx" title="קובץ מסלול מאפליקציית טיולים (GPX)">📂 קובץ<input type="file" id="tgpx" accept=".gpx,application/gpx+xml,application/xml,text/xml" hidden></label><button id="tsat">🛰️ לוויין</button><button id="tdone" class="hot">✅ סיימתי</button><button id="texit">✕</button></div></div>
 <div class="toast" id="toast" role="status"></div>
 <script>/*MP4FIX*/</script>
 <script type="module">
@@ -537,7 +544,7 @@ function tripDraw() {
   if (TR.pts.length > 1) f.unshift({ type: "Feature", geometry: { type: "LineString", coordinates: TR.pts }, properties: {} });
   src.setData(FC(f));
   const km = TR.pts.reduce((s, p, i) => i ? s + hav(TR.pts[i - 1], p) : 0, 0);
-  $("tst").textContent = TR.pts.length < 2 ? "נוגעים במפה כדי לסמן את המסלול, נקודה אחרי נקודה" : km.toFixed(1) + " ק״מ · " + TR.pts.length + " נקודות. ממשיכים לסמן, או ✅";
+  $("tst").textContent = TR.pts.length < 2 ? "או נוגעים במפה ומסמנים את המסלול, נקודה אחרי נקודה" : km.toFixed(1) + " ק״מ · " + TR.pts.length + " נקודות. ממשיכים לסמן, או ✅";
 }
 function tripLayers() {
   if (map.getSource("trip")) return;
@@ -614,6 +621,25 @@ async function tripDone() {
     el("p", { class: "sub", style: "margin-top:10px;font-size:12px", text: "הגובה מנתוני התבליט (כ־30 מטר דיוק), והזמן הוא הערכה. לפני יציאה למסלול בודקים שהוא פתוח ומסומן, ומתעדכנים באזהרות." })]);
 }
 $("tdone").onclick = tripDone;
+// finding a route or a place by name
+function loadRoute(coords) {
+  TR.pts = coords.map((p) => [p[0], p[1]]); TR.prof = null; tripDraw();
+  const b = TR.pts.reduce((a, p) => [Math.min(a[0], p[0]), Math.min(a[1], p[1]), Math.max(a[2], p[0]), Math.max(a[3], p[1])], [180, 90, -180, -90]);
+  map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: { top: 140, bottom: 60, left: 40, right: 60 }, pitch: 55, duration: RM ? 0 : 1800 }); setTimeout(tripDone, RM ? 200 : 1900);
+}
+$("tqf").onsubmit = async (e) => {
+  e.preventDefault(); const q = $("tq").value.trim(); if (q.length < 2) return; $("tq").blur(); $("tst").textContent = "מחפשים את " + q + "…";
+  let r; try { r = await api("trail?q=" + encodeURIComponent(q)); } catch (er) { $("tst").textContent = "החיפוש לא עבד כרגע. נסו שוב, או סמנו בנגיעות"; return; }
+  tripDraw();
+  if (!r.routes.length && !r.places.length) return toast("לא מצאנו את " + q + ". נסו שם אחר, או סמנו בנגיעות");
+  if (r.routes.length === 1 && !r.places.length) return loadRoute(r.routes[0].coords);
+  if (!r.routes.length && r.places.length === 1) { const p = r.places[0]; map.flyTo({ center: [p.lon, p.lat], zoom: 14, pitch: 60, duration: RM ? 0 : 2000 }); toast("📍 " + p.name + ". עכשיו מסמנים את המסלול בנגיעות"); return; }
+  open("tq", [el("h2", { text: "🔍 " + q }), el("p", { class: "sub", text: "בוחרים מסלול כדי לראות אותו, או מקום כדי לסמן ממנו מסלול" }),
+    el("ul", { class: "tres" }, r.routes.map((x) => el("li", {}, [el("button", { onclick: () => { close(); loadRoute(x.coords); } }, [el("b", { text: (x.kind === "לאורך הנחל" ? "💧 " : x.kind === "מסלול מסומן" ? "🥾 " : "〰️ ") + x.name }), el("span", { text: x.kind + " · " + x.km + " ק״מ" })])]))
+      .concat(r.places.map((p) => el("li", {}, [el("button", { onclick: () => { close(); map.flyTo({ center: [p.lon, p.lat], zoom: 14, pitch: 60, duration: RM ? 0 : 2000 }); toast("📍 " + p.name + ". עכשיו מסמנים את המסלול בנגיעות"); } }, [el("b", { text: "📍 " + p.name }), el("span", { text: "מקום" + (p.where ? " · " + p.where : "") })])])))),
+    el("p", { class: "sub", style: "font-size:12px;margin-top:8px", text: "המסלולים מ־OpenStreetMap. ״לאורך הנחל״ הוא תוואי הנחל עצמו, לא תמיד שביל מסומן." })]);
+};
+
 // the route in the link: points as numbers after #trip=
 function shareTrip() {
   const s = TR.pts.map((p) => Math.round(p[1] * 1e4).toString(36) + "." + Math.round(p[0] * 1e4).toString(36)).join("_"), url = "https://live.hania360.com/#trip=" + s;
