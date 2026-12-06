@@ -1,0 +1,517 @@
+<title>ישראל חיה · HaniaLive</title>
+<link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;900&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/vendor/maplibre/maplibre-gl.css">
+<style>
+:root{--ink:#0B1626;--glass:rgba(11,22,38,.78);--glass2:rgba(17,32,54,.9);--line:rgba(160,196,255,.16);--text:#EAF2FF;--mute:#9DB2CF;--sky:#4FB3FF;--sand:#F2C14E;--coral:#FF6B57;--leaf:#4CD08A;--violet:#B79CFF;--r:18px}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--ink);color:var(--text);font-family:Assistant,Rubik,system-ui,sans-serif;-webkit-text-size-adjust:100%;overflow:hidden}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+#map{position:fixed;inset:0}
+#map canvas{transition:filter 2s linear}
+#wind{position:fixed;inset:0;pointer-events:none;z-index:2;transition:opacity .4s}
+.top{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);inset-inline:10px;z-index:5;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.brand{display:flex;align-items:center;gap:10px;pointer-events:auto;align-self:flex-start;background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:999px;padding:7px 14px 7px 8px}
+.brand h1{margin:0;font:900 19px/1 Rubik;letter-spacing:.2px}
+.brand small{display:block;color:var(--mute);font:600 12px/1.2 Assistant;margin-top:3px}
+.pulse{width:12px;height:12px;border-radius:50%;background:var(--coral);box-shadow:0 0 0 0 rgba(255,107,87,.7);animation:pl 1.8s infinite;flex:none;margin-inline-start:4px}
+@keyframes pl{70%{box-shadow:0 0 0 10px rgba(255,107,87,0)}100%{box-shadow:0 0 0 0 rgba(255,107,87,0)}}
+.ticker{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;pointer-events:auto;padding-bottom:2px}
+.ticker::-webkit-scrollbar{display:none}
+.tk{flex:none;display:flex;align-items:center;gap:6px;background:var(--glass);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:12px;padding:6px 10px;font:600 13px/1.1 Assistant;white-space:nowrap}
+.tk b{font:700 15px/1 Rubik;font-variant-numeric:tabular-nums}
+.tk .n{display:inline-block;min-width:1ch}
+.side{position:fixed;inset-inline-end:10px;top:50%;transform:translateY(-50%);z-index:5;display:flex;flex-direction:column;gap:8px}
+.side button{width:44px;height:44px;border-radius:14px;background:var(--glass);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--line);font:800 14px Rubik;display:grid;place-items:center}
+.side button:focus-visible,.chip:focus-visible,.go:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+.dock{position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);inset-inline:10px;z-index:5;display:flex;gap:8px;align-items:center}
+.chips{flex:1;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:6px;background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:var(--r)}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;display:flex;align-items:center;gap:6px;padding:9px 12px;border-radius:12px;font:700 14px Rubik;color:var(--mute);border:1px solid transparent;transition:background .2s,color .2s}
+.chip[aria-pressed=true]{color:var(--text);background:rgba(79,179,255,.16);border-color:rgba(79,179,255,.35)}
+.chip i{font-style:normal}
+.go{flex:none;height:56px;padding:0 18px;border-radius:var(--r);background:linear-gradient(135deg,#4FB3FF,#7C6BFF);color:#fff;font:800 16px Rubik;box-shadow:0 10px 28px rgba(79,120,255,.35);display:flex;align-items:center;gap:8px}
+.go[aria-pressed=true]{background:linear-gradient(135deg,#FF8A65,#FF6B57)}
+.sheet{position:fixed;inset-inline:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);z-index:6;background:var(--glass2);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:22px;padding:16px 16px 14px;max-width:520px;margin-inline:auto;transform:translateY(20px);opacity:0;pointer-events:none;transition:transform .28s cubic-bezier(.2,.8,.2,1),opacity .2s}
+.sheet.on{transform:none;opacity:1;pointer-events:auto}
+.sheet h2{margin:0 0 4px;font:800 20px/1.2 Rubik;display:flex;gap:8px;align-items:center}
+.sheet .sub{color:var(--mute);font:600 14px/1.4 Assistant;margin:0 0 10px}
+.sheet .x{position:absolute;inset-inline-end:10px;top:10px;width:34px;height:34px;border-radius:10px;background:rgba(255,255,255,.06);font-size:18px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.cell{background:rgba(255,255,255,.05);border-radius:12px;padding:9px 10px}
+.cell b{display:block;font:800 18px/1.1 Rubik;font-variant-numeric:tabular-nums}
+.cell span{color:var(--mute);font:600 12px Assistant}
+.route{display:flex;align-items:center;gap:10px;margin:2px 0 12px;font:800 17px Rubik}
+.route .ln{flex:1;height:2px;background:linear-gradient(90deg,var(--sky),transparent 50%,var(--sky));background-size:12px 2px;animation:dash 1s linear infinite}
+@keyframes dash{to{background-position:-24px 0}}
+.stops{list-style:none;margin:0;padding:0;max-height:34vh;overflow:auto}
+.stops li{display:flex;justify-content:space-between;padding:6px 2px;border-bottom:1px solid var(--line);font:600 14px Assistant}
+.stops li.now{color:var(--sand);font-weight:700}
+.stops li.past{color:var(--mute)}
+.cap{position:fixed;inset-inline:0;top:34%;z-index:4;text-align:center;pointer-events:none;opacity:0;transition:opacity .8s}
+.cap.on{opacity:1}
+.cap h3{margin:0;font:900 clamp(30px,8vw,56px)/1 Rubik;text-shadow:0 4px 30px rgba(0,0,0,.6)}
+.cap p{margin:8px auto 0;max-width:30ch;font:600 17px/1.35 Assistant;text-shadow:0 2px 14px rgba(0,0,0,.8)}
+.cap .live{display:inline-block;margin-top:10px;background:var(--glass);border:1px solid var(--line);border-radius:999px;padding:5px 12px;font:700 14px Rubik}
+.wx{display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;transform:translateY(-6px)}
+.wx .b{display:flex;align-items:center;gap:4px;background:rgba(11,22,38,.82);border:1px solid var(--line);border-radius:999px;padding:3px 8px 3px 6px;font:800 13px/1 Rubik;color:#fff;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+.wx .b .e{font-size:15px}
+.wx .q{display:none;width:9px;height:9px;border-radius:50%;border:2px solid rgba(255,255,255,.85)}
+body.air .wx .q{display:block}
+.wx small{font:700 11px Assistant;color:#fff;text-shadow:0 1px 4px #000,0 0 2px #000}
+.legend{position:fixed;inset-inline-start:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);z-index:4;background:var(--glass);border:1px solid var(--line);border-radius:12px;padding:6px 9px;font:600 12px Assistant;display:none;gap:8px;align-items:center}
+.legend.on{display:flex}
+.legend .bar{width:90px;height:6px;border-radius:3px}
+.info{font:600 13px/1.5 Assistant;color:var(--mute)}
+.info a{color:var(--sky)}
+.toast{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:9;background:var(--glass2);border:1px solid var(--line);border-radius:14px;padding:10px 16px;font:700 15px Rubik;opacity:0;pointer-events:none;transition:opacity .3s}
+.toast.on{opacity:1}
+.load{position:fixed;inset:0;z-index:8;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,#16305a,#0B1626 70%);transition:opacity .9s}
+.load.off{opacity:0;pointer-events:none}
+.load div{text-align:center}
+.load b{display:block;font:900 30px Rubik}
+.load span{color:var(--mute);font:600 15px Assistant}
+.maplibregl-ctrl-attrib{font-size:10px}
+.maplibregl-ctrl-bottom-left,.maplibregl-ctrl-bottom-right{bottom:calc(env(safe-area-inset-bottom,0px) + 74px)}
+@media (min-width:900px){.sheet{inset-inline-start:auto;inset-inline-end:70px;bottom:90px;width:420px}.cap{top:30%}}
+@media (prefers-reduced-motion:reduce){.pulse,.route .ln{animation:none}#map canvas{transition:none}}
+</style>
+<div id="map" role="application" aria-label="מפה תלת־ממדית של ישראל"></div>
+<canvas id="wind" aria-hidden="true"></canvas>
+<div class="load" id="load"><div><b>ישראל חיה</b><span>מכינים את הארץ…</span></div></div>
+<header class="top">
+  <div class="brand"><span class="pulse" aria-hidden="true"></span><div><h1>ישראל חיה</h1><small id="clock">עכשיו</small></div></div>
+  <div class="ticker" id="ticker" aria-live="polite"></div>
+</header>
+<div class="side">
+  <button id="b3d" aria-label="מבט שטוח או תלת־ממדי">2D</button>
+  <button id="bhome" aria-label="כל הארץ">🇮🇱</button>
+  <button id="bme" aria-label="איפה אני">📍</button>
+  <button id="binfo" aria-label="מאיפה המידע">ⓘ</button>
+</div>
+<div class="cap" id="cap" aria-live="polite"><h3></h3><p></p><span class="live"></span></div>
+<div class="legend" id="legend"></div>
+<section class="sheet" id="sheet" role="dialog" aria-modal="false"><button class="x" id="sx" aria-label="סגירה">✕</button><div id="sbody"></div></section>
+<nav class="dock">
+  <div class="chips" id="chips" role="toolbar" aria-label="שכבות"></div>
+  <button class="go" id="tour" aria-pressed="false"><span>▶</span> סיור</button>
+</nav>
+<div class="toast" id="toast" role="status"></div>
+<script type="module">
+const $ = (id) => document.getElementById(id);
+const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const STYLE = "https://tiles.openfreemap.org/styles/liberty";
+const DEM = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png";
+const HOME = { center: [35.05, 31.45], zoom: innerWidth < 600 ? 6.55 : 7.1, pitch: 52, bearing: -14 };
+const LS = "live-v1", S = (() => { try { return JSON.parse(localStorage.getItem(LS)) || {}; } catch { return {}; } })();
+const save = () => { try { localStorage.setItem(LS, JSON.stringify(S)); } catch {} };
+const LAYERS = [["planes", "✈️", "מטוסים", true], ["rail", "🚆", "רכבות", true], ["wx", "🌡️", "מזג אוויר", true], ["wind", "💨", "רוח", true], ["rain", "🌧️", "גשם", false], ["air", "🫁", "אוויר", false], ["quake", "🌍", "רעידות", true]];
+S.on = S.on || {}; LAYERS.forEach(([k, , , d]) => { if (S.on[k] == null) S.on[k] = d; });
+let toastT; const toast = (t) => { const x = $("toast"); x.textContent = t; x.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => x.classList.remove("on"), 2400); };
+const el = (t, a, kids) => { const e = document.createElement(t); for (const k in a || {}) { if (k === "text") e.textContent = a[k]; else if (k === "html") e.innerHTML = a[k]; else if (k.startsWith("on")) e.addEventListener(k.slice(2), a[k]); else e.setAttribute(k, a[k]); } (kids || []).forEach((c) => c && e.append(c)); return e; };
+const api = (p) => fetch("/api/live/" + p).then((r) => r.ok ? r.json() : Promise.reject(r.status));
+const IL = new Intl.DateTimeFormat("he-IL", { timeZone: "Asia/Jerusalem", hour: "2-digit", minute: "2-digit" });
+const ILD = new Intl.DateTimeFormat("he-IL", { timeZone: "Asia/Jerusalem", weekday: "long", day: "numeric", month: "long" });
+const hm = (m) => { m = ((Math.round(m) % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); };
+const ilNow = () => { const p = {}; new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Jerusalem", hour12: false, hour: "2-digit", minute: "2-digit", second: "2-digit", weekday: "short" }).formatToParts(new Date()).forEach((x) => { p[x.type] = x.value; }); return { min: (+p.hour % 24) * 60 + +p.minute + +p.second / 60, wd: p.weekday }; };
+const ago = (t) => { const s = (Date.now() - t) / 1000; if (s < 3600) return "לפני " + Math.max(1, Math.round(s / 60)) + " דק׳"; if (s < 86400) return "לפני " + Math.round(s / 3600) + " שע׳"; const d = Math.round(s / 86400); return d === 1 ? "אתמול" : "לפני " + d + " ימים"; };
+
+/* ---------- the sun: where it is now, and when it sets (the formulas of SunCalc, by Vladimir Agafonkin) ---------- */
+const rad = Math.PI / 180, J1970 = 2440588, J2000 = 2451545, e = rad * 23.4397;
+const toDays = (d) => d / 864e5 - 0.5 + J1970 - J2000, fromJ = (j) => new Date((j + 0.5 - J1970) * 864e5);
+const meanAnom = (d) => rad * (357.5291 + 0.98560028 * d), eclLon = (M) => M + rad * (1.9148 * Math.sin(M) + 0.02 * Math.sin(2 * M) + 0.0003 * Math.sin(3 * M)) + rad * 102.9372 + Math.PI;
+const decl = (L) => Math.asin(Math.sin(e) * Math.sin(L)), raOf = (L) => Math.atan2(Math.sin(L) * Math.cos(e), Math.cos(L));
+function sunAt(date, lat, lng) {
+  const lw = rad * -lng, phi = rad * lat, d = toDays(date), M = meanAnom(d), L = eclLon(M), dec = decl(L), H = rad * (280.16 + 360.9856235 * d) - lw - raOf(L);
+  const az = Math.atan2(Math.sin(H), Math.cos(H) * Math.sin(phi) - Math.tan(dec) * Math.cos(phi)), alt = Math.asin(Math.sin(phi) * Math.sin(dec) + Math.cos(phi) * Math.cos(dec) * Math.cos(H));
+  return { az: (az / rad + 180) % 360, alt: alt / rad };
+}
+function sunTimes(date, lat, lng) {
+  const lw = rad * -lng, phi = rad * lat, d = toDays(date), n = Math.round(d - 0.0009 - lw / (2 * Math.PI)), ds = 0.0009 + lw / (2 * Math.PI) + n;
+  const M = meanAnom(ds), L = eclLon(M), dec = decl(L), noon = J2000 + ds + 0.0053 * Math.sin(M) - 0.0069 * Math.sin(2 * L);
+  const w = Math.acos((Math.sin(-0.833 * rad) - Math.sin(phi) * Math.sin(dec)) / (Math.cos(phi) * Math.cos(dec))), set = J2000 + 0.0009 + (w + lw) / (2 * Math.PI) + n + 0.0053 * Math.sin(M) - 0.0069 * Math.sin(2 * L);
+  return { rise: fromJ(noon - (set - noon)), set: fromJ(set) };
+}
+
+/* ---------- weather words ---------- */
+const WX = (c, day) => c == null ? ["", ""] : c === 0 ? [day ? "☀️" : "🌙", "בהיר"] : c <= 2 ? [day ? "🌤️" : "☁️", "מעונן חלקית"] : c === 3 ? ["☁️", "מעונן"] : c <= 48 ? ["🌫️", "ערפל"] : c <= 57 ? ["🌦️", "טפטוף"] : c <= 67 ? ["🌧️", "גשם"] : c <= 77 ? ["❄️", "שלג"] : c <= 82 ? ["🌦️", "ממטרים"] : c <= 86 ? ["🌨️", "שלג"] : ["⛈️", "סופת רעמים"];
+const AQ = (a) => a == null ? ["#9DB2CF", "אין נתון"] : a < 20 ? ["#4CD08A", "טוב מאוד"] : a < 40 ? ["#9BD84C", "טוב"] : a < 60 ? ["#F2C14E", "בינוני"] : a < 80 ? ["#FF9F43", "לא בריא לרגישים"] : a < 100 ? ["#FF6B57", "לא בריא"] : ["#B23AFF", "מסוכן"];
+const DIRS = ["צפון", "צפון־מזרח", "מזרח", "דרום־מזרח", "דרום", "דרום־מערב", "מערב", "צפון־מערב"];
+const dirHe = (d) => DIRS[Math.round(((d % 360) + 360) % 360 / 45) % 8];
+
+/* ---------- state ---------- */
+const D = { planes: new Map(), wx: null, eq: null, rail: null, railLines: null, trains: [], sel: null, radar: null };
+let map, ml, tourOn = false, flat = false;
+
+/* ---------- the dock ---------- */
+function chips() {
+  const box = $("chips"); box.innerHTML = "";
+  LAYERS.forEach(([k, ic, he]) => box.append(el("button", { class: "chip", "aria-pressed": String(!!S.on[k]), onclick: () => { S.on[k] = !S.on[k]; save(); chips(); apply(k); } }, [el("i", { text: ic }), el("span", { text: he })])));
+}
+function apply(k) {
+  if (!map || !map.isStyleLoaded()) return;
+  const vis = (ids, on) => ids.forEach((id) => map.getLayer(id) && map.setLayoutProperty(id, "visibility", on ? "visible" : "none"));
+  if (!k || k === "planes") vis(["pl-glow", "pl"], S.on.planes);
+  if (!k || k === "rail") vis(["rl-line", "rl-st", "tr-glow", "tr", "tr-lbl"], S.on.rail);
+  if (!k || k === "quake") vis(["eq-ring", "eq"], S.on.quake);
+  if (!k || k === "rain") { vis(["radar"], S.on.rain); if (S.on.rain) radar(); }
+  if (!k || k === "wx" || k === "air") { document.body.classList.toggle("air", !!S.on.air); markers(); legend(); }
+  if (!k || k === "wind") { $("wind").style.opacity = S.on.wind ? 1 : 0; if (S.on.wind) windGrid(); }
+  ticker();
+}
+function legend() {
+  const L = $("legend");
+  if (S.on.air) { L.innerHTML = ""; L.append(el("span", { text: "איכות אוויר" }), el("span", { class: "bar", style: "background:linear-gradient(90deg,#4CD08A,#9BD84C,#F2C14E,#FF9F43,#FF6B57,#B23AFF)" }), el("span", { text: "טוב ← מסוכן" })); L.classList.add("on"); }
+  else if (S.on.planes && !S.on.air) { L.innerHTML = ""; L.append(el("span", { text: "גובה" }), el("span", { class: "bar", style: "background:linear-gradient(90deg,#F2C14E,#4CD08A,#4FB3FF,#EAF2FF)" }), el("span", { text: "נמוך ← גבוה" })); L.classList.add("on"); }
+  else L.classList.remove("on");
+}
+
+/* ---------- the ticker: the country right now ---------- */
+function ticker() {
+  const t = $("ticker"), out = [];
+  if (S.on.planes && D.planes.size) out.push(["✈️", [...D.planes.values()].filter((p) => !p.g).length, "מטוסים באוויר", () => focusKind("planes")]);
+  if (S.on.rail && D.rail) out.push(["🚆", D.trains.length, D.trains.length === 1 ? "רכבת בדרך" : "רכבות בדרך", () => focusKind("rail")]);
+  if (D.wx) { const ts = D.wx.cities.map((c) => c.t).filter((x) => x != null); if (ts.length) { const hot = D.wx.cities.reduce((a, b) => (b.t > a.t ? b : a)), cold = D.wx.cities.reduce((a, b) => (b.t < a.t ? b : a)); out.push(["🌡️", Math.round(cold.t) + "°–" + Math.round(hot.t) + "°", "מ" + cold.n + " עד " + hot.n, null]); }
+    const rain = D.wx.cities.filter((c) => c.rain > 0); if (rain.length) out.push(["🌧️", rain.length, "יורד גשם עכשיו", () => { S.on.rain = true; save(); chips(); apply("rain"); }]);
+    const wind = D.wx.cities.reduce((a, b) => ((b.wg || 0) > (a.wg || 0) ? b : a)); if (wind && wind.wg) out.push(["💨", Math.round(wind.wg), "קמ״ש משבים ב" + wind.n, null]); }
+  const sun = sunInfo(); if (sun) out.push([sun[0], sun[1], sun[2], null]);
+  if (D.eq && D.eq.list.length) { const q = D.eq.list[0]; out.push(["🌍", "M" + q.m.toFixed(1), "רעידה אחרונה, " + ago(q.t), () => fly([q.lon, q.lat], 8.5)]); }
+  t.innerHTML = "";
+  out.forEach(([ic, n, txt, fn]) => t.append(el(fn ? "button" : "div", { class: "tk", onclick: fn || null }, [el("span", { text: ic }), el("b", { text: String(n) }), el("span", { text: txt })])));
+}
+function focusKind(k) { fly(HOME.center, HOME.zoom); toast(k === "planes" ? "לוחצים על מטוס כדי לראות לאן הוא טס" : "לוחצים על רכבת כדי לראות לאן היא נוסעת"); }
+function sunInfo() {
+  const c = map ? map.getCenter() : { lat: 31.77, lng: 35.21 }, now = new Date(), t = sunTimes(now, c.lat, c.lng), wd = ilNow().wd;
+  if (wd === "Fri") { const cl = new Date(t.set - (Math.abs(c.lat - 31.77) < 0.2 && Math.abs(c.lng - 35.21) < 0.25 ? 40 : 20) * 6e4); if (now < cl) return ["🕯️", IL.format(cl), "כניסת שבת"]; }
+  if (now < t.rise) return ["🌅", IL.format(t.rise), "זריחה"];
+  if (now < t.set) return ["🌇", IL.format(t.set), "שקיעה"];
+  const tm = sunTimes(new Date(+now + 864e5), c.lat, c.lng); return ["🌅", IL.format(tm.rise), "זריחה מחר"];
+}
+
+/* ---------- the map ---------- */
+async function start() {
+  ml = await import("/vendor/maplibre/maplibre-gl.mjs").then((m) => m.default || m);
+  try { const r = ml.setRTLTextPlugin("/vendor/maplibre/mapbox-gl-rtl-text.js", false); if (r && r.catch) r.catch(() => {}); } catch {}
+  const intro = !RM && !location.hash;
+  map = new ml.Map({ container: "map", style: STYLE, center: intro ? [33.6, 31.9] : HOME.center, zoom: intro ? 7.6 : HOME.zoom, pitch: intro ? 78 : HOME.pitch, bearing: intro ? 92 : HOME.bearing,
+    maxPitch: 82, attributionControl: { compact: true, customAttribution: "תבליט: Mapzen ו־AWS Terrain Tiles · מטוסים: ADS-B פתוח · מזג אוויר: Open-Meteo · גשם: RainViewer · רעידות: EMSC" }, fadeDuration: 0, maxBounds: [[25, 25], [45, 38]] });
+  map.on("style.load", () => {
+    map.getStyle().layers.forEach((l) => { if (l.type === "symbol" && l.layout && l.layout["text-field"] && JSON.stringify(l.layout["text-field"]).includes('"name')) { try { map.setLayoutProperty(l.id, "text-field", ["coalesce", ["get", "name:he"], ["get", "name"]]); } catch {} } });
+    map.addSource("dem", { type: "raster-dem", tiles: [DEM], encoding: "terrarium", tileSize: 256, maxzoom: 13, attribution: "Mapzen, AWS" });
+    map.addSource("dem2", { type: "raster-dem", tiles: [DEM], encoding: "terrarium", tileSize: 256, maxzoom: 13 });
+    const firstSym = map.getStyle().layers.find((l) => l.type === "symbol");
+    map.addLayer({ id: "hill", type: "hillshade", source: "dem2", paint: { "hillshade-exaggeration": 0.55, "hillshade-shadow-color": "#2A3550", "hillshade-highlight-color": "#FFF6E0", "hillshade-illumination-anchor": "map" } }, firstSym && firstSym.id);
+    map.setTerrain({ source: "dem", exaggeration: 1.7 });
+    layers(); light(); apply();
+    $("load").classList.add("off");
+    if (intro) setTimeout(() => map.flyTo({ ...HOME, duration: 6500, curve: 1.2, essential: true }), 400);
+    else if (location.hash) hashGo();
+    poll();
+  });
+  map.on("movestart", () => { windClear(true); });
+  map.on("moveend", () => { windGrid(); ticker(); });
+  map.on("click", pick);
+  map.on("error", () => {});
+}
+function hashGo() { const m = /#@([\d.]+),([\d.]+),([\d.]+)/.exec(location.hash); if (m) map.jumpTo({ center: [+m[2], +m[1]], zoom: +m[3], pitch: 60 }); }
+
+function planeImage() {
+  const s = 64, c = document.createElement("canvas"); c.width = c.height = s; const g = c.getContext("2d");
+  g.translate(s / 2, s / 2); g.fillStyle = "#fff"; g.beginPath();
+  g.moveTo(0, -27); g.bezierCurveTo(3.5, -27, 4, -20, 4, -14); g.lineTo(4, -5); g.lineTo(26, 6); g.lineTo(26, 11); g.lineTo(4, 5); g.lineTo(3, 18); g.lineTo(10, 23); g.lineTo(10, 27); g.lineTo(0, 24);
+  g.lineTo(-10, 27); g.lineTo(-10, 23); g.lineTo(-3, 18); g.lineTo(-4, 5); g.lineTo(-26, 11); g.lineTo(-26, 6); g.lineTo(-4, -5); g.lineTo(-4, -14); g.bezierCurveTo(-4, -20, -3.5, -27, 0, -27); g.fill();
+  return g.getImageData(0, 0, s, s);
+}
+const FC = (f) => ({ type: "FeatureCollection", features: f });
+function layers() {
+  map.addImage("plane", planeImage(), { sdf: true, pixelRatio: 2 });
+  map.addSource("rl", { type: "geojson", data: FC([]) });
+  map.addLayer({ id: "rl-line", type: "line", source: "rl", filter: ["==", ["geometry-type"], "LineString"], paint: { "line-color": "#F2C14E", "line-opacity": 0.55, "line-width": ["interpolate", ["linear"], ["zoom"], 6, 1.2, 11, 3], "line-dasharray": [2, 1.4] } });
+  map.addLayer({ id: "rl-st", type: "circle", source: "rl", minzoom: 8.5, filter: ["==", ["geometry-type"], "Point"], paint: { "circle-radius": 3, "circle-color": "#0B1626", "circle-stroke-color": "#F2C14E", "circle-stroke-width": 1.5 } });
+  map.addSource("tr", { type: "geojson", data: FC([]) });
+  map.addLayer({ id: "tr-glow", type: "circle", source: "tr", paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 6, 7, 12, 16], "circle-color": "#F2C14E", "circle-opacity": 0.28, "circle-blur": 0.8 } });
+  map.addLayer({ id: "tr", type: "circle", source: "tr", paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 6, 3.2, 12, 7], "circle-color": "#F2C14E", "circle-stroke-color": "#fff", "circle-stroke-width": ["case", ["boolean", ["get", "sel"], false], 3, 1.4] } });
+  map.addLayer({ id: "tr-lbl", type: "symbol", source: "tr", minzoom: 9.2, layout: { "text-field": ["concat", "ל", ["get", "to"]], "text-size": 12, "text-offset": [0, 1.2], "text-font": ["Noto Sans Bold"] }, paint: { "text-color": "#FFE7A6", "text-halo-color": "#0B1626", "text-halo-width": 1.6 } });
+  map.addSource("eq", { type: "geojson", data: FC([]) });
+  map.addLayer({ id: "eq-ring", type: "circle", source: "eq", filter: ["<", ["get", "age"], 86400], paint: { "circle-radius": 10, "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": "#FF6B57", "circle-stroke-width": 2, "circle-stroke-opacity": 0.8 } });
+  map.addLayer({ id: "eq", type: "circle", source: "eq", paint: { "circle-radius": ["interpolate", ["linear"], ["get", "m"], 1, 3, 3, 7, 5, 16], "circle-color": "#FF6B57", "circle-opacity": ["interpolate", ["linear"], ["get", "age"], 0, 0.95, 2592000, 0.3], "circle-stroke-color": "#fff", "circle-stroke-width": 1 } });
+  map.addSource("pl", { type: "geojson", data: FC([]) });
+  const altCol = ["interpolate", ["linear"], ["get", "ft"], 0, "#F2C14E", 8000, "#4CD08A", 22000, "#4FB3FF", 36000, "#EAF2FF"];
+  map.addLayer({ id: "pl-glow", type: "circle", source: "pl", paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 6, 6, 11, 14], "circle-color": altCol, "circle-opacity": ["case", ["boolean", ["get", "sel"], false], 0.6, 0.18], "circle-blur": 0.9 } });
+  map.addLayer({ id: "pl", type: "symbol", source: "pl", layout: { "icon-image": "plane", "icon-size": ["interpolate", ["linear"], ["zoom"], 6, 0.42, 9, 0.62, 12, 0.9], "icon-rotate": ["get", "trk"], "icon-rotation-alignment": "map", "icon-pitch-alignment": "map", "icon-allow-overlap": true, "icon-ignore-placement": true,
+    "text-field": ["step", ["zoom"], "", 8.6, ["get", "cs"]], "text-size": 11, "text-offset": [0, 1.6], "text-anchor": "top", "text-font": ["Noto Sans Bold"], "text-optional": true },
+    paint: { "icon-color": altCol, "icon-halo-color": "rgba(11,22,38,.85)", "icon-halo-width": 1.4, "text-color": "#EAF2FF", "text-halo-color": "#0B1626", "text-halo-width": 1.5 } });
+}
+
+/* ---------- the light: the real sun on the real hills ---------- */
+function light() {
+  if (!map || !map.getLayer("hill")) return;
+  const c = map.getCenter(), s = sunAt(new Date(), c.lat, c.lng), a = s.alt;
+  map.setPaintProperty("hill", "hillshade-illumination-direction", Math.round(s.az));
+  map.setPaintProperty("hill", "hillshade-exaggeration", a > 0 ? Math.max(0.35, 0.8 - a / 90) : 0.25);
+  const mix = (x, y, k) => { const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); const A = p(x), B = p(y); return "#" + A.map((v, i) => Math.round(v + (B[i] - v) * k).toString(16).padStart(2, "0")).join(""); };
+  const day = Math.max(0, Math.min(1, (a + 6) / 18)), dusk = Math.max(0, 1 - Math.abs(a - 1) / 9);
+  const sky = mix("#0A1230", "#6FB8F2", day), hor = mix(mix("#1C2A55", "#E8F3FF", day), "#F6A86B", dusk * 0.85);
+  try { map.setSky({ "sky-color": sky, "horizon-color": hor, "fog-color": hor, "sky-horizon-blend": 0.6, "horizon-fog-blend": 0.6, "fog-ground-blend": 0.25, "atmosphere-blend": 0.6 }); } catch {}
+  const b = 0.6 + 0.4 * day; document.querySelector("#map canvas").style.filter = b < 0.99 ? `brightness(${b.toFixed(2)}) saturate(${(0.75 + 0.25 * day).toFixed(2)})` : "";
+  $("clock").textContent = ILD.format(new Date()) + " · " + IL.format(new Date()) + (a < -6 ? " · לילה" : a < 6 ? (s.az < 180 ? " · זריחה" : " · שקיעה") : "");
+}
+
+/* ---------- planes: open ADS-B, every 10 seconds, gliding in between ---------- */
+async function pollPlanes() {
+  if (!S.on.planes || document.hidden) return;
+  const got = await Promise.all(["n", "s"].map((p) => api("planes?part=" + p).catch(() => null)));
+  if (!got.some(Boolean)) return;
+  const seen = new Set(), now = performance.now();
+  for (const g of got) for (const a of (g && g.ac) || []) {
+    seen.add(a.h); const old = D.planes.get(a.h);
+    D.planes.set(a.h, { ...a, la0: a.la, lo0: a.lo, at: now - (a.age || 0) * 1000, x: old ? old.x : a.lo, y: old ? old.la : a.la });
+  }
+  for (const k of [...D.planes.keys()]) if (!seen.has(k)) D.planes.delete(k);
+  ticker();
+}
+function drawPlanes() {
+  if (!map || !map.getSource("pl")) return;
+  const now = performance.now(), f = [];
+  for (const p of D.planes.values()) {
+    let la = p.la0, lo = p.lo0;
+    if (p.kt && p.trk != null && !p.g) { const dt = Math.min(40, (now - p.at) / 1000), km = p.kt * 1.852 * dt / 3600; la += (km / 111.2) * Math.cos(p.trk * rad); lo += (km / (111.2 * Math.cos(la * rad))) * Math.sin(p.trk * rad); }
+    p.la = la; p.lo = lo;
+    f.push({ type: "Feature", geometry: { type: "Point", coordinates: [lo, la] }, properties: { h: p.h, trk: p.trk || 0, ft: p.ft, cs: p.cs, sel: D.sel === "p" + p.h } });
+  }
+  map.getSource("pl").setData(FC(f));
+  if (D.sel && D.sel[0] === "p") { const p = D.planes.get(D.sel.slice(1)); if (p && tourOn === false && D.follow) map.easeTo({ center: [p.lo, p.la], duration: 900, easing: (x) => x }); }
+}
+
+/* ---------- trains: where each one is by the timetable ---------- */
+async function loadRail() {
+  try { D.rail = await api("rail"); } catch { return; }
+  const st = D.rail.stations, seg = new Map();
+  D.rail.trips.forEach((tr) => { for (let i = 1; i < tr.length; i++) { const a = tr[i - 1][0], b = tr[i][0], k = a < b ? a + "-" + b : b + "-" + a; if (!seg.has(k)) seg.set(k, [[st[a][2], st[a][1]], [st[b][2], st[b][1]]]); } });
+  const f = [...seg.values()].map((c) => ({ type: "Feature", geometry: { type: "LineString", coordinates: c }, properties: {} }));
+  Object.entries(st).forEach(([id, s]) => f.push({ type: "Feature", geometry: { type: "Point", coordinates: [s[2], s[1]] }, properties: { id, n: s[0] } }));
+  map.getSource("rl").setData(FC(f));
+}
+function trainsNow() {
+  if (!D.rail || !map.getSource("tr")) return;
+  const m = ilNow().min, st = D.rail.stations, out = [], f = [];
+  D.rail.trips.forEach((tr, ti) => {
+    if (m < tr[0][1] || m >= tr[tr.length - 1][1]) return;
+    let i = 0; while (i < tr.length - 2 && tr[i + 1][1] <= m) i++;
+    const [a, ta] = tr[i], [b, tb] = tr[i + 1], k = tb > ta ? Math.min(1, (m - ta) / (tb - ta)) : 1, A = st[a], B = st[b];
+    const lat = A[1] + (B[1] - A[1]) * k, lon = A[2] + (B[2] - A[2]) * k, to = st[tr[tr.length - 1][0]][0];
+    out.push({ ti, lat, lon, i, to });
+    f.push({ type: "Feature", geometry: { type: "Point", coordinates: [lon, lat] }, properties: { ti, to: shortSt(to), sel: D.sel === "t" + ti } });
+  });
+  D.trains = out; map.getSource("tr").setData(FC(f));
+}
+const shortSt = (n) => String(n || "").replace(/''/g, "״").replace(/\s*-\s*/g, " ").replace(/^תל אביב /, "ת״א ");
+
+/* ---------- weather, air, wind ---------- */
+let MK = [];
+async function loadWx() { try { D.wx = await api("wx"); } catch { return; } markers(); ticker(); windGrid(); }
+function markers() {
+  MK.forEach((m) => m.remove()); MK = [];
+  if (!D.wx || !(S.on.wx || S.on.air)) return;
+  D.wx.cities.forEach((c) => {
+    if (c.t == null && c.aqi == null) return;
+    const [ic] = WX(c.code, c.day), [qc] = AQ(c.aqi);
+    const node = el("button", { class: "wx", "aria-label": c.n + " " + Math.round(c.t) + " מעלות", onclick: (ev) => { ev.stopPropagation(); cityCard(c); } }, [
+      el("span", { class: "b" }, [S.on.wx ? el("span", { class: "e", text: ic }) : null, S.on.wx ? el("span", { text: Math.round(c.t) + "°" }) : el("span", { text: c.aqi != null ? String(Math.round(c.aqi)) : "–" }), el("span", { class: "q", style: "background:" + qc })]),
+      el("small", { text: c.n })]);
+    MK.push(new ml.Marker({ element: node, anchor: "bottom" }).setLngLat([c.lon, c.lat]).addTo(map));
+  });
+}
+function cityCard(c) {
+  const [ic, txt] = WX(c.code, c.day), [qc, qt] = AQ(c.aqi);
+  open("c" + c.n, [el("h2", { text: ic + " " + c.n }), el("p", { class: "sub", text: txt + ", מרגיש כמו " + Math.round(c.f) + "°" + (c.rain > 0 ? " · יורד גשם" : "") }),
+    el("div", { class: "grid" }, [cell(Math.round(c.t) + "°", "עכשיו"), cell(Math.round(c.ws) + "", "קמ״ש רוח מ" + dirHe(c.wd)), cell(Math.round(c.wg || 0) + "", "קמ״ש משבים"), cell(c.h + "%", "לחות"),
+      el("div", { class: "cell", style: "border-inline-start:3px solid " + qc }, [el("b", { text: c.aqi != null ? String(Math.round(c.aqi)) : "–" }), el("span", { text: "אוויר: " + qt })]), cell(c.uv != null ? (Math.round(c.uv * 10) / 10) + "" : "–", "קרינת UV")]),
+    c.dust > 50 ? el("p", { class: "sub", style: "margin-top:10px", text: "🌫️ יש אבק באוויר (" + Math.round(c.dust) + " מק״ג למ״ק)" }) : null]);
+  fly([c.lon, c.lat], Math.max(map.getZoom(), 9.6));
+}
+const cell = (b, s) => el("div", { class: "cell" }, [el("b", { text: b }), el("span", { text: s })]);
+
+// wind: streaks that follow the wind measured in 21 places, blended across the country
+const W = { cv: $("wind"), g: null, P: [], grid: null, step: 22, w: 0, h: 0, on: false };
+function windClear(moving) { const g = W.cv.getContext("2d"); g.clearRect(0, 0, W.cv.width, W.cv.height); W.grid = null; if (moving) W.P.length = 0; }
+function windAt(lat, lon) {
+  if (lat < 29.3 || lat > 33.45 || lon < 33.9 || lon > 35.95) return null;
+  let su = 0, sv = 0, sw = 0;
+  for (const c of D.wx.cities) { if (c.ws == null) continue; const d2 = (c.lat - lat) ** 2 + ((c.lon - lon) * 0.85) ** 2 + 1e-4, w = 1 / (d2 * d2), to = (c.wd + 180) * rad; su += Math.sin(to) * c.ws * w; sv += Math.cos(to) * c.ws * w; sw += w; }
+  return sw ? [su / sw, sv / sw] : null;
+}
+function windGrid() {
+  if (!S.on.wind || !D.wx || !map) return;
+  const dpr = Math.min(2, devicePixelRatio || 1), w = innerWidth, h = innerHeight;
+  if (W.w !== w || W.h !== h) { W.cv.width = w * dpr; W.cv.height = h * dpr; W.cv.style.width = w + "px"; W.cv.style.height = h + "px"; W.w = w; W.h = h; W.cv.getContext("2d").setTransform(dpr, 0, 0, dpr, 0, 0); }
+  const s = W.step, cols = Math.ceil(w / s) + 1, rows = Math.ceil(h / s) + 1, G = new Float32Array(cols * rows * 3);
+  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+    const p = [x * s, y * s], ll = map.unproject(p), v = windAt(ll.lat, ll.lng), o = (y * cols + x) * 3;
+    if (!v || y * s < h * 0.12) { G[o + 2] = -1; continue; }
+    const k = 0.02, q = map.project([ll.lng + v[0] * k / 111 / Math.cos(ll.lat * rad), ll.lat + v[1] * k / 111]), dx = q.x - p[0], dy = q.y - p[1], n = Math.hypot(dx, dy) || 1, spd = Math.hypot(v[0], v[1]);
+    G[o] = dx / n; G[o + 1] = dy / n; G[o + 2] = 0.35 + spd * 0.055;
+  }
+  W.grid = { G, cols, rows };
+}
+function windTick() {
+  if (!S.on.wind || !W.grid || RM) return;
+  const g = W.cv.getContext("2d"), { G, cols, rows } = W.grid, s = W.step, N = innerWidth < 600 ? 420 : 900;
+  g.globalCompositeOperation = "destination-in"; g.fillStyle = "rgba(0,0,0,0.9)"; g.fillRect(0, 0, W.w, W.h); g.globalCompositeOperation = "source-over";
+  while (W.P.length < N) W.P.push({ x: Math.random() * W.w, y: Math.random() * W.h, a: Math.random() * 90 | 0 });
+  g.strokeStyle = "rgba(255,255,255,0.55)"; g.lineWidth = 1.1; g.beginPath();
+  for (const p of W.P) {
+    const cx = Math.round(p.x / s), cy = Math.round(p.y / s);
+    if (cx < 0 || cy < 0 || cx >= cols || cy >= rows || p.a-- < 0) { p.x = Math.random() * W.w; p.y = Math.random() * W.h; p.a = 40 + Math.random() * 80 | 0; continue; }
+    const o = (cy * cols + cx) * 3; if (G[o + 2] < 0) { p.a = -1; continue; }
+    const nx = p.x + G[o] * G[o + 2], ny = p.y + G[o + 1] * G[o + 2];
+    g.moveTo(p.x, p.y); g.lineTo(nx, ny); p.x = nx; p.y = ny;
+  }
+  g.stroke();
+}
+
+/* ---------- rain radar (RainViewer), the last two hours on a loop ---------- */
+let RT = null;
+async function radar() {
+  if (!S.on.rain) return;
+  try { const r = await fetch("https://api.rainviewer.com/public/weather-maps.json").then((x) => x.json()); D.radar = { host: r.host, frames: (r.radar && r.radar.past || []).slice(-8) }; } catch { toast("הגשם לא נטען כרגע"); return; }
+  if (!D.radar.frames.length) return;
+  let i = D.radar.frames.length - 1; clearInterval(RT);
+  const url = (f) => D.radar.host + f.path + "/256/{z}/{x}/{y}/4/1_1.png";
+  if (!map.getSource("radar")) { map.addSource("radar", { type: "raster", tiles: [url(D.radar.frames[i])], tileSize: 256, maxzoom: 7, attribution: "RainViewer" }); map.addLayer({ id: "radar", type: "raster", source: "radar", paint: { "raster-opacity": 0.72, "raster-fade-duration": 0 } }, "rl-line"); }
+  map.setLayoutProperty("radar", "visibility", "visible");
+  const show = () => { const src = map.getSource("radar"); if (src && src.setTiles) src.setTiles([url(D.radar.frames[i])]); };
+  show(); if (!RM) RT = setInterval(() => { if (!S.on.rain) return clearInterval(RT); i = (i + 1) % D.radar.frames.length; show(); }, 900);
+}
+
+/* ---------- earthquakes ---------- */
+async function loadEq() {
+  try { D.eq = await api("quakes"); } catch { return; }
+  const now = Date.now();
+  map.getSource("eq").setData(FC(D.eq.list.map((q, i) => ({ type: "Feature", geometry: { type: "Point", coordinates: [q.lon, q.lat] }, properties: { i, m: q.m, age: (now - q.t) / 1000 } }))));
+  ticker();
+}
+
+/* ---------- picking things on the map ---------- */
+function pick(ev) {
+  const fs = map.queryRenderedFeatures([[ev.point.x - 14, ev.point.y - 14], [ev.point.x + 14, ev.point.y + 14]], { layers: ["pl", "tr", "eq", "rl-st"].filter((l) => map.getLayer(l) && map.getLayoutProperty(l, "visibility") !== "none") });
+  const f = fs[0]; if (!f) { close(); return; }
+  const P = f.properties;
+  if (f.layer.id === "pl") planeCard(P.h);
+  else if (f.layer.id === "tr") trainCard(+P.ti);
+  else if (f.layer.id === "eq") eqCard(D.eq.list[+P.i]);
+  else if (f.layer.id === "rl-st") stationCard(P.id);
+}
+async function planeCard(h) {
+  const p = D.planes.get(h); if (!p) return;
+  D.follow = true;
+  const body = [el("h2", { text: "✈️ " + (p.cs || p.r || "מטוס") }), el("p", { class: "sub", id: "rt", text: p.ty ? "דגם " + p.ty : "" }),
+    el("div", { class: "grid" }, [cell(p.g ? "על הקרקע" : Math.round(p.ft * 0.3048).toLocaleString("he-IL"), "מטר גובה"), cell(p.kt ? Math.round(p.kt * 1.852) + "" : "–", "קמ״ש"),
+      cell(p.vr > 300 ? "⬆ עולה" : p.vr < -300 ? "⬇ יורד" : "➡ ישר", p.trk != null ? "לכיוון " + dirHe(p.trk) : "")])];
+  open("p" + h, body);
+  if (p.cs) { try { const r = await api("route?cs=" + encodeURIComponent(p.cs)); if (D.sel !== "p" + h || r.none) return; const rt = $("rt"); rt.replaceWith(el("div", {}, [r.airline ? el("p", { class: "sub", text: r.airline + (p.ty ? " · " + p.ty : "") }) : null, el("div", { class: "route" }, [el("span", { text: r.from.city || r.from.iata }), el("span", { class: "ln" }), el("span", { text: "✈" }), el("span", { class: "ln" }), el("span", { text: r.to.city || r.to.iata })])])); } catch {} }
+}
+function trainCard(ti) {
+  const tr = D.rail.trips[ti], st = D.rail.stations, m = ilNow().min; if (!tr) return;
+  const next = tr.findIndex(([, t]) => t > m);
+  open("t" + ti, [el("h2", { text: "🚆 ל" + shortSt(st[tr[tr.length - 1][0]][0]) }), el("p", { class: "sub", text: "יצאה מ" + shortSt(st[tr[0][0]][0]) + " ב־" + hm(tr[0][1]) + (next > 0 ? " · התחנה הבאה: " + shortSt(st[tr[next][0]][0]) + " ב־" + hm(tr[next][1]) : "") + ". המיקום לפי לוח הזמנים, לא מהרכבת עצמה." }),
+    el("ul", { class: "stops" }, tr.map(([s, t], i) => el("li", { class: i === next ? "now" : i < next ? "past" : "" }, [el("span", { text: shortSt(st[s][0]) }), el("span", { text: hm(t) })])))]);
+  const li = $("sbody").querySelector("li.now"); li && li.scrollIntoView({ block: "center" });
+}
+function stationCard(id) {
+  const st = D.rail.stations, s = st[id], m = ilNow().min, rows = [];
+  D.rail.trips.forEach((tr, ti) => { const i = tr.findIndex(([x]) => x === id); if (i < 0 || i === tr.length - 1 || tr[i][1] < m) return; rows.push([tr[i][1], st[tr[tr.length - 1][0]][0], ti]); });
+  rows.sort((a, b) => a[0] - b[0]);
+  open("s" + id, [el("h2", { text: "🚉 " + shortSt(s[0]) }), el("p", { class: "sub", text: rows.length ? "הרכבות הבאות שיוצאות מכאן, לפי לוח הזמנים" : "אין עוד רכבות היום" }),
+    el("ul", { class: "stops" }, rows.slice(0, 12).map(([t, to, ti]) => el("li", { onclick: () => trainCard(ti), style: "cursor:pointer" }, [el("span", { text: "ל" + shortSt(to) }), el("span", { text: hm(t) })])))]);
+}
+function eqCard(q) {
+  if (!q) return;
+  const big = q.m >= 4 ? "הורגשה כנראה באזור רחב" : q.m >= 3 ? "ייתכן שהורגשה קרוב למוקד" : "חלשה, כנראה לא הורגשה";
+  open("q" + q.t, [el("h2", { text: "🌍 רעידת אדמה M" + q.m.toFixed(1) }), el("p", { class: "sub", text: new Intl.DateTimeFormat("he-IL", { timeZone: "Asia/Jerusalem", weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(new Date(q.t)) + " · " + ago(q.t) }),
+    el("div", { class: "grid" }, [cell("M" + q.m.toFixed(1), "עוצמה"), cell(Math.round(q.d) + "", "ק״מ עומק"), cell(D.eq.list.length + "", "ב־30 הימים")]), el("p", { class: "sub", style: "margin-top:10px", text: big + ". מקור: " + D.eq.src + "." })]);
+  fly([q.lon, q.lat], Math.max(map.getZoom(), 8.2));
+}
+function open(id, kids) {
+  D.sel = id; const b = $("sbody"); b.innerHTML = ""; kids.forEach((k) => k && b.append(k)); $("sheet").classList.add("on"); drawPlanes(); trainsNow();
+}
+function close() { D.sel = null; D.follow = false; $("sheet").classList.remove("on"); drawPlanes(); trainsNow(); }
+$("sx").onclick = close;
+const fly = (c, z) => map.flyTo({ center: c, zoom: z, pitch: flat ? 0 : Math.max(map.getPitch(), 50), duration: RM ? 0 : 1800, essential: true });
+
+/* ---------- the tour ---------- */
+const TOUR = [
+  ["החרמון והגולן", "הנקודה הגבוהה בארץ, והרמה שנפרשת ממנה דרומה", [35.78, 33.18], 10.2, 68, -160, "קצרין"],
+  ["הכנרת", "כ־210 מטר מתחת לפני הים, האגם המתוק הנמוך בעולם", [35.59, 32.82], 10.4, 66, 140, "טבריה"],
+  ["מפרץ חיפה והכרמל", "רכס הכרמל יורד אל הים, והנמל שוקק", [34.99, 32.79], 10.8, 65, 210, "חיפה"],
+  ["תל אביב", "קו החוף, המגדלים, ומעל הכול מסלולי הנחיתה לנתב״ג", [34.78, 32.08], 11.6, 70, 60, "תל אביב"],
+  ["ירושלים", "העיר על הרי יהודה, 800 מטר מעל פני הים", [35.22, 31.775], 12.2, 70, -30, "ירושלים"],
+  ["ים המלח", "המקום הנמוך ביבשה, כ־430 מטר מתחת לפני הים", [35.45, 31.45], 10, 72, -100, "ים המלח"],
+  ["מכתש רמון", "40 ק״מ של מכתש בלב הנגב", [34.85, 30.58], 10.8, 72, 30, "מצפה רמון"],
+  ["אילת", "מפרץ, הרים אדומים וארבע מדינות במבט אחד", [34.95, 29.55], 11, 68, 0, "אילת"],
+];
+let TI = 0, TT = 0;
+function tour(on) {
+  tourOn = on; $("tour").setAttribute("aria-pressed", String(on)); $("tour").innerHTML = on ? "<span>⏸</span> עצירה" : "<span>▶</span> סיור";
+  clearTimeout(TT); const cap = $("cap");
+  if (!on) { cap.classList.remove("on"); return; }
+  close(); windClear(true);
+  const step = () => {
+    if (!tourOn) return;
+    const [t, d, c, z, p, b, city] = TOUR[TI % TOUR.length], C = D.wx && D.wx.cities.find((x) => x.n === city);
+    cap.classList.remove("on");
+    map.flyTo({ center: c, zoom: z, pitch: p, bearing: b, duration: RM ? 0 : 5200, curve: 1.4, essential: true });
+    setTimeout(() => { if (!tourOn) return; cap.querySelector("h3").textContent = t; cap.querySelector("p").textContent = d; const live = cap.querySelector(".live");
+      if (C) { live.textContent = WX(C.code, C.day)[0] + " " + Math.round(C.t) + "° עכשיו ב" + city; live.style.display = ""; } else live.style.display = "none"; cap.classList.add("on");
+      if (!RM) map.easeTo({ bearing: b + 40, duration: 7000, easing: (x) => x }); }, RM ? 0 : 5300);
+    TI++; TT = setTimeout(step, RM ? 7000 : 13000);
+  };
+  step();
+}
+$("tour").onclick = () => tour(!tourOn);
+["mousedown", "touchstart", "wheel"].forEach((ev) => document.getElementById("map").addEventListener(ev, () => { if (tourOn) tour(false); }, { passive: true }));
+
+/* ---------- the side buttons ---------- */
+$("b3d").onclick = () => { flat = !flat; $("b3d").textContent = flat ? "3D" : "2D"; map.easeTo({ pitch: flat ? 0 : 55, bearing: flat ? 0 : map.getBearing(), duration: 900 }); map.setTerrain(flat ? null : { source: "dem", exaggeration: 1.7 }); };
+$("bhome").onclick = () => { tour(false); close(); map.flyTo({ ...HOME, pitch: flat ? 0 : HOME.pitch, duration: RM ? 0 : 2200 }); };
+$("bme").onclick = () => {
+  if (!navigator.geolocation) return toast("אין גישה למיקום בטלפון הזה");
+  navigator.geolocation.getCurrentPosition((p) => {
+    const c = [p.coords.longitude, p.coords.latitude]; fly(c, 11.5);
+    const near = D.wx && D.wx.cities.slice().sort((a, b) => ((a.lat - c[1]) ** 2 + (a.lon - c[0]) ** 2) - ((b.lat - c[1]) ** 2 + (b.lon - c[0]) ** 2))[0];
+    if (near) setTimeout(() => cityCard(near), 1900);
+  }, () => toast("לא קיבלנו את המיקום"), { timeout: 9000, maximumAge: 300000 });
+};
+$("binfo").onclick = () => open("info", [el("h2", { text: "ⓘ מאיפה המידע" }), el("div", { class: "info", html:
+  "✈️ <b>מטוסים</b>: נתוני ADS-B פתוחים (adsb.fi ו־adsb.lol), בערך כל 10 שניות. מטוסים צבאיים לא מוצגים.<br>" +
+  "🚆 <b>רכבות</b>: לוח הזמנים הפתוח של משרד התחבורה. המיקום משוער לפי השעה, לא מהרכבת עצמה.<br>" +
+  "🌡️ <b>מזג אוויר, רוח ואיכות אוויר</b>: <a href='https://open-meteo.com/' target='_blank' rel='noopener'>Open-Meteo</a>, מתעדכן כל 10 דקות. הרוח בין הערים משוערת.<br>" +
+  "🌧️ <b>גשם</b>: מכ״ם של <a href='https://www.rainviewer.com/' target='_blank' rel='noopener'>RainViewer</a>, השעתיים האחרונות.<br>" +
+  "🌍 <b>רעידות אדמה</b>: <a href='https://www.emsc-csem.org/' target='_blank' rel='noopener'>EMSC</a> (או USGS), 30 הימים האחרונים.<br>" +
+  "☀️ <b>השמש</b>: מחושבת לפי השעה והמקום, והיא זו שמאירה את ההרים במפה.<br>" +
+  "🗺️ <b>מפה</b>: <a href='https://openfreemap.org/' target='_blank' rel='noopener'>OpenFreeMap</a> © OpenStreetMap. תבליט: Mapzen ו־AWS.<br><br>" +
+  "לא נשמר עלייך שום דבר. השכבות שבחרת נשמרות רק בטלפון הזה." })]);
+
+/* ---------- the clock of the app ---------- */
+let lastP = 0, lastT = 0, lastL = 0, lastW = 0;
+function poll() {
+  pollPlanes(); loadRail().then(trainsNow); loadWx(); loadEq();
+  setInterval(() => { if (!document.hidden) { loadWx(); loadEq(); } }, 600000);
+}
+function frame(t) {
+  if (map && map.isStyleLoaded()) {
+    if (t - lastP > (RM ? 2000 : 250)) { lastP = t; if (S.on.planes) drawPlanes(); }
+    if (t - lastT > 1000) { lastT = t; if (S.on.rail) trainsNow(); }
+    if (t - lastL > 60000) { lastL = t; light(); }
+    if (t - lastW > 10000) { lastW = t; pollPlanes(); }
+    if (S.on.wind && !map.isMoving()) windTick();
+    if (S.on.quake && map.getLayer("eq-ring") && !RM) { const k = (t % 2000) / 2000; map.setPaintProperty("eq-ring", "circle-radius", 6 + k * 22); map.setPaintProperty("eq-ring", "circle-stroke-opacity", 0.9 * (1 - k)); }
+  }
+  requestAnimationFrame(frame);
+}
+addEventListener("resize", () => { W.w = 0; windGrid(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { pollPlanes(); light(); } });
+chips();
+start().catch(() => { $("load").querySelector("span").textContent = "המפה לא נטענה. בדקו את החיבור ונסו שוב."; });
+requestAnimationFrame(frame);
+</script>
