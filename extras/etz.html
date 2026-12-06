@@ -21,9 +21,9 @@ button{cursor:pointer;border:0;background:none}
 .hdr small{display:block;color:var(--mut);font:500 13px Rubik}
 .hdr .sp{flex:1}
 .hdr button{pointer-events:auto;height:40px;padding:0 14px;border-radius:12px;background:rgba(255,255,255,.07);border:1px solid var(--line);font:700 14px Rubik}
-#world{position:absolute;left:50%;top:46%;transform-origin:0 0;will-change:transform}
+#world{position:absolute;left:50%;top:50%;transform-origin:0 0;will-change:transform}
 #edges{position:absolute;overflow:visible;left:0;top:0;width:1px;height:1px}
-#edges path{fill:none;stroke:url(#gl);stroke-width:2.4;stroke-linecap:round;opacity:.9;filter:drop-shadow(0 0 5px rgba(233,185,73,.55))}
+#edges path{fill:none;stroke:#F0C566;stroke-width:2.4;stroke-linecap:round;opacity:.9;filter:drop-shadow(0 0 5px rgba(233,185,73,.55))}
 #edges path.cpl{stroke-dasharray:2 5;stroke-width:2}
 #edges path.draw{animation:draw 1.1s cubic-bezier(.3,.6,.2,1) both}
 @keyframes draw{from{stroke-dashoffset:var(--len)}to{stroke-dashoffset:0}}
@@ -220,7 +220,7 @@ const bYear = (p) => p.born ? +p.born.slice(0, 4) : +p.year || 0;
 const dYear = (p) => p.died ? +p.died.slice(0, 4) : +p.dyear || 0;
 const byBirth = (a, b) => (bYear(a) || 9999) - (bYear(b) || 9999);
 const name = (p) => p ? (p.first + (p.last ? " " + p.last : "")).trim() : "";
-const initials = (p) => (p.first || "?").slice(0, 1) + (p.last ? p.last.slice(0, 1) : "");
+const initials = (p) => (p.first || "?").slice(0, 1);
 const years = (p) => { const b = bYear(p), d = dYear(p); return p.dead ? (b ? b : "?") + "–" + (d || "?") : b ? "נולד" + (p.sex === "f" ? "ה" : "") + " ב־" + b : ""; };
 const ageOf = (p) => { const b = parseD(p.born); if (!b) { const y = bYear(p); return y ? new Date().getFullYear() - y : null; } const n = new Date(); let a = n.getFullYear() - b.getFullYear(); if (n.getMonth() < b.getMonth() || (n.getMonth() === b.getMonth() && n.getDate() < b.getDate())) a--; return a; };
 const relWord = (p, fem) => ({ father: "אבא", mother: "אמא", parent: "הורה" })[p] || p;
@@ -282,7 +282,7 @@ function render(first) {
     else e.style.transform = `translate(${n.x}px,${n.y}px)`;
     e.className = "node " + (p.sex || "") + (p.dead ? " dead" : "") + (n.kind === "focus" ? " focus" : n.kind === "small" ? " small" : "");
     e.setAttribute("aria-label", name(p) + (p.dead ? " ז״ל" : ""));
-    e.replaceChildren(el("div", { class: "ph", style: photoStyle(p), text: p.photo ? "" : initials(p) }), el("b", { text: p.first || "?" }), el("span", { text: p.dead ? years(p) + " ז״ל" : bYear(p) ? String(bYear(p)) : p.last || "" }), p.id === META.me ? el("i", { class: "me", text: "אני" }) : null);
+    e.replaceChildren(...[el("div", { class: "ph", style: photoStyle(p), text: p.photo ? "" : initials(p) }), el("b", { text: p.first || "?" }), el("span", { text: p.dead ? years(p) + " ז״ל" : bYear(p) ? String(bYear(p)) : p.last || "" }), p.id === META.me ? el("i", { class: "me", text: "אני" }) : null].filter(Boolean));
   });
   // ghosts: the next people to add
   world.querySelectorAll(".ghost").forEach((g) => g.remove());
@@ -291,9 +291,11 @@ function render(first) {
   svg.innerHTML = "";
   L.edges.forEach((ed, i) => { const p = document.createElementNS("http://www.w3.org/2000/svg", "path"); p.setAttribute("d", ed.d); if (ed.k) p.setAttribute("class", ed.k); svg.append(p);
     if (!RM && !ed.k) { const len = Math.ceil(p.getTotalLength()); p.style.strokeDasharray = len; p.style.setProperty("--len", len); p.style.animationDelay = (first ? 200 + i * 70 : 380) + "ms"; p.classList.add("draw"); } });
-  if (first) { const box = $("vtree").getBoundingClientRect(); V.s = Math.min(1, box.width / 760); V.x = 0; V.y = 0; setView(false); }
+  if (first) { const box = $("vtree").getBoundingClientRect(); V.s = Math.max(0.55, Math.min(1.1, box.width / 640, (box.height - 120) / 700)); fit(L, false); }
 }
-function focusOn(id) { META.focus = id; saveMeta(); V.x = 0; V.y = 0; setView(true); render(false); }
+// the tree's middle in the middle of the screen
+function fit(L, anim) { const ys = L.nodes.map((n) => n.y).concat(L.ghosts.map((g) => g.y)), xs = L.nodes.map((n) => n.x).concat(L.ghosts.map((g) => g.x)); const my = (Math.min(...ys) + Math.max(...ys)) / 2, mx = (Math.min(...xs) + Math.max(...xs)) / 2; V.x = -mx * V.s; V.y = -my * V.s + 20; setView(anim); }
+function focusOn(id) { META.focus = id; saveMeta(); render(false); fit(layout(id), true); }
 
 /* ---------- pan and pinch ---------- */
 let moved = false; const pts = new Map(); let start = null;
@@ -326,7 +328,7 @@ function sheet(id) {
   const kids = childrenOf(p), gk = kids.reduce((s, c) => s + childrenOf(c).length, 0);
   if (kids.length) facts.push([kids.length + (gk ? " · " + gk + " נכדים" : ""), "ילדים"]);
   const s = $("sheet");
-  s.replaceChildren(
+  s.replaceChildren(...[
     el("div", { class: "who" }, [el("div", { class: "av", style: photoStyle(p), text: p.photo ? "" : initials(p) }), el("div", {}, [el("h3", { text: name(p) + (p.dead ? " ז״ל" : "") }), el("p", { text: [p.maiden ? "לבית " + p.maiden : "", relLine(p)].filter(Boolean).join(" · ") })])]),
     p.story ? el("div", { class: "story", text: p.story }) : null,
     facts.length ? el("div", { class: "facts" }, facts.map(([b, t]) => el("div", {}, [el("b", { text: b }), el("span", { text: t })]))) : null,
@@ -339,7 +341,7 @@ function sheet(id) {
       el("button", { class: "btn ghost", type: "button", text: "➕ אח/ות", onclick: () => { closeSheet(); if (!(p.parents || []).length) return toast("קודם מוסיפים הורה, ואז אחים"); edit(null, { rel: "sibling", of: id }); } }),
       id !== META.me ? el("button", { class: "btn ghost", type: "button", text: "🏠 זה אני", onclick: () => { META.me = id; saveMeta(); closeSheet(); render(false); toast("מעכשיו " + p.first + " הוא ״אני״"); } }) : null,
       el("button", { class: "btn ghost", type: "button", style: "color:#FFB3B3", text: "🗑️ להסיר", onclick: () => remove(id) }),
-    ]));
+    ].filter(Boolean))].filter(Boolean));
   s.classList.add("on"); $("scrim").classList.add("on");
 }
 function relLine(p) {
@@ -410,7 +412,7 @@ $("pf").addEventListener("submit", async (e) => {
   }
   await put(p);
   if (c.self) { META.me = p.id; META.focus = p.id; saveMeta(); }
-  $("dlg").close(); render(!!c.self);
+  $("dlg").close(); render(!!c.self); if (!c.self) { const f = META.focus && get(META.focus) ? META.focus : META.me; if (f) fit(layout(f), true); }
   if (!ED.id) toast(p.first + " נוסף" + (p.sex === "f" ? "ה" : "") + " לעץ 🌿");
 });
 
@@ -419,8 +421,7 @@ function occasions(days) {
   const now = noon(new Date()), out = [];
   for (const p of P.values()) {
     const hb = hebOf(p.born, p.after);
-    if (!p.dead && hb) { const n = hebFind(hb.m, hb.d, now, "b"); if (n) out.push({ p, at: n, t: "b", e: "🎂", what: "יום הולדת עברי " + (heb(n).y - hb.y), h: hebTxt({ d: hb.d, m: monthIn(hb.m, heb(n).y, "b") }, false) }); }
-    if (!p.dead && p.born) { const b = parseD(p.born); let n = noon(new Date(now.getFullYear(), b.getMonth(), b.getDate())); if (n < now) n = noon(new Date(now.getFullYear() + 1, b.getMonth(), b.getDate())); out.push({ p, at: n, t: "g", e: "🎈", what: "יום הולדת " + (n.getFullYear() - b.getFullYear()), h: "לפי הלוח הלועזי" }); }
+    if (!p.dead && hb) { const n = hebFind(hb.m, hb.d, now, "b"); if (n) out.push({ p, at: n, t: "b", e: "🎂", what: "יום הולדת עברי " + (heb(n).y - hb.y), h: hebTxt({ d: hb.d, m: monthIn(hb.m, heb(n).y, "b") }, false) + " (הלועזי ב־" + parseD(p.born).getDate() + "." + (parseD(p.born).getMonth() + 1) + ")" }); }
     const hd = p.dead ? hebOf(p.died, p.dafter) : null;
     if (hd) { const n = hebFind(hd.m, hd.d, addDays(now, 1), "y"); if (n) out.push({ p, at: n, t: "y", e: "🕯️", what: (heb(n).y - hd.y === 1 ? "היארצייט הראשון" : "יארצייט " + (heb(n).y - hd.y)) + ", מתחיל בערב שלפני", h: hebTxt({ d: hd.d, m: monthIn(hd.m, heb(n).y, "y") }, false) }); }
     for (const [sid, w] of Object.entries(p.wed || {})) { if (sid < p.id || !w) continue; const s = get(sid); if (!s) continue; const b = parseD(w); let n = noon(new Date(now.getFullYear(), b.getMonth(), b.getDate())); if (n < now) n = noon(new Date(now.getFullYear() + 1, b.getMonth(), b.getDate())); out.push({ p, s, at: n, t: "w", e: "💍", what: (n.getFullYear() - b.getFullYear()) + " שנות נישואין", h: "עם " + s.first }); }
