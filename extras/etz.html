@@ -291,11 +291,13 @@ function render(first) {
   svg.innerHTML = "";
   L.edges.forEach((ed, i) => { const p = document.createElementNS("http://www.w3.org/2000/svg", "path"); p.setAttribute("d", ed.d); if (ed.k) p.setAttribute("class", ed.k); svg.append(p);
     if (!RM && !ed.k) { const len = Math.ceil(p.getTotalLength()); p.style.strokeDasharray = len; p.style.setProperty("--len", len); p.style.animationDelay = (first ? 200 + i * 70 : 380) + "ms"; p.classList.add("draw"); } });
-  if (first) { const box = $("vtree").getBoundingClientRect(); V.s = Math.max(0.55, Math.min(1.1, box.width / 640, (box.height - 120) / 700)); fit(L, false); }
+  if (first) fit(L, false, true);
 }
 // the tree's middle in the middle of the screen
-function fit(L, anim) { const ys = L.nodes.map((n) => n.y).concat(L.ghosts.map((g) => g.y)), xs = L.nodes.map((n) => n.x).concat(L.ghosts.map((g) => g.x)); const my = (Math.min(...ys) + Math.max(...ys)) / 2, mx = (Math.min(...xs) + Math.max(...xs)) / 2; V.x = -mx * V.s; V.y = -my * V.s + 20; setView(anim); }
-function focusOn(id) { META.focus = id; saveMeta(); render(false); fit(layout(id), true); }
+function fit(L, anim, scale) { const ys = L.nodes.map((n) => n.y).concat(L.ghosts.map((g) => g.y)), xs = L.nodes.map((n) => n.x).concat(L.ghosts.map((g) => g.x)); const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), my = (y0 + y1) / 2, mx = (x0 + x1) / 2;
+  if (scale) { const box = $("vtree").getBoundingClientRect(); V.s = Math.max(0.38, Math.min(1.1, (box.width - 16) / (x1 - x0 + 120), (box.height - 150) / (y1 - y0 + 130))); }
+  V.x = -mx * V.s; V.y = -my * V.s + 20; setView(anim); }
+function focusOn(id) { META.focus = id; saveMeta(); render(false); fit(layout(id), true, true); }
 
 /* ---------- pan and pinch ---------- */
 let moved = false; const pts = new Map(); let start = null;
@@ -412,7 +414,7 @@ $("pf").addEventListener("submit", async (e) => {
   }
   await put(p);
   if (c.self) { META.me = p.id; META.focus = p.id; saveMeta(); }
-  $("dlg").close(); render(!!c.self); if (!c.self) { const f = META.focus && get(META.focus) ? META.focus : META.me; if (f) fit(layout(f), true); }
+  $("dlg").close(); render(!!c.self); if (!c.self) { const f = META.focus && get(META.focus) ? META.focus : META.me; if (f) fit(layout(f), true, true); }
   if (!ED.id) toast(p.first + " נוסף" + (p.sex === "f" ? "ה" : "") + " לעץ 🌿");
 });
 
