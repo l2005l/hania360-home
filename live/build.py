@@ -4,7 +4,7 @@
 import json, base64, subprocess
 r = lambda p: open('live/' + p, encoding='utf8').read()
 b64 = lambda p: base64.b64encode(open('live/' + p, 'rb').read()).decode()
-body = r('live.html')
+body = r('live.html').replace('/*MP4FIX*/', open('chaim/mp4fix.js', encoding='utf8').read())
 head = ('<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">'
         '<meta name="description" content="מפה תלת־ממדית חיה של ישראל: המטוסים באוויר, הרכבות בדרך, מזג האוויר, הגשם, הרוח, רעידות האדמה והשמש האמיתית על ההרים. בחינם, בלי הרשמה.">'
         '<link rel="canonical" href="https://live.hania360.com/"><meta name="theme-color" content="#0B1626">'
