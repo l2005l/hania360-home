@@ -1,6 +1,6 @@
 # Daily rail timetable for Hania (the AI assistant): from the Ministry of Transport's open GTFS (all public transport),
 # keep only Israel Railways, for the next 30 days, in one small JSON:
-#   {"at": "...", "stations": {"id": "name"}, "days": {"YYYY-MM-DD": [trip index, ...]}, "trips": [[[station id, minutes], ...], ...]}
+#   {"at": "...", "stations": {"id": "name"}, "pos": {"id": [lat, lon]} (for the live map), "days": {"YYYY-MM-DD": [trip index, ...]}, "trips": [[[station id, minutes], ...], ...]}
 # minutes = minutes after midnight of the service day (may pass 1440 after midnight). Run by .github/workflows/rail.yml.
 import csv, io, json, sys, zipfile, datetime
 z = zipfile.ZipFile(sys.argv[1]); out = sys.argv[2]
@@ -20,7 +20,12 @@ for r in rows("stop_times.txt"):
     h, m, _ = (r["departure_time"] or r["arrival_time"]).split(":")
     st.setdefault(t, []).append((int(r["stop_sequence"]), r["stop_id"], int(h) * 60 + int(m)))
     stops_used.add(r["stop_id"])
-names = {r["stop_id"]: r["stop_name"] for r in rows("stops.txt") if r["stop_id"] in stops_used}
+names, pos = {}, {}
+for r in rows("stops.txt"):
+    if r["stop_id"] not in stops_used: continue
+    names[r["stop_id"]] = r["stop_name"]
+    try: pos[r["stop_id"]] = [round(float(r["stop_lat"]), 5), round(float(r["stop_lon"]), 5)]
+    except (KeyError, ValueError): pass
 today = datetime.date.today()
 days = [today + datetime.timedelta(days=i) for i in range(30)]
 wk = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
@@ -47,5 +52,5 @@ for d in days:
         if key not in index: index[key] = len(order); order.append([[s, m] for s, m in key])
         lst.append(index[key])
     by_day[d.isoformat()] = sorted(set(lst))
-json.dump({"at": datetime.datetime.utcnow().isoformat() + "Z", "stations": names, "days": by_day, "trips": order}, open(out, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+json.dump({"at": datetime.datetime.utcnow().isoformat() + "Z", "stations": names, "pos": pos, "days": by_day, "trips": order}, open(out, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
 print("stations", len(names), "unique trips", len(order), "per day", {k: len(v) for k, v in by_day.items()}, file=sys.stderr)

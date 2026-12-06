@@ -45,7 +45,7 @@ for (const [host, p] of pages) {
     const u = new URL(route.request().url());
     if (!/(^|\.)hania360\.com$/.test(u.hostname)) return route.fulfill({ status: 404, body: "" });
     const f = path.join(ROOT, "public/_a", alias[u.hostname] || u.hostname, decodeURIComponent(u.pathname));
-    if (u.pathname !== "/" && fs.existsSync(f) && fs.statSync(f).isFile()) return route.fulfill({ status: 200, body: fs.readFileSync(f) });
+    if (u.pathname !== "/" && fs.existsSync(f) && fs.statSync(f).isFile()) return route.fulfill({ status: 200, body: fs.readFileSync(f), contentType: { mjs: "text/javascript", js: "text/javascript", css: "text/css", json: "application/json", png: "image/png", svg: "image/svg+xml", webp: "image/webp", jpg: "image/jpeg" }[f.split(".").pop()] || undefined });
     try {
       const req = new Request(u.href, { method: route.request().method(), headers: route.request().headers(), body: ["GET", "HEAD"].includes(route.request().method()) ? undefined : route.request().postDataBuffer() });
       const res = await W.fetch(req, ENV, { waitUntil() {}, passThroughOnException() {} });
