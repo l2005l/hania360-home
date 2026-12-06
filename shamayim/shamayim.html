@@ -9,6 +9,9 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
 html,body{margin:0;height:100%;overflow:hidden;background:#02040C;color:var(--ink);font-family:var(--font);direction:rtl;overscroll-behavior:none;touch-action:none;user-select:none;-webkit-user-select:none}
 canvas#sky{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.camv{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
+body.ar canvas#sky{z-index:1}
+.list button.evbig span{color:var(--gold)}
 .glass{background:var(--glass);backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px) saturate(140%);border:1px solid var(--line);box-shadow:0 10px 40px -18px rgba(0,0,0,.8)}
 button{font:inherit;color:inherit}
 .ib{appearance:none;border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-radius:14px;min-width:44px;height:44px;padding:0 12px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:15px;font-weight:600;cursor:pointer;transition:transform .15s,background .2s}
@@ -84,6 +87,7 @@ body.red #sky,body.red .glass,body.red .ib{filter:sepia(1) saturate(4) hue-rotat
   <div id="title" class="glass" role="button" tabindex="0" aria-label="מיקום ושעה"><b>השמיים מעליך</b><span id="where">…</span></div>
   <button class="ib" id="find" type="button" aria-label="חיפוש בשמיים">🔍</button>
   <button class="ib" id="gyro" type="button" aria-label="לכוון את הטלפון לשמיים">📱</button>
+  <button class="ib" id="camb" type="button" aria-label="השמיים על המצלמה" hidden>📷</button>
   <button class="ib" id="menu" type="button" aria-label="תצוגה">☰</button>
 </div>
 <div id="timebar">

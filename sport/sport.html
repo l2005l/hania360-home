@@ -72,6 +72,20 @@ table.tbl{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;
 .tbl td.pos{width:30px;font-weight:800;border-inline-start:3px solid transparent}
 .tbl tr.me td{background:color-mix(in srgb,var(--team) 10%,transparent)}.tbl tr.me td.n{color:var(--team)}
 .tbl td.pts{font-weight:900;font-family:var(--display)}
+.formrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0}
+.formrow b{font:700 14px var(--display);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fchips{display:flex;gap:4px;flex:none}
+.fchips i{font-style:normal;width:24px;height:24px;border-radius:7px;display:grid;place-items:center;font:800 12px var(--display);color:#0A1220;background:var(--c)}
+.goal{position:fixed;inset:0;z-index:99;display:grid;place-items:center;background:radial-gradient(circle at 50% 55%,color-mix(in srgb,var(--c) 55%,transparent),rgba(5,10,20,.88) 70%);animation:gfade .3s ease-out}
+.goal.out{opacity:0;transition:opacity .5s}
+.goal canvas{position:absolute;inset:0;pointer-events:none}
+.gin{text-align:center;position:relative;animation:gpop .7s cubic-bezier(.2,1.6,.4,1)}
+.gin b{display:block;font:900 clamp(72px,24vw,150px)/1 var(--display);letter-spacing:2px;color:#fff;text-shadow:0 0 40px var(--c),0 8px 0 rgba(0,0,0,.25)}
+.gin span{display:block;font:800 26px var(--display);margin-top:6px}
+.gin small{display:block;margin-top:8px;color:#D9E4F5;font-size:15px}
+@keyframes gpop{from{transform:scale(.3) rotate(-8deg);opacity:0}}
+@keyframes gfade{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){.gin,.goal{animation:none}}
 .legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:12.5px}
 .legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--c);margin-inline-end:6px;vertical-align:-1px}
 .seg{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
@@ -384,10 +398,14 @@ var wday=dayKey(new Date()).replace(/-/g,"");
 function abroadRow(p){var l=p.last,c=bright(p.team.color)||"#5AA2FF";
   var line=l?(l.bench?"על הספסל":[l.mins?l.mins+"׳":"",l.goals?"⚽ "+(l.goals>1?l.goals:""):"",l.assists?"🅰️ "+(l.assists>1?l.assists:""):""].filter(Boolean).join(" · "))+(l.bench||l.mins||l.goals||l.assists?" ":"")+"נגד "+bi(l.opp):"";
   return el("button",{class:"prow",type:"button",style:"border-inline-start:4px solid "+c,onclick:function(){go("p/"+p.id)}},[el("span",{class:"num",text:"🇮🇱"}),el("span",{style:"display:grid;min-width:0"},[el("span",{class:"nm",text:p.name}),el("small",{text:bi(p.team.name)+(line?" · "+line:"")})]),l?rating(l.rating):null])}
-function vWorld(r){var sub=r.a||"games",out=[el("div",{class:"seg"},[["games","המשחקים"],["abroad","ישראלים בחו״ל"]].map(function(s){return el("button",{class:"pill"+(s[0]===sub?" on":""),type:"button",text:s[1],onclick:function(){go("world/"+s[0])}})}))];
+function vWorld(r){var sub=r.a||"games",out=[el("div",{class:"seg"},[["games","המשחקים"],["tables","טבלאות"],["abroad","ישראלים בחו״ל"]].map(function(s){return el("button",{class:"pill"+(s[0]===sub?" on":""),type:"button",text:s[1],onclick:function(){go("world/"+s[0])}})}))];
   if(sub==="abroad"){var A=want("abroad","abroad",1800);out.push(sec("🇮🇱 ישראלים בחו״ל"));if(!A)return out.concat([failed("abroad")?oops():skel(5)]);
     out.push(el("p",{class:"note",style:"text-align:start",text:"שחקני הנבחרת שמשחקים בחו״ל, ועוד כמה. המשחק האחרון של כל אחד ומתי הבא."}));
     out.push(el("div",{class:"list"},A.players.map(function(p){var row=abroadRow(p);if(p.next)row.append(el("small",{style:"grid-column:2/-1;color:var(--muted)",text:"הבא: "+when(p.next.utc)+" · "+bi(p.next.comp)}));return row})));return out}
+  if(sub==="tables"){var LG=[["eng.1","פרמייר ליג"],["esp.1","לה ליגה"],["ita.1","סרייה A"],["ger.1","בונדסליגה"],["fra.1","ליג 1"],["uefa.champions","ליגת האלופות"]],lg=r.b||ls("sp.wtl")||"eng.1";
+    out.push(sec("📊 טבלאות"),el("div",{class:"seg"},LG.map(function(l){return el("button",{class:"pill"+(l[0]===lg?" on":""),type:"button",text:l[1],onclick:function(){ls("sp.wtl",l[0]);go("world/tables/"+l[0])}})})));
+    var T=want("wt:"+lg,"wtable?l="+lg,900);if(!T)return out.concat([failed("wt:"+lg)?oops():skel(6)]);
+    out.push(el("div",{class:"card"},[el("b",{style:"font:800 16px var(--display)",text:T.league+(T.season?" · "+T.season:"")}),miniTable(T,T.table,true),el("div",{class:"legend"},(T.legend||[]).map(function(l){return el("span",{style:"--c:"+l.color,text:l.he})}))]),srcNote(T));return out}
   var k="w:"+wday,w=want(k,"world?d="+wday,120),days=[-1,0,1].map(function(o){var d=new Date(Date.now()+o*864e5);return[dayKey(d).replace(/-/g,""),o===0?"היום":o<0?"אתמול":"מחר"]});
   out.push(sec("🌍 בעולם"),el("div",{class:"seg"},days.map(function(d){return el("button",{class:"pill"+(d[0]===wday?" on":""),type:"button",text:d[1],onclick:function(){wday=d[0];render()}})})));
   if(!w)out.push(failed(k)?oops():skel(4));else if(!w.leagues.length)out.push(el("p",{class:"empty",text:"אין משחקים בליגות הגדולות ביום הזה."}));
@@ -396,8 +414,16 @@ function vWorld(r){var sub=r.a||"games",out=[el("div",{class:"seg"},[["games","�
 
 /* ---- one match: live score, minute by minute, line-ups and numbers ---- */
 var mTab="events";
+var SEEN={};
+function goalCheck(x){if(!x||!x.live)return;var k=x.id,sc=x.home.score+"-"+x.away.score,was=SEEN[k];SEEN[k]=sc;if(!was||was===sc)return;var a=was.split("-"),h=+x.home.score>+a[0];goal(h?x.home:x.away,h?(bright(x.home.color)||colorOf(x.home.id)):(bright(x.away.color)||"#9DB1CC"),x)}
+function goal(t,c,x){if(document.querySelector(".goal"))return;try{navigator.vibrate&&navigator.vibrate([180,80,180,80,320])}catch(e){}
+  var cv=el("canvas"),box=el("div",{class:"goal",role:"alert",style:"--c:"+c,onclick:function(){box.remove()}},[cv,el("div",{class:"gin"},[el("b",{text:"גוֹל!"}),el("span",{text:t.name}),el("small",{text:x.home.name+" "+x.home.score+" – "+x.away.score+" "+x.away.name})])]);document.body.append(box);
+  if(!matchMedia("(prefers-reduced-motion: reduce)").matches){var W=cv.width=innerWidth,H=cv.height=innerHeight,g=cv.getContext("2d"),P=[];for(var i=0;i<160;i++)P.push({x:W/2,y:H*.55,vx:(Math.random()-.5)*16,vy:-Math.random()*16-4,r:3+Math.random()*4,c:[c,"#fff","#FFD34D"][i%3],a:Math.random()*6});
+    var t0=performance.now();(function f(t){var k=(t-t0)/2600;g.clearRect(0,0,W,H);P.forEach(function(p){p.x+=p.vx;p.y+=p.vy;p.vy+=.35;p.vx*=.99;p.a+=.2;g.save();g.globalAlpha=Math.max(0,1-k);g.translate(p.x,p.y);g.rotate(p.a);g.fillStyle=p.c;g.fillRect(-p.r,-p.r/2,p.r*2,p.r);g.restore()});if(k<1)requestAnimationFrame(f)})(t0)}
+  setTimeout(function(){box.classList.add("out");setTimeout(function(){box.remove()},500)},3600)}
 function vMatch(r){var id=r.a,x=get("m:"+id),live=x&&(x.live||(!x.done&&Date.parse(x.utc)-Date.now()<15*6e4));x=want("m:"+id,"match?id="+id,live?25:x&&x.done?3600:120)||x;
   var out=[backBar(x?x.league+(x.round&&/^\d+$/.test(x.round)?" · מחזור "+x.round:""):"")];
+  goalCheck(x);
   if(!x)return out.concat([failed("m:"+id)?oops():skel(3)]);
   var hc=bright(x.home.color)||colorOf(x.home.id),ac=bright(x.away.color)||"#9DB1CC";
   var scorers=function(home){return x.events.filter(function(e){return e.t==="goal"&&e.home===(e.own?!home:home)}).map(function(e){return el("span",{text:e.who+" "+e.min+(e.plus?"+"+e.plus:"")+"'"+(e.pen?" (pen)":"")+(e.own?" (og)":"")})})};
@@ -406,6 +432,8 @@ function vMatch(r){var id=r.a,x=get("m:"+id),live=x&&(x.live||(!x.done&&Date.par
   out.push(el("div",{class:"card hero",style:"--c:"+hc},[el("div",{class:"mhead"},[side(x.home,hc,true),el("div",{style:"display:grid;gap:6px;justify-items:center"},[el("span",{class:"score big",text:x.live||x.done?x.away.score+"-"+x.home.score:fmtTime.format(new Date(x.utc))}),status]),side(x.away,ac,false)]),
     el("div",{class:"facts",style:"justify-content:center"},[x.venue?el("span","🏟️ "+x.venue):null,x.ref?el("span","שופט: "+x.ref):null,x.crowd?el("span","קהל: "+(+x.crowd).toLocaleString("he-IL")):null]),
     el("div",{class:"row",style:"justify-content:center"},[el("button",{class:"ghost",type:"button",text:"📤 שיתוף",onclick:function(){share((x.live||x.done?x.home.name+" "+x.home.score+" – "+x.away.score+" "+x.away.name:x.home.name+" נגד "+x.away.name+", "+when(x.utc))+"\nhttps://sport.hania360.com/#m/"+x.id)}})])]));
+  if(x.form&&(x.form.home.length||x.form.away.length)){var FR={W:["נ","#2AD572"],D:["ת","#9DB1CC"],L:["ה","#FF5C5C"]},fr=function(t,f){return el("div",{class:"formrow"},[el("b",t.name),el("span",{class:"fchips"},f.map(function(g){var c=FR[g.r]||["·","#9DB1CC"];return el("i",{style:"--c:"+c[1],title:(g.at==="@"?"אצל ":"נגד ")+g.opp+" "+g.sc,text:c[0]})}))])};
+    out.push(el("div",{class:"card form"},[el("small",{class:"muted",text:"5 המשחקים האחרונים (מהחדש לישן)"}),fr(x.home,x.form.home),fr(x.away,x.form.away)]))}
   var tabs=[["events","מה קרה"],["lineup","הרכבים"],["stats","נתונים"]].filter(function(t){return t[0]!=="lineup"||x.lineup}).filter(function(t){return t[0]!=="stats"||x.stats.length});
   if(!tabs.some(function(t){return t[0]===mTab}))mTab="events";
   out.push(el("div",{class:"seg"},tabs.map(function(t){return el("button",{class:"pill"+(t[0]===mTab?" on":""),type:"button",text:t[1],onclick:function(){mTab=t[0];render()}})})));
