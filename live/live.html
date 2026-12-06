@@ -48,7 +48,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .stops li{display:flex;justify-content:space-between;padding:6px 2px;border-bottom:1px solid var(--line);font:600 14px Assistant}
 .stops li.now{color:var(--sand);font-weight:700}
 .stops li.past{color:var(--mute)}
-.cap{position:fixed;inset-inline:0;top:34%;z-index:4;text-align:center;pointer-events:none;opacity:0;transition:opacity .8s}
+.cap{position:fixed;inset-inline:0;top:24%;z-index:4;text-align:center;pointer-events:none;opacity:0;transition:opacity .8s}
 .cap.on{opacity:1}
 .cap h3{margin:0;font:900 clamp(30px,8vw,56px)/1 Rubik;text-shadow:0 4px 30px rgba(0,0,0,.6)}
 .cap p{margin:8px auto 0;max-width:30ch;font:600 17px/1.35 Assistant;text-shadow:0 2px 14px rgba(0,0,0,.8)}
@@ -58,6 +58,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .wx .b .e{font-size:15px}
 .wx .q{display:none;width:9px;height:9px;border-radius:50%;border:2px solid rgba(255,255,255,.85)}
 body.air .wx .q{display:block}
+body.zlo .wx.minor{display:none}
 .wx small{font:700 11px Assistant;color:#fff;text-shadow:0 1px 4px #000,0 0 2px #000}
 .legend{position:fixed;inset-inline-start:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);z-index:4;background:var(--glass);border:1px solid var(--line);border-radius:12px;padding:6px 9px;font:600 12px Assistant;display:none;gap:8px;align-items:center}
 .legend.on{display:flex}
@@ -202,7 +203,8 @@ async function start() {
     const firstSym = map.getStyle().layers.find((l) => l.type === "symbol");
     map.addLayer({ id: "hill", type: "hillshade", source: "dem2", paint: { "hillshade-exaggeration": 0.55, "hillshade-shadow-color": "#2A3550", "hillshade-highlight-color": "#FFF6E0", "hillshade-illumination-anchor": "map" } }, firstSym && firstSym.id);
     map.setTerrain({ source: "dem", exaggeration: 1.7 });
-    layers(); light(); apply();
+    layers(); light(); apply(); zoomClass();
+    setTimeout(() => { const a = document.querySelector(".maplibregl-ctrl-attrib"); if (a) { a.classList.remove("maplibregl-compact-show"); a.removeAttribute("open"); } }, 1200);
     $("load").classList.add("off");
     if (intro) setTimeout(() => map.flyTo({ ...HOME, duration: 6500, curve: 1.2, essential: true }), 400);
     else if (location.hash) hashGo();
@@ -210,6 +212,7 @@ async function start() {
   });
   map.on("movestart", () => { windClear(true); });
   map.on("moveend", () => { windGrid(); ticker(); });
+  map.on("zoom", zoomClass);
   map.on("click", pick);
   map.on("error", () => {});
 }
@@ -229,16 +232,16 @@ function layers() {
   map.addLayer({ id: "rl-line", type: "line", source: "rl", filter: ["==", ["geometry-type"], "LineString"], paint: { "line-color": "#F2C14E", "line-opacity": 0.55, "line-width": ["interpolate", ["linear"], ["zoom"], 6, 1.2, 11, 3], "line-dasharray": [2, 1.4] } });
   map.addLayer({ id: "rl-st", type: "circle", source: "rl", minzoom: 8.5, filter: ["==", ["geometry-type"], "Point"], paint: { "circle-radius": 3, "circle-color": "#0B1626", "circle-stroke-color": "#F2C14E", "circle-stroke-width": 1.5 } });
   map.addSource("tr", { type: "geojson", data: FC([]) });
-  map.addLayer({ id: "tr-glow", type: "circle", source: "tr", paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 6, 7, 12, 16], "circle-color": "#F2C14E", "circle-opacity": 0.28, "circle-blur": 0.8 } });
-  map.addLayer({ id: "tr", type: "circle", source: "tr", paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 6, 3.2, 12, 7], "circle-color": "#F2C14E", "circle-stroke-color": "#fff", "circle-stroke-width": ["case", ["boolean", ["get", "sel"], false], 3, 1.4] } });
+  map.addLayer({ id: "tr-glow", type: "circle", source: "tr", paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 6, 10, 12, 18], "circle-color": "#F2C14E", "circle-opacity": 0.35, "circle-blur": 0.8 } });
+  map.addLayer({ id: "tr", type: "circle", source: "tr", paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 6, 4.6, 12, 8], "circle-color": "#F2C14E", "circle-stroke-color": "#fff", "circle-stroke-width": ["case", ["boolean", ["get", "sel"], false], 3, 1.4] } });
   map.addLayer({ id: "tr-lbl", type: "symbol", source: "tr", minzoom: 9.2, layout: { "text-field": ["concat", "ל", ["get", "to"]], "text-size": 12, "text-offset": [0, 1.2], "text-font": ["Noto Sans Bold"] }, paint: { "text-color": "#FFE7A6", "text-halo-color": "#0B1626", "text-halo-width": 1.6 } });
   map.addSource("eq", { type: "geojson", data: FC([]) });
   map.addLayer({ id: "eq-ring", type: "circle", source: "eq", filter: ["<", ["get", "age"], 86400], paint: { "circle-radius": 10, "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": "#FF6B57", "circle-stroke-width": 2, "circle-stroke-opacity": 0.8 } });
   map.addLayer({ id: "eq", type: "circle", source: "eq", paint: { "circle-radius": ["interpolate", ["linear"], ["get", "m"], 1, 3, 3, 7, 5, 16], "circle-color": "#FF6B57", "circle-opacity": ["interpolate", ["linear"], ["get", "age"], 0, 0.95, 2592000, 0.3], "circle-stroke-color": "#fff", "circle-stroke-width": 1 } });
   map.addSource("pl", { type: "geojson", data: FC([]) });
   const altCol = ["interpolate", ["linear"], ["get", "ft"], 0, "#F2C14E", 8000, "#4CD08A", 22000, "#4FB3FF", 36000, "#EAF2FF"];
-  map.addLayer({ id: "pl-glow", type: "circle", source: "pl", paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 6, 6, 11, 14], "circle-color": altCol, "circle-opacity": ["case", ["boolean", ["get", "sel"], false], 0.6, 0.18], "circle-blur": 0.9 } });
-  map.addLayer({ id: "pl", type: "symbol", source: "pl", layout: { "icon-image": "plane", "icon-size": ["interpolate", ["linear"], ["zoom"], 6, 0.42, 9, 0.62, 12, 0.9], "icon-rotate": ["get", "trk"], "icon-rotation-alignment": "map", "icon-pitch-alignment": "map", "icon-allow-overlap": true, "icon-ignore-placement": true,
+  map.addLayer({ id: "pl-glow", type: "circle", source: "pl", paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 6, 9, 11, 18], "circle-color": altCol, "circle-opacity": ["case", ["boolean", ["get", "sel"], false], 0.7, 0.3], "circle-blur": 0.9 } });
+  map.addLayer({ id: "pl", type: "symbol", source: "pl", layout: { "icon-image": "plane", "icon-size": ["interpolate", ["linear"], ["zoom"], 6, 0.72, 9, 0.9, 12, 1.15], "icon-rotate": ["get", "trk"], "icon-rotation-alignment": "map", "icon-pitch-alignment": "map", "icon-allow-overlap": true, "icon-ignore-placement": true,
     "text-field": ["step", ["zoom"], "", 8.6, ["get", "cs"]], "text-size": 11, "text-offset": [0, 1.6], "text-anchor": "top", "text-font": ["Noto Sans Bold"], "text-optional": true },
     paint: { "icon-color": altCol, "icon-halo-color": "rgba(11,22,38,.85)", "icon-halo-width": 1.4, "text-color": "#EAF2FF", "text-halo-color": "#0B1626", "text-halo-width": 1.5 } });
 }
@@ -309,6 +312,8 @@ const shortSt = (n) => String(n || "").replace(/''/g, "״").replace(/\s*-\s*/g, 
 
 /* ---------- weather, air, wind ---------- */
 let MK = [];
+const KEY = new Set(["צפת", "חיפה", "טבריה", "תל אביב", "ירושלים", "באר שבע", "ים המלח", "מצפה רמון", "אילת", "קצרין"]);
+const zoomClass = () => document.body.classList.toggle("zlo", map.getZoom() < 8.3);
 async function loadWx() { try { D.wx = await api("wx"); } catch { return; } markers(); ticker(); windGrid(); }
 function markers() {
   MK.forEach((m) => m.remove()); MK = [];
@@ -316,7 +321,7 @@ function markers() {
   D.wx.cities.forEach((c) => {
     if (c.t == null && c.aqi == null) return;
     const [ic] = WX(c.code, c.day), [qc] = AQ(c.aqi);
-    const node = el("button", { class: "wx", "aria-label": c.n + " " + Math.round(c.t) + " מעלות", onclick: (ev) => { ev.stopPropagation(); cityCard(c); } }, [
+    const node = el("button", { class: "wx" + (KEY.has(c.n) ? "" : " minor"), "aria-label": c.n + " " + Math.round(c.t) + " מעלות", onclick: (ev) => { ev.stopPropagation(); cityCard(c); } }, [
       el("span", { class: "b" }, [S.on.wx ? el("span", { class: "e", text: ic }) : null, S.on.wx ? el("span", { text: Math.round(c.t) + "°" }) : el("span", { text: c.aqi != null ? String(Math.round(c.aqi)) : "–" }), el("span", { class: "q", style: "background:" + qc })]),
       el("small", { text: c.n })]);
     MK.push(new ml.Marker({ element: node, anchor: "bottom" }).setLngLat([c.lon, c.lat]).addTo(map));
