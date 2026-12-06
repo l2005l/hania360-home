@@ -594,7 +594,7 @@ export default {
       const host = STATIC_HOST[url.hostname] || url.hostname;
       try {
         const r = await env.ASSETS.fetch(new Request("https://static.invalid/_a/" + host + url.pathname, { method: request.method }));
-        if (r.ok) { const out = new Response(r.body, r); out.headers.set("cache-control", /\.js$/.test(url.pathname) && !url.searchParams.get("v") ? "public, max-age=3600" : "public, max-age=604800"); out.headers.set("access-control-allow-origin", "*"); return out; }
+        if (r.ok) { const out = new Response(r.body, r); if (/\.mjs$/.test(url.pathname)) out.headers.set("content-type", "text/javascript; charset=utf-8"); out.headers.set("cache-control", /\.js$/.test(url.pathname) && !url.searchParams.get("v") ? "public, max-age=3600" : "public, max-age=604800"); out.headers.set("access-control-allow-origin", "*"); return out; }
       } catch {}
     }
     // Usage counts from every site, and the link-preview images and the owner's dashboard on hania360.com.
