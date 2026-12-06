@@ -10,8 +10,8 @@
 // key per member and the guesses; the worker checks each guess against the fixture list (only before kickoff) and
 // counts the points from the results. No money, no prizes.
 import { restNow, townOf } from "../lib/homeme.js";
+import { dayGames, lastGoal } from "./api.js";
 
-const FOTMOB = "https://www.fotmob.com/api/data";
 const EURO = "https://feeds.incrowdsports.com/provider/euroleague-feeds";
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36";
 const enc = new TextEncoder();
@@ -78,8 +78,7 @@ export class SportHub {
     const games = [];
     if (teams.size) for (const d of days) {
       try {
-        const j = await getJson(FOTMOB + "/matches?date=" + d + "&timezone=Asia/Jerusalem&ccode3=ISR", 30);
-        for (const l of j.leagues || []) for (const m of l.matches || []) if (teams.has(+m.home.id) || teams.has(+m.away.id)) games.push({ ...m, league: l.name });
+        for (const m of await dayGames(d, this.ctx)) if ((teams.has(+m.home.id) || teams.has(+m.away.id)) && !games.some((g) => g.id === m.id)) games.push(m);
       } catch {}
     }
     for (const m of games) {
@@ -97,7 +96,7 @@ export class SportHub {
       if (st.started) was.ko = 1;
       if (sc && was.sc && (sc[0] > was.sc[0] || sc[1] > was.sc[1]) && !st.finished) {
         let who = "";
-        try { const d = await getJson(FOTMOB + "/matchDetails?matchId=" + id, 10); const g = ((d.content && d.content.matchFacts && d.content.matchFacts.events && d.content.matchFacts.events.events) || []).filter((e) => e.type === "Goal").pop(); if (g) who = (g.nameStr || "") + " " + g.time + (g.overloadTime ? "+" + g.overloadTime : "") + "'"; } catch {}
+        try { who = await lastGoal(id, this.ctx); } catch {}
         for (const [key, s] of fol(ids, "goal")) { const [h, a] = names(s); await this.send(key, s, "⚽ גול! " + line(h, a, sc[0], sc[1]), who || m.league, url, null); }
       }
       if (sc) was.sc = sc;
