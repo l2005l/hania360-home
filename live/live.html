@@ -271,7 +271,7 @@ function light() {
   const mix = (x, y, k) => { const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); const A = p(x), B = p(y); return "#" + A.map((v, i) => Math.round(v + (B[i] - v) * k).toString(16).padStart(2, "0")).join(""); };
   const day = Math.max(0, Math.min(1, (a + 6) / 18)), dusk = Math.max(0, 1 - Math.abs(a - 1) / 9);
   const sky = mix("#0A1230", "#6FB8F2", day), hor = mix(mix("#1C2A55", "#E8F3FF", day), "#F6A86B", dusk * 0.85);
-  try { map.setSky({ "sky-color": sky, "horizon-color": hor, "fog-color": hor, "sky-horizon-blend": 0.6, "horizon-fog-blend": 0.6, "fog-ground-blend": 0.25, "atmosphere-blend": 0.6 }); } catch {}
+  if (!TR.flying) try { map.setSky({ "sky-color": sky, "horizon-color": hor, "fog-color": hor, "sky-horizon-blend": 0.6, "horizon-fog-blend": 0.6, "fog-ground-blend": 0.25, "atmosphere-blend": 0.6 }); } catch {}
   const b = TR.on ? 1 : 0.6 + 0.4 * day; document.querySelector("#map canvas").style.filter = b < 0.99 ? `brightness(${b.toFixed(2)}) saturate(${(0.75 + 0.25 * day).toFixed(2)})` : "";
   $("clock").textContent = ILD.format(new Date()) + " · " + IL.format(new Date()) + (a < -6 ? " · לילה" : a < 6 ? (s.az < 180 ? " · זריחה" : " · שקיעה") : "");
 }
