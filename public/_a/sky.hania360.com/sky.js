@@ -847,7 +847,7 @@ return new kd(this.curr.time,a,b)};$jscomp.global.Object.defineProperties(H.prot
     var list = skyEvents(), box = el("div", { class: "list" });
     list.forEach(function (e) {
       var days = Math.round((e.t - Date.now()) / 864e5), w = days <= 0 ? "הלילה" : days === 1 ? "מחר" : days < 60 ? "בעוד " + days + " ימים" : e.t.toLocaleDateString("he-IL", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jerusalem" });
-      box.append(el("button", { type: "button", class: e.big ? "evbig" : "", onclick: function () { goEvent(e); } }, [el("span", { text: e.icon + " " + e.title }), el("small", { text: w + " · " + e.text })]));
+      box.append(el("button", { type: "button", class: "ev" + (e.big ? " evbig" : ""), onclick: function () { goEvent(e); } }, [el("span", { text: e.icon + " " + e.title }), el("small", { text: w + " · " + e.text })]));
     });
     var bd = el("button", { class: "btn", type: "button", text: "🎂 השמיים ביום שנולדתי", onclick: birthSheet });
     sheet("בקרוב בשמיים", "ליקויים, מטרי מטאורים, הירח ליד כוכבי לכת ועוד, מחושבים ל" + S.place.name + ". לוחצים כדי לראות איך זה ייראה.", [], null, null, [bd, box]);

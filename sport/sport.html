@@ -72,6 +72,7 @@ table.tbl{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;
 .tbl td.pos{width:30px;font-weight:800;border-inline-start:3px solid transparent}
 .tbl tr.me td{background:color-mix(in srgb,var(--team) 10%,transparent)}.tbl tr.me td.n{color:var(--team)}
 .tbl td.pts{font-weight:900;font-family:var(--display)}
+.fcard{display:grid;gap:2px}
 .formrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0}
 .formrow b{font:700 14px var(--display);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fchips{display:flex;gap:4px;flex:none}
@@ -433,7 +434,7 @@ function vMatch(r){var id=r.a,x=get("m:"+id),live=x&&(x.live||(!x.done&&Date.par
     el("div",{class:"facts",style:"justify-content:center"},[x.venue?el("span","🏟️ "+x.venue):null,x.ref?el("span","שופט: "+x.ref):null,x.crowd?el("span","קהל: "+(+x.crowd).toLocaleString("he-IL")):null]),
     el("div",{class:"row",style:"justify-content:center"},[el("button",{class:"ghost",type:"button",text:"📤 שיתוף",onclick:function(){share((x.live||x.done?x.home.name+" "+x.home.score+" – "+x.away.score+" "+x.away.name:x.home.name+" נגד "+x.away.name+", "+when(x.utc))+"\nhttps://sport.hania360.com/#m/"+x.id)}})])]));
   if(x.form&&(x.form.home.length||x.form.away.length)){var FR={W:["נ","#2AD572"],D:["ת","#9DB1CC"],L:["ה","#FF5C5C"]},fr=function(t,f){return el("div",{class:"formrow"},[el("b",t.name),el("span",{class:"fchips"},f.map(function(g){var c=FR[g.r]||["·","#9DB1CC"];return el("i",{style:"--c:"+c[1],title:(g.at==="@"?"אצל ":"נגד ")+g.opp+" "+g.sc,text:c[0]})}))])};
-    out.push(el("div",{class:"card form"},[el("small",{class:"muted",text:"5 המשחקים האחרונים (מהחדש לישן)"}),fr(x.home,x.form.home),fr(x.away,x.form.away)]))}
+    out.push(el("div",{class:"card fcard"},[el("small",{class:"muted",text:"5 המשחקים האחרונים (מהחדש לישן)"}),fr(x.home,x.form.home),fr(x.away,x.form.away)]))}
   var tabs=[["events","מה קרה"],["lineup","הרכבים"],["stats","נתונים"]].filter(function(t){return t[0]!=="lineup"||x.lineup}).filter(function(t){return t[0]!=="stats"||x.stats.length});
   if(!tabs.some(function(t){return t[0]===mTab}))mTab="events";
   out.push(el("div",{class:"seg"},tabs.map(function(t){return el("button",{class:"pill"+(t[0]===mTab?" on":""),type:"button",text:t[1],onclick:function(){mTab=t[0];render()}})})));
