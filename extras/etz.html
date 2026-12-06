@@ -134,7 +134,7 @@ textarea{min-height:84px;resize:vertical;font-family:"Frank Ruhl Libre",serif;fo
 <section class="view" id="vmore" role="tabpanel" hidden><div class="page"><h2>⚙️ גיבוי ושיתוף</h2><p class="lead">העץ נשמר רק בטלפון הזה. כדי שלא ילך לאיבוד, ושגם אחרים במשפחה יוכלו לראות ולהוסיף, שומרים קובץ ושולחים אותו.</p>
   <div class="card" style="display:grid;gap:10px">
     <button class="btn" type="button" id="exp">📤 לשמור או לשלוח את העץ</button>
-    <label class="btn ghost" style="display:flex;cursor:pointer">📥 לפתוח עץ מקובץ<input type="file" id="imp" accept=".json,application/json" hidden></label>
+    <label class="btn ghost" style="display:flex;cursor:pointer">📥 לפתוח עץ מקובץ<input type="file" id="imp" accept=".txt,.json,text/plain,application/json" hidden></label>
     <button class="btn ghost" type="button" id="poster">🖼️ תמונה של העץ להדפסה</button>
     <button class="btn ghost" type="button" id="wipe" style="color:#FFB3B3">🗑️ למחוק את כל העץ מהטלפון</button>
   </div>
@@ -564,10 +564,12 @@ $("frec").onclick = async () => {
 /* ---------- backup, sharing, a poster ---------- */
 $("exp").onclick = async () => {
   if (!P.size || DEMO) return toast("אין עוד מה לשמור");
-  const me = get(META.me), body = JSON.stringify({ app: "etz", v: 1, at: new Date().toISOString(), people: [...P.values()] }), fname = "עץ המשפחה" + (me && me.last ? " " + me.last : "") + ".json";
-  const file = new File([body], fname, { type: "application/json" });
+  const me = get(META.me), body = JSON.stringify({ app: "etz", v: 1, at: new Date().toISOString(), people: [...P.values()] }), fname = "עץ המשפחה" + (me && me.last ? " " + me.last : "") + ".txt";
+  // phones share only some kinds of files (not .json): a text file goes everywhere, and opens back here the same
+  const file = new File([body], fname, { type: "text/plain" });
   if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], text: "עץ המשפחה שלנו. פותחים ב־bayit.hania360.com/etz ← גיבוי ← לפתוח עץ מקובץ" }); return; } catch (e) { if (e && e.name === "AbortError") return; } }
   const a = el("a", { href: URL.createObjectURL(file), download: fname }); document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  toast("הקובץ נשמר בהורדות. שולחים אותו בוואטסאפ, ופותחים כאן ב״לפתוח עץ מקובץ״");
 };
 $("imp").onchange = async (e) => {
   const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f) return;
