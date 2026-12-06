@@ -41,7 +41,7 @@ button{cursor:pointer;border:0;background:none}
 .ghost .ph{background:transparent;border:2px dashed rgba(255,217,138,.5);box-shadow:none;color:var(--gold2);font:700 26px Rubik}
 .ghost b{color:var(--gold2);font:600 13px Rubik}
 .tabs{position:fixed;inset:auto 0 0 0;height:calc(64px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);display:flex;background:rgba(20,16,40,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);z-index:6}
-.tabs button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:600 12px Rubik;color:var(--mut)}
+.tabs button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:600 12px Rubik;color:var(--mut)}
 .tabs button i{font-style:normal;font-size:21px;transition:transform .25s}
 .tabs button[aria-selected=true]{color:var(--gold2)}
 .tabs button[aria-selected=true] i{transform:translateY(-2px) scale(1.12)}
@@ -130,6 +130,7 @@ textarea{min-height:84px;resize:vertical;font-family:"Frank Ruhl Libre",serif;fo
 
 <section class="view" id="vdates" role="tabpanel" hidden><div class="page"><h2>📅 התאריכים של המשפחה</h2><p class="lead">ימי הולדת עבריים, יארצייט וימי נישואין, לפי התאריך העברי. מוסיפים ליומן בלחיצה.</p><ul class="list" id="dates"></ul></div></section>
 <section class="view" id="vfilm" role="tabpanel" hidden><div class="page film"><h2 style="justify-self:stretch">🎬 הסרט של המשפחה</h2><p class="lead" style="justify-self:stretch">סרט קצר עם מוזיקה: הדורות אחד אחרי השני, עם התמונות והשמות. מכינים ושולחים לקבוצה של המשפחה.</p><canvas id="fc" width="720" height="1280"></canvas><div class="row" style="justify-content:center"><button class="btn" type="button" id="frec">🎬 להכין סרטון</button><button class="btn ghost" type="button" id="fplay">▶ תצוגה</button></div></div></section>
+<section class="view" id="vtrip" role="tabpanel" hidden><div class="page film"><h2 style="justify-self:stretch">🗺️ המסע של המשפחה</h2><p class="lead" id="tlead" style="justify-self:stretch">מאיפה באנו ולאן הגענו: מקומות הלידה שבעץ, על כדור הארץ, דור אחרי דור.</p><canvas id="tc" width="720" height="1280"></canvas><div class="row" style="justify-content:center"><button class="btn" type="button" id="tplay">▶ לנגן את המסע</button><button class="btn ghost" type="button" id="trec">🎬 סרטון</button></div><ul class="list" id="tplaces" style="justify-self:stretch"></ul></div></section>
 <section class="view" id="vnums" role="tabpanel" hidden><div class="page"><h2>✨ המשפחה במספרים</h2><p class="lead">מה העץ שלכם מספר.</p><div class="stats" id="stats"></div></div></section>
 <section class="view" id="vmore" role="tabpanel" hidden><div class="page"><h2>⚙️ גיבוי ושיתוף</h2><p class="lead">העץ נשמר רק בטלפון הזה. כדי שלא ילך לאיבוד, ושגם אחרים במשפחה יוכלו לראות ולהוסיף, שומרים קובץ ושולחים אותו.</p>
   <div class="card" style="display:grid;gap:10px;margin-bottom:14px">
@@ -150,6 +151,7 @@ textarea{min-height:84px;resize:vertical;font-family:"Frank Ruhl Libre",serif;fo
   <button role="tab" data-v="tree" aria-selected="true"><i>🌳</i>העץ</button>
   <button role="tab" data-v="dates" aria-selected="false"><i>📅</i>תאריכים</button>
   <button role="tab" data-v="film" aria-selected="false"><i>🎬</i>סרט</button>
+  <button role="tab" data-v="trip" aria-selected="false"><i>🗺️</i>מסע</button>
   <button role="tab" data-v="nums" aria-selected="false"><i>✨</i>במספרים</button>
   <button role="tab" data-v="more" aria-selected="false"><i>⚙️</i>גיבוי</button>
 </nav>
@@ -567,6 +569,104 @@ $("frec").onclick = async () => {
   requestAnimationFrame(loop);
 };
 
+
+/* ---------- the family's journey: birthplaces on the globe, from the oldest to the youngest ---------- */
+const GEOAPI = (location.origin.indexOf("hania360.com") >= 0 ? location.origin : "https://bayit.hania360.com") + "/api/etzgeo?q=";
+let D3 = null, LAND = null, TP = null, TA = 0;
+const TC = $("tc"), TG = TC.getContext("2d");
+async function geoLib() {
+  if (D3) return D3;
+  const [d3, tj, land] = await Promise.all([import("https://cdn.jsdelivr.net/npm/d3-geo@3/+esm"), import("https://cdn.jsdelivr.net/npm/topojson-client@3/+esm"), fetch("https://cdn.jsdelivr.net/npm/world-atlas@2/land-110m.json").then((r) => r.json())]);
+  LAND = tj.feature(land, land.objects.land); D3 = d3; return d3;
+}
+const GEOMEM = {};
+async function locate(place) {
+  const k = place.trim(), c = META.geo || (META.geo = {});
+  if (k in c) return c[k]; if (k in GEOMEM) return GEOMEM[k];
+  try { const r = await fetch(GEOAPI + encodeURIComponent(k)); if (!r.ok) return null; const j = await r.json(); const v = j && !j.none && isFinite(j.lat) ? [+j.lon, +j.lat, j.name || k] : null; GEOMEM[k] = v; if (!DEMO) { c[k] = v; saveMeta(); } return v; } catch (e) { return null; }
+}
+async function tripPlan() {
+  const d3 = await geoLib(), ppl = [...P.values()].filter((p) => (p.place || "").trim()), pts = [], miss = new Set();
+  for (const p of ppl) { const g = await locate(p.place); if (g) pts.push({ p, at: [g[0], g[1]], place: p.place.trim(), y: bYear(p) || 0 }); else miss.add(p.place.trim()); }
+  const by = new Map(pts.map((x) => [x.p.id, x])), moves = [];
+  pts.forEach((x) => parentsOf(x.p).forEach((q) => { const y = by.get(q.id); if (y && d3.geoDistance(y.at, x.at) > 0.004 && !moves.some((m) => m.from.place === y.place && m.to.place === x.place)) moves.push({ from: y, to: x }); }));
+  // one step for each year someone was born (the unknown years first), at most 24 steps
+  const groups = new Map(); pts.slice().sort((a, b) => (a.y || 0) - (b.y || 0)).forEach((x) => { const k = x.y || 0; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(x); });
+  let steps = [...groups.entries()].map(([y, list]) => ({ y, list }));
+  while (steps.length > 24) { let best = 1, gap = 1e9; for (let i = 1; i < steps.length; i++) { const g = steps[i].y - steps[i - 1].y; if (g < gap) { gap = g; best = i; } } steps[best - 1].list = steps[best - 1].list.concat(steps[best].list); steps.splice(best, 1); }
+  let t = 2.6; steps.forEach((s) => { s.t0 = t; t += 2.2; s.ids = new Set(s.list.map((x) => x.p.id)); });
+  const F = get(META.focus || META.me);
+  return { pts, moves, steps, total: t + 4.2, miss: [...miss], last: F && F.last, places: new Set(pts.map((x) => x.place)).size };
+}
+function tripFrame(T, t) {
+  const g = TG, W = 720, H = 1280, d3 = D3; const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#3B2756"); bg.addColorStop(0.5, "#2A1B3D"); bg.addColorStop(1, "#17223F"); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  for (let i = 0; i < 50; i++) { g.fillStyle = "rgba(255,255,255," + (0.15 + (i % 5) * 0.08) + ")"; g.fillRect((i * 137.5) % W, (i * 251.3) % 420 + (i % 2 ? 900 : 0), 1.6, 1.6); }
+  const cur = T.steps.filter((s) => t >= s.t0).pop(), si = cur ? T.steps.indexOf(cur) : -1, k = cur ? Math.min(1, (t - cur.t0) / 1.6) : 0, end = t > T.total - 4.2;
+  const cen = (s) => { const a = s.list.map((x) => x.at); return d3.geoCentroid({ type: "MultiPoint", coordinates: a }); };
+  let c = T.steps.length ? cen(T.steps[0]) : [35, 31.5];
+  if (cur) { const prev = si > 0 ? cen(T.steps[si - 1]) : cen(cur); c = d3.geoInterpolate(prev, cen(cur))(k < 1 ? (1 - Math.cos(Math.PI * k)) / 2 : 1); }
+  const scale = end ? 300 - 40 * Math.min(1, (t - (T.total - 4.2)) / 2) : 330;
+  const pr = d3.geoOrthographic().scale(scale).translate([W / 2, 600]).rotate([-c[0], -c[1] * 0.85]).clipAngle(90), path = d3.geoPath(pr, g);
+  const glow = g.createRadialGradient(W / 2, 600, scale * 0.9, W / 2, 600, scale * 1.18); glow.addColorStop(0, "rgba(233,185,73,.25)"); glow.addColorStop(1, "rgba(233,185,73,0)"); g.fillStyle = glow; g.beginPath(); g.arc(W / 2, 600, scale * 1.18, 0, 7); g.fill();
+  g.beginPath(); path({ type: "Sphere" }); g.fillStyle = "#1C2550"; g.fill();
+  g.beginPath(); path(d3.geoGraticule10()); g.strokeStyle = "rgba(255,255,255,.06)"; g.lineWidth = 1; g.stroke();
+  g.beginPath(); path(LAND); g.fillStyle = "#4A3A72"; g.fill(); g.strokeStyle = "rgba(255,217,138,.35)"; g.lineWidth = 1; g.stroke();
+  const seen = new Set(); T.steps.forEach((s, i) => { if (i <= si) s.list.forEach((x) => seen.add(x.p.id)); });
+  // the roads: from a parent's birthplace to the child's
+  g.lineCap = "round";
+  T.moves.forEach((m) => { if (!seen.has(m.to.p.id)) return; const s = T.steps.find((x) => x.ids.has(m.to.p.id)), kk = s === cur ? k : 1, ip = d3.geoInterpolate(m.from.at, m.to.at), n = 40, coords = [];
+    for (let i = 0; i <= n * kk; i++) coords.push(ip(i / n)); if (coords.length < 2) return;
+    g.beginPath(); path({ type: "LineString", coordinates: coords }); g.strokeStyle = "#FFD98A"; g.lineWidth = 3.4; g.shadowColor = "rgba(255,217,138,.8)"; g.shadowBlur = 12; g.stroke(); g.shadowBlur = 0;
+    if (kk < 1) { const h = pr(coords[coords.length - 1]); if (h) { g.fillStyle = "#fff"; g.beginPath(); g.arc(h[0], h[1], 6, 0, 7); g.fill(); } } });
+  // the places
+  const lbl = new Set();
+  T.pts.forEach((x) => { if (!seen.has(x.p.id)) return; if (d3.geoDistance(x.at, [c[0], c[1] * 0.85]) > Math.PI / 2 - 0.05) return; const q = pr(x.at); if (!q) return; const fresh = cur && cur.ids.has(x.p.id) ? ease(k * 1.6) : 1;
+    g.fillStyle = "rgba(255,217,138," + 0.25 * fresh + ")"; g.beginPath(); g.arc(q[0], q[1], 16 * fresh, 0, 7); g.fill(); g.fillStyle = "#FFD98A"; g.beginPath(); g.arc(q[0], q[1], 6, 0, 7); g.fill();
+    if (!lbl.has(x.place)) { lbl.add(x.place); g.font = "700 22px Rubik"; g.textAlign = "center"; g.direction = "rtl"; g.lineWidth = 5; g.strokeStyle = "rgba(20,14,40,.8)"; g.strokeText(x.place, q[0], q[1] - 20); g.fillStyle = "#F6F1FF"; g.fillText(x.place, q[0], q[1] - 20); } });
+  // words
+  g.textAlign = "center"; g.direction = "rtl";
+  g.fillStyle = "#FFD98A"; g.font = "600 30px Rubik"; g.fillText("🗺️ המסע של", W / 2, 120); g.fillStyle = "#F6F1FF"; g.font = "900 64px 'Frank Ruhl Libre', serif"; g.fillText(T.last ? "משפחת " + T.last : "המשפחה שלנו", W / 2, 195);
+  if (end) { const a = Math.min(1, (t - (T.total - 4.2)) / 0.8); g.globalAlpha = a; const ys = T.pts.map((x) => x.y).filter(Boolean); g.fillStyle = "#F6F1FF"; g.font = "900 54px 'Frank Ruhl Libre', serif"; g.fillText(T.places + " מקומות" + (ys.length > 1 ? " · " + (Math.max(...ys) - Math.min(...ys)) + " שנים" : ""), W / 2, 1040); g.fillStyle = "#B9B0D6"; g.font = "500 28px Rubik"; g.fillText("וכולם עכשיו על עץ אחד", W / 2, 1095); g.globalAlpha = 1; }
+  else if (cur) { const a = Math.min(1, (t - cur.t0) / 0.5); g.globalAlpha = a; g.fillStyle = "#FFD98A"; g.font = "900 78px Rubik"; g.fillText(cur.y ? String(cur.y) : "פעם", W / 2, 1015);
+    g.fillStyle = "#F6F1FF"; g.font = "600 30px 'Frank Ruhl Libre', serif"; cur.list.slice(0, 3).forEach((x, i) => g.fillText(x.p.first + " נולד" + (x.p.sex === "f" ? "ה" : "") + " ב" + x.place, W / 2, 1075 + i * 42)); if (cur.list.length > 3) { g.fillStyle = "#B9B0D6"; g.font = "500 24px Rubik"; g.fillText("ועוד " + (cur.list.length - 3), W / 2, 1075 + 3 * 42); } g.globalAlpha = 1; }
+  g.fillStyle = "rgba(185,176,214,.7)"; g.font = "500 20px Rubik"; g.fillText("עץ המשפחה החי · hania360.com", W / 2, 1240);
+}
+async function trip() {
+  const box = $("tplaces"); box.innerHTML = "";
+  const withPlace = [...P.values()].filter((p) => (p.place || "").trim());
+  if (!withPlace.length) { TG.fillStyle = "#1B1433"; TG.fillRect(0, 0, 720, 1280); $("tlead").textContent = "כשמוסיפים לאנשים בעץ ״מקום לידה״, המסע שלהם מופיע כאן על כדור הארץ."; return; }
+  $("tlead").textContent = "מחפשים את המקומות על המפה…";
+  try { TP = await tripPlan(); } catch (e) { $("tlead").textContent = "המפה לא נטענה. בודקים את החיבור ומנסים שוב."; return; }
+  $("tlead").textContent = "מאיפה באנו ולאן הגענו: " + TP.places + " מקומות לידה, דור אחרי דור.";
+  const byPlace = {}; TP.pts.forEach((x) => { (byPlace[x.place] = byPlace[x.place] || []).push(x.p.first); });
+  Object.entries(byPlace).forEach(([pl, names]) => box.append(el("li", {}, [el("div", { class: "av", text: "📍" }), el("div", { class: "tx" }, [el("b", { text: pl }), el("small", { text: names.join(", ") })])])));
+  TP.miss.forEach((pl) => box.append(el("li", {}, [el("div", { class: "av", text: "❔" }), el("div", { class: "tx" }, [el("b", { text: pl }), el("small", { text: "לא מצאנו על המפה. אפשר לכתוב את שם העיר בעריכה (למשל ״באר שבע״ במקום שם בית החולים)." })])])));
+  tripPlay(true);
+}
+function tripPlay(on) { cancelAnimationFrame(TA); if (!on || !TP) return; const t0 = performance.now(); const loop = (n) => { tripFrame(TP, ((n - t0) / 1000) % TP.total); TA = requestAnimationFrame(loop); }; TA = requestAnimationFrame(loop); }
+function tripStop() { cancelAnimationFrame(TA); }
+$("tplay").onclick = () => { if (TP) tripPlay(true); else trip(); };
+$("trec").onclick = async () => {
+  if (!TP) return toast("קודם מוסיפים מקומות לידה");
+  try { await document.fonts.load("900 40px 'Frank Ruhl Libre'"); } catch (e) {}
+  const a = ac(), dst = a && a.createMediaStreamDestination ? a.createMediaStreamDestination() : null, type = vidType(!!dst);
+  if (!type || !TC.captureStream) return toast("הדפדפן הזה לא יודע להכין סרטון");
+  tripStop(); const stream = TC.captureStream(30); if (dst) { const tr = dst.stream.getAudioTracks()[0]; if (tr) stream.addTrack(tr); }
+  let rec; try { rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 5e6 }); } catch (e) { rec = new MediaRecorder(stream); }
+  const chunks = [], box = el("div", { class: "rec", role: "dialog", "aria-label": "מכינים סרטון" }, [el("h2", { text: "🎬 מכינים את המסע…" }), el("div", { class: "bar" }, [el("b")]), el("p", { text: Math.round(TP.total) + " שניות" })]);
+  document.body.append(box); rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+  rec.onstop = async () => {
+    stream.getTracks().forEach((t) => t.stop()); let blob = new Blob(chunks, { type: type.split(";")[0] }); const mp4 = /mp4/.test(type);
+    if (mp4 && window.Mp4Fix) try { const o = window.Mp4Fix.defrag(await blob.arrayBuffer()); if (o) blob = new Blob([o], { type: "video/mp4" }); } catch (e) {}
+    const fname = "המסע של המשפחה" + (mp4 ? ".mp4" : ".webm"), url = URL.createObjectURL(blob); let file = null; try { file = new File([blob], fname, { type: blob.type }); } catch (e) {}
+    const can = !!(file && navigator.canShare && navigator.canShare({ files: [file] }));
+    box.replaceChildren(el("h2", { text: "המסע מוכן 🎬" }), el("video", { src: url, controls: "", playsinline: "", autoplay: "" }), el("div", { class: "row", style: "justify-content:center" }, [can ? el("button", { class: "btn", type: "button", text: "שליחה למשפחה", onclick: () => navigator.share({ files: [file], text: "המסע של המשפחה שלנו 🗺️" }).catch(() => {}) }) : null, el("a", { class: "btn ghost", href: url, download: fname, style: "text-decoration:none", text: "הורדה" }), el("button", { class: "btn ghost", type: "button", text: "סגירה", onclick: () => { box.remove(); URL.revokeObjectURL(url); tripPlay(true); } })].filter(Boolean)));
+  };
+  if (dst) music(dst, TP.total); rec.start(250); const t0 = performance.now();
+  const loop = (n) => { const t = (n - t0) / 1000; tripFrame(TP, Math.min(t, TP.total - 0.01)); const b = box.querySelector(".bar b"); if (b) b.style.width = Math.min(100, t / TP.total * 100) + "%"; if (t < TP.total) requestAnimationFrame(loop); else setTimeout(() => { try { rec.stop(); } catch (e) {} }, 200); };
+  requestAnimationFrame(loop);
+};
+
 /* ---------- backup, sharing, a poster ---------- */
 $("exp").onclick = async () => {
   if (!P.size || DEMO) return toast("אין עוד מה לשמור");
@@ -699,8 +799,8 @@ setInterval(() => { if (!document.hidden) sync(); }, 45000);
 /* ---------- tabs ---------- */
 function tab(v) {
   document.querySelectorAll(".tabs button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.v === v)));
-  ["tree", "dates", "film", "nums", "more"].forEach((k) => { $("v" + k).hidden = k !== v; });
-  if (v === "dates") dates(); if (v === "nums") nums(); filmPlay(v === "film" && P.size > 0); if (v === "film" && !P.size) { FG.fillStyle = "#1B1433"; FG.fillRect(0, 0, 720, 1280); }
+  ["tree", "dates", "film", "trip", "nums", "more"].forEach((k) => { $("v" + k).hidden = k !== v; });
+  if (v === "dates") dates(); if (v === "nums") nums(); if (v === "trip") trip(); else tripStop(); filmPlay(v === "film" && P.size > 0); if (v === "film" && !P.size) { FG.fillStyle = "#1B1433"; FG.fillRect(0, 0, 720, 1280); }
 }
 document.querySelector(".tabs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) tab(b.dataset.v); });
 
