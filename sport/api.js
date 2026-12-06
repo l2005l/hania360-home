@@ -264,6 +264,16 @@ export async function sportApi(request, ctx, env) {
   const url = new URL(request.url), p = url.pathname.replace(/^\/api\/sport\/?/, ""), q = url.searchParams, num = (k) => { const v = q.get(k) || ""; return /^\d{1,10}$/.test(v) ? +v : 0; };
   if (request.method === "POST") return sportPost(request, env || {}, p, () => israel(ctx)).catch(() => json({ error: "server" }, 500, 0));
   try {
+    // what the API-Football key allows: the plan, today's use, and whether this season of the Israeli leagues is open (the key never leaves the server)
+    if (p === "afstatus") {
+      const key = env && env.APISPORTS_KEY; if (!key) return json({ key: false }, 200, 0);
+      const af = (path) => fetch("https://v3.football.api-sports.io/" + path, { headers: { "x-apisports-key": key } }).then((r) => r.json()).catch((e) => ({ errors: String(e) }));
+      const st = await af("status"), r = st.response || {};
+      const lg = await af("leagues?country=Israel"), list = (lg.response || []).map((x) => ({ id: x.league.id, name: x.league.name, type: x.league.type, seasons: (x.seasons || []).filter((s2) => s2.year >= 2024).map((s2) => ({ y: s2.year, cur: s2.current, cov: s2.coverage && { fx: s2.coverage.fixtures && s2.coverage.fixtures.events, st: s2.coverage.standings, pl: s2.coverage.players } })) }));
+      const t26 = await af("standings?league=383&season=2026"), t25 = await af("standings?league=383&season=2025");
+      const rows = (d) => ({ err: d.errors, n: (((d.response || [])[0] || {}).league || {}).standings ? d.response[0].league.standings[0].length : 0, top: ((((d.response || [])[0] || {}).league || {}).standings || [[]])[0].slice(0, 2).map((x) => x.team.name + " " + x.all.played + "/" + x.points) });
+      return json({ key: true, plan: r.subscription && r.subscription.plan, active: r.subscription && r.subscription.active, req: r.requests, errors: st.errors, leagues: list, s2026: rows(t26), s2025: rows(t25) }, 200, 0);
+    }
     if (p === "il") return json(await israel(ctx), 200, 120);
     if (p === "league") { const id = num("id"); if (![127, 128, 9097].includes(id)) return json({ error: "league" }, 400, 60); return json(await league(ctx, id), 200, 180); }
     if (p === "euro") return json(await euro(ctx), 200, 300);
