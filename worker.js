@@ -46,7 +46,7 @@ import SPORTAPP, { FILES as SPORT_FILES, IMAGES as SPORT_IMAGES } from "./sport/
 import { sportApi, sportCal } from "./sport/api.js";
 import { SportHub, SportGroup } from "./sport/hub.js";
 import { HomeCard, homeCardApi, homeCardPage } from "./lib/homecard.js";
-import { HomeShare, homeShareApi } from "./lib/homeshare.js";
+import { HomeShare, homeShareApi, etzShareApi } from "./lib/homeshare.js";
 import CHAGPAGE, { FILES as CHAG_FILES, IMAGES as CHAG_IMAGES } from "./chag/page.js";
 import LIMUDPAGE, { FILES as LIMUD_FILES, IMAGES as LIMUD_IMAGES } from "./limud/page.js";
 import { limudApi } from "./limud/api.js";
@@ -653,7 +653,7 @@ export default {
       const o = new Response(res.body, res); o.headers.set("cache-control", "no-store"); o.headers.set("x-robots-tag", "noindex"); o.headers.set("x-frame-options", "DENY"); o.headers.set("referrer-policy", "no-referrer");
       return o;
     }
-    { const hk = /^(kids|bayit|yahadut)\.hania360\.com$/.exec(url.hostname); if (hk) return url.pathname.startsWith("/api/masach/") ? masachApi(request, env || {}, url) : url.pathname.startsWith("/api/shabbat/") ? shabbatApi(request, env || {}) : hubApp(url, hk[1]); }
+    { const hk = /^(kids|bayit|yahadut)\.hania360\.com$/.exec(url.hostname); if (hk) return hk[1] === "bayit" && url.pathname.startsWith("/api/etzshare/") ? etzShareApi(request, env || {}) : url.pathname.startsWith("/api/masach/") ? masachApi(request, env || {}, url) : url.pathname.startsWith("/api/shabbat/") ? shabbatApi(request, env || {}) : hubApp(url, hk[1]); }
     if (url.pathname === "/_bridge") { const r = bridge(url.hostname.split(".")[0]); if (r) return r; }
     if (url.hostname === "caption.hania360.com" || url.searchParams.get("app") === "caption" && /workers\.dev$/.test(url.hostname)) return smallApp(url, CAPTIONAPP, CAPTION_FILES, CAPTION_IMAGES, "https://caption.hania360.com/");
     // HaniaRegaTov (רגע טוב): regatov.hania360.com (rega.hania360.com sends there), and /f/<room> is the family's page of a room (same page, kept out of search).

@@ -120,7 +120,7 @@ textarea{min-height:84px;resize:vertical;font-family:"Frank Ruhl Libre",serif;fo
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="gl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD98A"/><stop offset="1" stop-color="#E9B949"/></linearGradient></defs></svg>
 
 <section class="view" id="vtree" role="tabpanel" aria-label="העץ">
-  <div class="hdr"><div><h1 id="title">עץ המשפחה</h1><small id="sub"></small></div><span class="sp"></span><button id="bme" type="button">🏠 אני</button></div>
+  <div class="hdr"><div><h1 id="title">עץ המשפחה</h1><small id="sub"></small></div><span class="sp"></span><button id="bshare" type="button">🔗 לשתף</button><button id="bme" type="button">🏠 אני</button></div>
   <div class="demo" id="demo" hidden>זו משפחה לדוגמה <button type="button" id="demoGo">להתחיל את העץ שלי</button></div>
   <div id="world"><svg id="edges"></svg></div>
   <div class="zoom"><button type="button" id="zin" aria-label="הגדלה">+</button><button type="button" id="zout" aria-label="הקטנה">−</button></div>
@@ -132,13 +132,19 @@ textarea{min-height:84px;resize:vertical;font-family:"Frank Ruhl Libre",serif;fo
 <section class="view" id="vfilm" role="tabpanel" hidden><div class="page film"><h2 style="justify-self:stretch">🎬 הסרט של המשפחה</h2><p class="lead" style="justify-self:stretch">סרט קצר עם מוזיקה: הדורות אחד אחרי השני, עם התמונות והשמות. מכינים ושולחים לקבוצה של המשפחה.</p><canvas id="fc" width="720" height="1280"></canvas><div class="row" style="justify-content:center"><button class="btn" type="button" id="frec">🎬 להכין סרטון</button><button class="btn ghost" type="button" id="fplay">▶ תצוגה</button></div></div></section>
 <section class="view" id="vnums" role="tabpanel" hidden><div class="page"><h2>✨ המשפחה במספרים</h2><p class="lead">מה העץ שלכם מספר.</p><div class="stats" id="stats"></div></div></section>
 <section class="view" id="vmore" role="tabpanel" hidden><div class="page"><h2>⚙️ גיבוי ושיתוף</h2><p class="lead">העץ נשמר רק בטלפון הזה. כדי שלא ילך לאיבוד, ושגם אחרים במשפחה יוכלו לראות ולהוסיף, שומרים קובץ ושולחים אותו.</p>
+  <div class="card" style="display:grid;gap:10px;margin-bottom:14px">
+    <b style="font:900 20px 'Frank Ruhl Libre',serif">👨‍👩‍👧‍👦 עץ משותף למשפחה</b>
+    <p class="lead" style="margin:0" id="shareLine">שולחים קישור בוואטסאפ. מי שפותח אותו רואה את העץ, ויכול גם להוסיף אנשים, תמונות וסיפורים. כל שינוי מגיע לכולם.</p>
+    <button class="btn" type="button" id="shareGo">🔗 לשלוח קישור לעץ</button>
+    <button class="btn ghost" type="button" id="shareStop" hidden>להפסיק לשתף מהטלפון הזה</button>
+  </div>
   <div class="card" style="display:grid;gap:10px">
-    <button class="btn" type="button" id="exp">📤 לשמור או לשלוח את העץ</button>
+    <button class="btn ghost" type="button" id="exp">💾 קובץ גיבוי</button>
     <label class="btn ghost" style="display:flex;cursor:pointer">📥 לפתוח עץ מקובץ<input type="file" id="imp" accept=".txt,.json,text/plain,application/json" hidden></label>
     <button class="btn ghost" type="button" id="poster">🖼️ תמונה של העץ להדפסה</button>
     <button class="btn ghost" type="button" id="wipe" style="color:#FFB3B3">🗑️ למחוק את כל העץ מהטלפון</button>
   </div>
-  <p class="lead" style="margin-top:14px;font-size:13.5px">כשפותחים קובץ, אנשים שכבר יש בעץ מתעדכנים, וחדשים מתווספים. שום דבר לא נשלח לשרת.</p></div></section>
+  <p class="lead" style="margin-top:14px;font-size:13.5px">בלי קישור, העץ נשמר רק בטלפון. בעץ משותף, העץ שמור אצלנו מוצפן: את המפתח יש רק בקישור, ולכן רק מי שקיבל אותו יכול לפתוח את העץ.</p></div></section>
 
 <nav class="tabs" role="tablist">
   <button role="tab" data-v="tree" aria-selected="true"><i>🌳</i>העץ</button>
@@ -205,8 +211,8 @@ const idb = () => new Promise((ok, no) => { const r = indexedDB.open("etz", 1); 
 const tx = (mode, fn) => new Promise((ok, no) => { const t = DB.transaction("p", mode), s = t.objectStore("p"), r = fn(s); t.oncomplete = () => ok(r && r.result); t.onerror = () => no(t.error); });
 async function load() { try { DB = await idb(); const all = await tx("readonly", (s) => s.getAll()); (all || []).forEach((p) => P.set(p.id, p)); } catch (e) { DB = null; } try { META = JSON.parse(localStorage.getItem("etz.meta")) || {}; } catch (e) { META = {}; } }
 const saveMeta = () => { if (!DEMO) try { localStorage.setItem("etz.meta", JSON.stringify(META)); } catch (e) {} };
-async function put(p) { P.set(p.id, p); if (DB && !DEMO) await tx("readwrite", (s) => s.put(p)).catch(() => toast("לא הצלחנו לשמור בטלפון")); }
-async function del(id) { P.delete(id); if (DB && !DEMO) await tx("readwrite", (s) => s.delete(id)).catch(() => {}); }
+async function put(p, quiet) { if (!quiet) p.u = Date.now(); P.set(p.id, p); if (DB && !DEMO) await tx("readwrite", (s) => s.put(p)).catch(() => toast("לא הצלחנו לשמור בטלפון")); if (!quiet) soon(); }
+async function del(id, quiet) { P.delete(id); if (DB && !DEMO) await tx("readwrite", (s) => s.delete(id)).catch(() => {}); if (!quiet && !DEMO) { META.gone = (META.gone || []).concat(id).slice(-500); saveMeta(); soon(); } }
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const blank = (o) => Object.assign({ id: uid(), first: "", last: "", maiden: "", sex: "", born: "", year: "", after: false, dead: false, died: "", dyear: "", dafter: false, place: "", story: "", photo: "", parents: [], spouses: [], wed: {} }, o || {});
 
@@ -611,6 +617,85 @@ $("tryDemo").onclick = demo;
 $("demoGo").onclick = () => { leaveDemo(); render(false); edit(null, { self: true }); };
 $("start").onclick = () => edit(null, { self: true });
 
+
+/* ---------- one tree for the whole family: encrypted in the phone, the key only in the link ---------- */
+const b64u = (u8) => btoa(String.fromCharCode(...u8)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const unb64u = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
+async function keyOf(k) { return crypto.subtle.importKey("raw", unb64u(k), "AES-GCM", false, ["encrypt", "decrypt"]); }
+async function enc(k, obj) { const iv = crypto.getRandomValues(new Uint8Array(12)), raw = new TextEncoder().encode(JSON.stringify(obj)), ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await keyOf(k), raw)), all = new Uint8Array(12 + ct.length); all.set(iv); all.set(ct, 12); let out = ""; for (let i = 0; i < all.length; i += 0x8000) out += String.fromCharCode(...all.subarray(i, i + 0x8000)); return btoa(out).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
+async function dec(k, ct) { const all = unb64u(ct), pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: all.slice(0, 12) }, await keyOf(k), all.slice(12)); return JSON.parse(new TextDecoder().decode(pt)); }
+const SAPI = location.origin.indexOf("hania360.com") >= 0 ? location.origin + "/api/etzshare/" : "https://bayit.hania360.com/api/etzshare/";
+const sp = (op, body) => fetch(SAPI + op, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }).then(async (r) => { const j = await r.json().catch(() => ({})); if (!r.ok) { const e = new Error(j.error || r.status); e.code = j.error; e.v = j.v; throw e; } return j; });
+const linkOf = (sh) => "https://bayit.hania360.com/etz/#t=" + sh.id + "." + sh.w + "." + sh.k;
+const docOf = () => ({ app: "etz", v: 2, people: [...P.values()], gone: META.gone || [], me: META.me });
+// two copies of the tree become one: for each person the later change wins; whoever was removed stays removed
+async function mergeIn(doc) {
+  const gone = new Set([...(META.gone || []), ...((doc && doc.gone) || [])]); let changed = false;
+  for (const r of (doc && doc.people) || []) { if (!r || !r.id || gone.has(r.id)) continue; const l = get(r.id); if (!l || (r.u || 0) > (l.u || 0)) { await put(blank(r), true); changed = true; } }
+  for (const id of gone) if (P.has(id)) { await del(id, true); changed = true; }
+  META.gone = [...gone].slice(-500); saveMeta(); return changed;
+}
+let syncT = 0, syncing = false;
+function soon() { if (!META.share || DEMO) return; META.share.dirty = true; clearTimeout(syncT); syncT = setTimeout(sync, 1500); }
+async function sync() {
+  const sh = META.share; if (!sh || syncing || DEMO) return; syncing = true;
+  try {
+    for (let n = 0; n < 3; n++) {
+      const r = await sp("get", { id: sh.id, w: sh.w, v: sh.v });
+      let remote = null; if (!r.same) { remote = await dec(sh.k, r.ct); if (await mergeIn(remote)) render(false); }
+      const mine = docOf(), same = remote ? JSON.stringify(remote.people.map((x) => [x.id, x.u]).sort()) === JSON.stringify(mine.people.map((x) => [x.id, x.u]).sort()) && (remote.gone || []).length === mine.gone.length : r.same && !sh.dirty;
+      if (same) { sh.v = r.v; sh.dirty = false; break; }
+      try { const w = await sp("put", { id: sh.id, w: sh.w, base: r.v, ct: await enc(sh.k, mine) }); sh.v = w.v; sh.dirty = false; break; } catch (e) { if (e.code !== "stale") throw e; sh.v = 0; }
+    }
+    sh.at = Date.now(); saveMeta(); shareUi();
+  } catch (e) { if (e.code === "gone") { META.share = null; saveMeta(); shareUi(); toast("העץ המשותף נמחק"); } }
+  syncing = false;
+}
+// the first link: the whole tree goes up, encrypted
+async function shareTree() {
+  if (DEMO || !P.size) return toast("קודם בונים עץ, ואז משתפים");
+  try {
+    if (!META.share) { const k = b64u(crypto.getRandomValues(new Uint8Array(16))), j = await sp("new", { ct: await enc(k, docOf()) }); META.share = { id: j.id, w: j.w, k, v: j.v, at: Date.now() }; saveMeta(); }
+    const me = get(META.me), url = linkOf(META.share), text = "🌳 " + (me && me.last ? "עץ משפחת " + me.last : "עץ המשפחה שלנו") + ". פותחים, רואים את כולם, ומוסיפים תמונות וסיפורים:";
+    shareUi();
+    if (navigator.share) { try { await navigator.share({ title: "עץ המשפחה", text, url }); return; } catch (e) { if (e && e.name === "AbortError") return; } }
+    window.open("https://wa.me/?text=" + encodeURIComponent(text + "\n" + url), "_blank");
+  } catch (e) { toast("לא הצלחנו ליצור קישור. בודקים את החיבור ומנסים שוב"); }
+}
+function shareUi() {
+  const on = !!META.share; $("shareStop").hidden = !on; $("shareGo").textContent = on ? "🔗 לשלוח שוב את הקישור" : "🔗 לשלוח קישור לעץ"; $("bshare").textContent = on ? "👨‍👩‍👧‍👦 משותף" : "🔗 לשתף";
+  if (on) $("shareLine").textContent = "העץ משותף. כל מה שמוסיפים כאן מגיע לכל מי שקיבל את הקישור, ומה שהם מוסיפים מגיע לכאן" + (META.share.at ? " (עודכן " + new Date(META.share.at).toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" }) + ")." : ".");
+}
+$("shareGo").onclick = shareTree; $("bshare").onclick = () => { if (META.share) tab("more"); else shareTree(); };
+$("shareStop").onclick = () => { if (!confirm("להפסיק לשתף מהטלפון הזה? העץ נשאר כאן, ואצל האחרים הוא ממשיך.")) return; META.share = null; saveMeta(); shareUi(); };
+// opening the family's link
+async function joinFromLink() {
+  const m = /#t=([A-Za-z0-9]{12})\.([A-Za-z0-9]{24})\.([A-Za-z0-9_-]{20,30})/.exec(location.hash); if (!m) return false;
+  try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+  const sh = { id: m[1], w: m[2], k: m[3], v: 0 };
+  if (META.share && META.share.id === sh.id) { sync(); return true; }
+  try {
+    const r = await sp("get", { id: sh.id, w: sh.w, v: 0 }), doc = await dec(sh.k, r.ct);
+    if (P.size && !confirm("פתחת עץ משפחה משותף (" + doc.people.length + " אנשים). לחבר אותו לעץ שכבר יש בטלפון?")) return true;
+    if (DEMO) leaveDemo();
+    await mergeIn(doc); META.share = Object.assign(sh, { v: r.v, at: Date.now() });
+    if (!META.me || !get(META.me)) { META.me = null; META.focus = doc.me && get(doc.me) ? doc.me : doc.people[0] && doc.people[0].id; }
+    saveMeta(); render(true); shareUi(); soon();
+    toast("🌳 העץ המשפחתי נפתח! " + doc.people.length + " אנשים");
+    if (!META.me) setTimeout(whoAmI, 1200);
+  } catch (e) { toast(e.code === "gone" ? "העץ הזה כבר לא משותף" : "לא הצלחנו לפתוח את הקישור"); }
+  return true;
+}
+function whoAmI() {
+  const list = [...P.values()].sort(byBirth), s = $("sheet");
+  s.replaceChildren(el("h3", { style: "margin:0 0 6px;font:900 22px 'Frank Ruhl Libre',serif", text: "מי את/ה בעץ?" }), el("p", { class: "lead", text: "בוחרים, והעץ יסתדר סביבך. אפשר גם להוסיף את עצמך." }),
+    el("ul", { class: "list" }, list.map((p) => el("li", { style: "cursor:pointer", onclick: () => { META.me = p.id; META.focus = p.id; saveMeta(); closeSheet(); render(false); fit(layout(p.id), true, true); } }, [el("div", { class: "av", style: photoStyle(p), text: p.photo ? "" : initials(p) }), el("div", { class: "tx" }, [el("b", { text: name(p) }), el("small", { text: years(p) })])]))),
+    el("div", { class: "row", style: "margin-top:10px" }, [el("button", { class: "btn ghost", type: "button", text: "אני עוד לא בעץ", onclick: () => { closeSheet(); } })]));
+  s.classList.add("on"); $("scrim").classList.add("on");
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) sync(); });
+setInterval(() => { if (!document.hidden) sync(); }, 45000);
+
 /* ---------- tabs ---------- */
 function tab(v) {
   document.querySelectorAll(".tabs button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.v === v)));
@@ -619,7 +704,8 @@ function tab(v) {
 }
 document.querySelector(".tabs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) tab(b.dataset.v); });
 
-load().then(() => { render(true); if (IN) try { parent.postMessage({ hania: "ready", app: "etz" }, "*"); } catch (e) {} });
+load().then(async () => { render(true); shareUi(); if (IN) try { parent.postMessage({ hania: "ready", app: "etz" }, "*"); } catch (e) {} if (!(await joinFromLink())) sync(); });
+addEventListener("hashchange", joinFromLink);
 </script>
 </body>
 </html>
