@@ -169,7 +169,7 @@ label.l{display:block;font-weight:700;margin:10px 0 6px}
     <div class="hbtns"><button class="pill ic" id="alertBtn" type="button" aria-label="התראות">🔔</button><button class="pill" id="pickBtn" type="button">⭐ הקבוצות שלי</button></div>
   </header>
   <main id="main"></main>
-  <p class="note">תוצאות, הרכבים ונתונים מ־FotMob, מהיורוליג ומ־ESPN. כותרות מ־ynet ספורט, עם קישור לכתבה. מתעדכן כל כמה דקות.</p>
+  <p class="note">הכדורגל בעולם, ההרכבים והנבחרת מ־ESPN; טבלאות ומלכי השערים בארץ מוויקיפדיה (האנגלית) והמשחקים בארץ מ־TheSportsDB; הכדורסל מהיורוליג ומ־ESPN. כותרות מ־ynet ספורט, עם קישור לכתבה. מתעדכן כל כמה דקות.</p>
 </div>
 <nav class="tabs" id="tabs" role="tablist">
   <button role="tab" data-t="home"><b>🏟️</b>ראשי</button>
@@ -341,7 +341,7 @@ function vIl(r){var sub=r.a||"league",out=[el("div",{class:"seg"},IL_SUB.map(fun
     var nr=nextRound(L);if(roundOf[k]==null)roundOf[k]=nr.length?nr[0].round:rounds[rounds.length-1];var R=roundOf[k];
     var games=L.matches.filter(function(m){return m.round===R}).sort(function(a,b){return a.utc<b.utc?-1:1});
     return out.concat([sec("⚽ "+L.league+" "+(L.season||"")),el("div",{class:"card"},[miniTable(L,L.table,true),el("div",{class:"legend"},(L.legend||[]).map(function(l){return el("span",{style:"--c:"+l.color,text:l.he})}))]),srcNote(L),leaderCards(L),
-      sec("מחזור "+R),el("div",{class:"row sp"},[el("button",{class:"ghost",type:"button",text:"→ הקודם",disabled:R<=rounds[0]?true:null,onclick:function(){roundOf[k]=R-1;render()}}),el("button",{class:"ghost",type:"button",text:"הבא ←",disabled:R>=rounds[rounds.length-1]?true:null,onclick:function(){roundOf[k]=R+1;render()}})]),
+      rounds.length?sec("מחזור "+R):el("p",{class:"empty",text:"לוח המשחקים עוד נטען. נסו שוב בעוד כמה דקות."}),rounds.length?el("div",{class:"row sp"},[el("button",{class:"ghost",type:"button",text:"→ הקודם",disabled:R<=rounds[0]?true:null,onclick:function(){roundOf[k]=R-1;render()}}),el("button",{class:"ghost",type:"button",text:"הבא ←",disabled:R>=rounds[rounds.length-1]?true:null,onclick:function(){roundOf[k]=R+1;render()}})]):null,
       el("div",{class:"list"},games.map(function(m){return gameRow(m)}))])}
   if(sub==="cup"){var C=want("lg9097","league?id=9097",180);if(!C)return out.concat([failed("lg9097")?oops():skel(4)]);
     var stages=[];C.matches.forEach(function(m){var s=m.stage||String(m.round);if(stages.indexOf(s)<0)stages.push(s)});

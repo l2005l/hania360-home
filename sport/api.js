@@ -194,8 +194,16 @@ async function tsMatches(ctx, lg, played) {
   let next = 0;
   try { const n = await get(TSDB + "/eventsnextleague.php?id=" + lg.tsdb, ctx, 900, BOT); next = Math.max(0, ...((n && n.events) || []).filter((e) => e.strSeason === season).map((e) => +e.intRound || 0)); } catch {}
   if (!next) next = played + 1;
-  const last = Math.max(1, Math.min(lg.rounds, next + 2)), rs = Array.from({ length: last }, (_, i) => i + 1);
-  const got = await pool(rs, 4, (r) => get(TSDB + "/eventsround.php?id=" + lg.tsdb + "&r=" + r + "&s=" + season, ctx, r < next - 1 ? 172800 : 600, BOT));
+  // the rounds around now first, then back to the start; finished rounds stay cached for a week, so a cold start fills in over a few visits
+  const last = Math.max(1, Math.min(lg.rounds, next + 2)), rs = [];
+  for (const r of [next, next + 1, next - 1, next + 2]) if (r >= 1 && r <= last && !rs.includes(r)) rs.push(r);
+  for (let r = next - 2; r >= 1; r--) rs.push(r);
+  let busy = false;
+  const got = await pool(rs, 2, async (r) => {
+    if (busy) return null;
+    try { return await get(TSDB + "/eventsround.php?id=" + lg.tsdb + "&r=" + r + "&s=" + season, ctx, r < next - 1 ? 604800 : 600, BOT); }
+    catch (e) { if (/ 429$/.test(e.message)) busy = true; return null; }
+  });
   const seen = new Set(), out = [];
   for (const d of got) for (const e of (d && d.events) || []) { if (seen.has(e.idEvent) || e.strSeason !== season) continue; seen.add(e.idEvent); out.push(tsRow(e)); }
   return out.sort(byUtc);
