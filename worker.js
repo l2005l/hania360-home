@@ -16,7 +16,7 @@ import YEARSAPP, { FILES as YEARS_FILES, IMAGES as YEARS_IMAGES } from "./years/
 import { skyPlanes, skyRoute } from "./lib/planes.js";
 import CHAIMAPP, { FILES as CHAIM_FILES, IMAGES as CHAIM_IMAGES } from "./chaim/page.js";
 import LIVEAPP, { FILES as LIVE_FILES, IMAGES as LIVE_IMAGES } from "./live/page.js";
-import { liveApi } from "./lib/live.js";
+import { liveApi as live3dApi } from "./lib/live.js";
 import TISAAPP, { FILES as TISA_FILES, IMAGES as TISA_IMAGES } from "./tisa/page.js";
 import { FlightHub, tisaApi, meApi } from "./tisa/hub.js";
 import HZAPP, { FILES as HZ_FILES, IMAGES as HZ_IMAGES } from "./hazmana/page.js";
@@ -720,7 +720,7 @@ export default {
       return smallApp(url, TISAAPP, TISA_FILES, TISA_IMAGES, "https://tisa.hania360.com/");
     }
     // HaniaLive: the live 3D map of Israel (planes, trains by the timetable, weather, wind, rain, earthquakes, the sun)
-    if (url.hostname === "live.hania360.com" || url.searchParams.get("app") === "live" && /workers\.dev$/.test(url.hostname)) return url.pathname.startsWith("/api/live/") ? liveApi(request, url, ctx) : smallApp(url, LIVEAPP, LIVE_FILES, LIVE_IMAGES, "https://live.hania360.com/");
+    if (url.hostname === "live.hania360.com" || url.searchParams.get("app") === "live" && /workers\.dev$/.test(url.hostname)) return url.pathname.startsWith("/api/live/") ? live3dApi(request, url, ctx) : smallApp(url, LIVEAPP, LIVE_FILES, LIVE_IMAGES, "https://live.hania360.com/");
     if (url.hostname === "chaim.hania360.com" || url.searchParams.get("app") === "chaim" && /workers\.dev$/.test(url.hostname)) return smallApp(url, CHAIMAPP, CHAIM_FILES, CHAIM_IMAGES, "https://chaim.hania360.com/");
     if (url.hostname === "years.hania360.com" || url.searchParams.get("app") === "years" && /workers\.dev$/.test(url.hostname)) return smallApp(url, YEARSAPP, YEARS_FILES, YEARS_IMAGES, "https://years.hania360.com/");
     // HaniaPlate grew into HaniaCheck; old links keep working (the #plate stays on the address).
