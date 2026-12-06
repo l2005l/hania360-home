@@ -34,6 +34,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .go[aria-pressed=true]{background:linear-gradient(135deg,#FF8A65,#FF6B57)}
 .sheet{position:fixed;inset-inline:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);z-index:6;background:var(--glass2);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:22px;padding:16px 16px 14px;max-width:520px;margin-inline:auto;transform:translateY(20px);opacity:0;pointer-events:none;transition:transform .28s cubic-bezier(.2,.8,.2,1),opacity .2s}
 .sheet.on{transform:none;opacity:1;pointer-events:auto}
+.sheet{max-height:calc(100vh - 120px);overflow:auto}
 .sheet h2{margin:0 0 4px;font:800 20px/1.2 Rubik;display:flex;gap:8px;align-items:center}
 .sheet .sub{color:var(--mute);font:600 14px/1.4 Assistant;margin:0 0 10px}
 .sheet .x{position:absolute;inset-inline-end:10px;top:10px;width:34px;height:34px;border-radius:10px;background:rgba(255,255,255,.06);font-size:18px}
@@ -109,7 +110,7 @@ body.trip .top,body.trip .dock{display:none}
   <div class="chips" id="chips" role="toolbar" aria-label="שכבות"></div>
   <button class="go" id="tour" aria-pressed="false"><span>▶</span> סיור</button>
 </nav>
-<div class="tbar" id="tbar" hidden><div class="tst" id="tst">נוגעים במפה כדי לסמן את המסלול</div><div class="trow"><button id="tundo">↩ נקודה</button><button id="tclear">🗑️</button><label class="tgpx">📂 GPX<input type="file" id="tgpx" accept=".gpx,application/gpx+xml,application/xml,text/xml" hidden></label><button id="tdone" class="hot">✅ סיימתי</button><button id="texit">✕</button></div></div>
+<div class="tbar" id="tbar" hidden><div class="tst" id="tst">נוגעים במפה כדי לסמן את המסלול</div><div class="trow"><button id="tundo">↩ נקודה</button><button id="tclear">🗑️</button><label class="tgpx">📂 GPX<input type="file" id="tgpx" accept=".gpx,application/gpx+xml,application/xml,text/xml" hidden></label><button id="tsat">🛰️ לוויין</button><button id="tdone" class="hot">✅ סיימתי</button><button id="texit">✕</button></div></div>
 <div class="toast" id="toast" role="status"></div>
 <script>/*MP4FIX*/</script>
 <script type="module">
@@ -271,7 +272,7 @@ function light() {
   const day = Math.max(0, Math.min(1, (a + 6) / 18)), dusk = Math.max(0, 1 - Math.abs(a - 1) / 9);
   const sky = mix("#0A1230", "#6FB8F2", day), hor = mix(mix("#1C2A55", "#E8F3FF", day), "#F6A86B", dusk * 0.85);
   try { map.setSky({ "sky-color": sky, "horizon-color": hor, "fog-color": hor, "sky-horizon-blend": 0.6, "horizon-fog-blend": 0.6, "fog-ground-blend": 0.25, "atmosphere-blend": 0.6 }); } catch {}
-  const b = 0.6 + 0.4 * day; document.querySelector("#map canvas").style.filter = b < 0.99 ? `brightness(${b.toFixed(2)}) saturate(${(0.75 + 0.25 * day).toFixed(2)})` : "";
+  const b = TR.on ? 1 : 0.6 + 0.4 * day; document.querySelector("#map canvas").style.filter = b < 0.99 ? `brightness(${b.toFixed(2)}) saturate(${(0.75 + 0.25 * day).toFixed(2)})` : "";
   $("clock").textContent = ILD.format(new Date()) + " · " + IL.format(new Date()) + (a < -6 ? " · לילה" : a < 6 ? (s.az < 180 ? " · זריחה" : " · שקיעה") : "");
 }
 
@@ -454,9 +455,10 @@ function eqCard(q) {
   fly([q.lon, q.lat], Math.max(map.getZoom(), 8.2));
 }
 function open(id, kids) {
+  if (TR.on) $("tbar").hidden = true;
   D.sel = id; const b = $("sbody"); b.innerHTML = ""; kids.forEach((k) => k && b.append(k)); $("sheet").classList.add("on"); drawPlanes(); trainsNow();
 }
-function close() { D.sel = null; D.follow = false; $("sheet").classList.remove("on"); drawPlanes(); trainsNow(); }
+function close() { if (TR.on && !TR.flying) $("tbar").hidden = false; D.sel = null; D.follow = false; $("sheet").classList.remove("on"); drawPlanes(); trainsNow(); }
 $("sx").onclick = close;
 const fly = (c, z) => map.flyTo({ center: c, zoom: z, pitch: flat ? 0 : Math.max(map.getPitch(), 50), duration: RM ? 0 : 1800, essential: true });
 
@@ -548,10 +550,24 @@ function tripLayers() {
 }
 function tripMode(on) {
   TR.on = on; document.body.classList.toggle("trip", on); $("tbar").hidden = !on; close(); tour(false);
-  if (on) { tripLayers(); ["pl", "pl-glow", "tr", "tr-glow", "tr-lbl"].forEach((l) => map.getLayer(l) && map.setLayoutProperty(l, "visibility", "none")); tripDraw(); if (map.getZoom() < 9) toast("מתקרבים למקום הטיול, ומסמנים את המסלול"); }
-  else apply();
+  if (on) { tripLayers(); satOn(true); light(); ["pl", "pl-glow", "tr", "tr-glow", "tr-lbl"].forEach((l) => map.getLayer(l) && map.setLayoutProperty(l, "visibility", "none")); tripDraw(); if (map.getZoom() < 9) toast("מתקרבים למקום הטיול, ומסמנים את המסלול"); }
+  else { satOn(false); apply(); light(); }
 }
 function tripTap(ev) { TR.pts.push([+ev.lngLat.lng.toFixed(5), +ev.lngLat.lat.toFixed(5)]); TR.prof = null; tripDraw(); }
+
+// the ground as seen from space: Sentinel-2 cloudless by EOX (Copernicus data), under the names and the route
+function satOn(on) {
+  if (on && !map.getSource("sat")) {
+    map.addSource("sat", { type: "raster", tiles: ["https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2024_3857/default/g/{z}/{y}/{x}.jpg"], tileSize: 256, maxzoom: 15, attribution: "תצלומי לוויין: Sentinel-2 cloudless 2024 של EOX (נתוני Copernicus)" });
+    const firstSym = map.getStyle().layers.find((l) => l.type === "symbol");
+    map.addLayer({ id: "sat", type: "raster", source: "sat", paint: { "raster-fade-duration": 250, "raster-contrast": 0.08, "raster-saturation": 0.1 } }, firstSym && firstSym.id);
+    ["trip-glow", "trip-line", "trip-pt", "tripme"].forEach((l) => map.getLayer(l) && map.moveLayer(l));
+  }
+  if (map.getLayer("sat")) map.setLayoutProperty("sat", "visibility", on ? "visible" : "none");
+  TR.sat = on; $("tsat").classList.toggle("hot", on);
+  document.querySelector("#map canvas").style.filter = on ? "" : document.querySelector("#map canvas").style.filter;
+}
+$("tsat").onclick = () => satOn(!TR.sat);
 $("btrip").onclick = () => tripMode(!TR.on);
 $("texit").onclick = () => tripMode(false);
 $("tundo").onclick = () => { TR.pts.pop(); TR.prof = null; tripDraw(); };
@@ -580,7 +596,7 @@ async function profile() {
 function profSvg(P, at) {
   const W = 320, H = 110, x = (d) => 6 + (W - 12) * d / (P.km || 1), y = (h) => H - 10 - (H - 24) * (h - P.min) / Math.max(10, P.max - P.min);
   const line = P.pts.map((o, i) => (i ? "L" : "M") + x(o.d).toFixed(1) + "," + y(P.sm[i]).toFixed(1)).join(" ");
-  return '<svg class="prof" viewBox="0 0 ' + W + " " + H + '" preserveAspectRatio="none" aria-label="פרופיל גובה"><defs><linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF9F43" stop-opacity=".55"/><stop offset="1" stop-color="#FF9F43" stop-opacity="0"/></linearGradient></defs><path d="' + line + " L" + x(P.km) + "," + H + " L" + x(0) + "," + H + ' Z" fill="url(#pg)"/><path d="' + line + '" fill="none" stroke="#FFB067" stroke-width="2.2"/>' + (at != null ? '<line x1="' + x(at) + '" x2="' + x(at) + '" y1="0" y2="' + H + '" stroke="#fff" stroke-width="1.5"/>' : "") + '<text x="' + (W - 6) + '" y="12" fill="#9DB2CF" font-size="10" text-anchor="end">' + Math.round(P.max) + " מ׳</text><text x=\"" + (W - 6) + '" y="' + (H - 2) + '" fill="#9DB2CF" font-size="10" text-anchor="end">' + Math.round(P.min) + " מ׳</text></svg>";
+  return '<svg class="prof" viewBox="0 0 ' + W + " " + H + '" preserveAspectRatio="none" aria-label="פרופיל גובה"><defs><linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF9F43" stop-opacity=".55"/><stop offset="1" stop-color="#FF9F43" stop-opacity="0"/></linearGradient></defs><path d="' + line + " L" + x(P.km) + "," + H + " L" + x(0) + "," + H + ' Z" fill="url(#pg)"/><path d="' + line + '" fill="none" stroke="#FFB067" stroke-width="2.2"/>' + (at != null ? '<line x1="' + x(at) + '" x2="' + x(at) + '" y1="0" y2="' + H + '" stroke="#fff" stroke-width="1.5"/>' : "") + '<text x="' + (W - 6) + '" y="12" fill="#9DB2CF" font-size="10" text-anchor="end" direction="ltr">' + Math.round(P.max) + " m</text><text x=\"" + (W - 6) + '" y="' + (H - 2) + '" fill="#9DB2CF" font-size="10" text-anchor="end" direction="ltr">' + Math.round(P.min) + " m</text></svg>";
 }
 const hike = (P) => { const h = P.km / 4 + P.up / 600; return h < 1 ? Math.round(h * 60) + " דקות" : (Math.floor(h) + " שעות" + (h % 1 > 0.2 ? " ו־" + Math.round((h % 1) * 60) + " דקות" : "")).replace(/^1 שעות/, "שעה"); };
 async function tripDone() {
@@ -613,8 +629,10 @@ function tripFromLink() {
 // flying over the route: the camera follows the path, a little behind and above; with a video, a picture is kept every frame
 async function flyOver(record) {
   if (TR.flying) return; const P = await profile(); close(); TR.flying = true; $("tbar").hidden = true;
-  const pts = P.pts, total = Math.min(40, Math.max(14, P.km * 2.2)) * 1000, at = (d) => { let i = pts.findIndex((o) => o.d >= d); if (i <= 0) return pts[Math.max(0, i)].p; const a = pts[i - 1], b = pts[i], k = (d - a.d) / ((b.d - a.d) || 1); return [a.p[0] + (b.p[0] - a.p[0]) * k, a.p[1] + (b.p[1] - a.p[1]) * k]; };
-  const look = Math.max(0.15, P.km / 25), zoom = P.km > 25 ? 11.8 : P.km > 8 ? 12.6 : 13.4;
+  const pts = P.pts, total = Math.min(60, Math.max(20, P.km * 3.2)) * 1000, at = (d) => { let i = pts.findIndex((o) => o.d >= d); if (i <= 0) return pts[Math.max(0, i)].p; const a = pts[i - 1], b = pts[i], k = (d - a.d) / ((b.d - a.d) || 1); return [a.p[0] + (b.p[0] - a.p[0]) * k, a.p[1] + (b.p[1] - a.p[1]) * k]; };
+  const look = Math.max(0.25, P.km / 18), zoom = P.km > 25 ? 12.2 : P.km > 8 ? 13 : 13.8;
+  satOn(true); map.setTerrain({ source: "dem", exaggeration: 1.3 }); try { map.setSky({ "sky-color": "#7DB9EE", "horizon-color": "#EAF4FF", "fog-color": "#DCE9F7", "sky-horizon-blend": 0.5, "horizon-fog-blend": 0.8, "fog-ground-blend": 0.4, "atmosphere-blend": 0.8 }); } catch (e) {}
+  document.querySelector("#map canvas").style.filter = "";
   let rec = null, cv2 = null, chunks = [], stop = null, info = el("div", { class: "rec" }, [el("div", { text: record ? "🎬 מצלמים… (" + Math.round(total / 1000) + " שניות)" : "✈️ טסים מעל המסלול · נוגעים לעצירה" })]);
   document.body.append(info); info.firstChild.onclick = () => { stop = true; };
   if (record) {
@@ -624,13 +642,14 @@ async function flyOver(record) {
     else { rec = new MediaRecorder(cv2.captureStream(30), { mimeType: type, videoBitsPerSecond: 6e6 }); rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); }; rec.type = type; rec.start(250); }
   }
   const start = at(0), b0 = Math.atan2(at(look)[0] - start[0], at(look)[1] - start[1]) / rad;
-  await new Promise((ok) => { map.flyTo({ center: start, zoom, pitch: 70, bearing: b0, duration: RM ? 0 : 2200 }); map.once("moveend", ok); });
+  await new Promise((ok) => { map.flyTo({ center: start, zoom, pitch: 74, bearing: b0, duration: RM ? 0 : 3000 }); map.once("moveend", ok); });
+  await new Promise((ok) => { if (map.areTilesLoaded()) ok(); else { const t = setTimeout(ok, 4000); map.once("idle", () => { clearTimeout(t); ok(); }); } });
   let bearing = b0; const t0 = performance.now();
   await new Promise((ok) => {
     const step = (t) => {
       const k = Math.min(1, (t - t0) / total), d = P.km * (k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2), here = at(d), ahead = at(Math.min(P.km, d + look)), want = Math.atan2(ahead[0] - here[0], ahead[1] - here[1]) / rad;
-      bearing += ((((want - bearing) % 360) + 540) % 360 - 180) * 0.04;
-      map.jumpTo({ center: here, bearing, pitch: 70, zoom }); map.getSource("tripme") && map.getSource("tripme").setData(FC([{ type: "Feature", geometry: { type: "Point", coordinates: here }, properties: {} }]));
+      bearing += ((((want - bearing) % 360) + 540) % 360 - 180) * 0.025;
+      map.jumpTo({ center: here, bearing, pitch: 74, zoom }); map.getSource("tripme") && map.getSource("tripme").setData(FC([{ type: "Feature", geometry: { type: "Point", coordinates: here }, properties: {} }]));
       if (cv2) { const g = cv2.getContext("2d"), W2 = cv2.width, H2 = cv2.height; g.drawImage(map.getCanvas(), 0, 0, W2, H2);
         const gr = g.createLinearGradient(0, H2 - 170, 0, H2); gr.addColorStop(0, "rgba(11,22,38,0)"); gr.addColorStop(1, "rgba(11,22,38,.85)"); g.fillStyle = gr; g.fillRect(0, H2 - 170, W2, 170);
         const i = Math.min(P.sm.length - 1, P.pts.findIndex((o) => o.d >= d) < 0 ? P.sm.length - 1 : P.pts.findIndex((o) => o.d >= d));
@@ -641,7 +660,7 @@ async function flyOver(record) {
     };
     requestAnimationFrame(step);
   });
-  TR.flying = false; info.remove(); $("tbar").hidden = !TR.on; map.getSource("tripme") && map.getSource("tripme").setData(FC([]));
+  TR.flying = false; info.remove(); $("tbar").hidden = !TR.on; map.setTerrain(flat ? null : { source: "dem", exaggeration: 1.7 }); light(); map.getSource("tripme") && map.getSource("tripme").setData(FC([]));
   if (rec) {
     rec.onstop = async () => { let blob = new Blob(chunks, { type: rec.type.split(";")[0] }); const mp4 = /mp4/.test(rec.type);
       if (mp4 && window.Mp4Fix) try { const o = window.Mp4Fix.defrag(await blob.arrayBuffer()); if (o) blob = new Blob([o], { type: "video/mp4" }); } catch (e) {}
