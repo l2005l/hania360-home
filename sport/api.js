@@ -12,7 +12,8 @@ const EURO = "https://feeds.incrowdsports.com/provider/euroleague-feeds";
 const ESPN = "https://site.api.espn.com/apis/site/v2/sports";
 const SOC = ESPN + "/soccer";
 const SOC2 = "https://site.api.espn.com/apis/v2/sports/soccer";
-const WEB = "https://site.web.api.espn.com/apis/common/v3";
+// ESPN's athlete and search pages: the site.api host first (it answers servers), the site.web host as a second try
+const WEBS = ["https://site.api.espn.com/apis/common/v3", "https://site.web.api.espn.com/apis/common/v3"];
 const TSDB = "https://www.thesportsdb.com/api/v1/json/123";
 const WIKI = "https://en.wikipedia.org/w/api.php";
 
@@ -80,6 +81,12 @@ async function memo(name, ttl, ctx, fn) {
   const out = await fn();
   if (cache) { const put = cache.put(key, new Response(JSON.stringify(out), { headers: { "content-type": "application/json", "cache-control": "public, max-age=" + ttl } })); if (ctx && ctx.waitUntil) ctx.waitUntil(put); }
   return out;
+}
+let webAt = 0;
+async function web(path, ctx, ttl) {
+  let err;
+  for (let k = 0; k < WEBS.length; k++) { const i = (webAt + k) % WEBS.length; try { const d = await get(WEBS[i] + path, ctx, ttl); webAt = i; return d; } catch (e) { err = e; } }
+  throw err;
 }
 // a few at a time, so a cold start doesn't flood a free source
 async function pool(items, n, fn) {
@@ -294,7 +301,7 @@ async function esTeamPage(ctx, tid) {
 /* ---------------- one player (ESPN) ---------------- */
 async function player(ctx, id) {
   if (kindOf(id) !== "ep") throw new Error("player");
-  const pid = id - XP, [a, ov] = await Promise.all([get(WEB + "/sports/soccer/athletes/" + pid, ctx, 3600), get(WEB + "/sports/soccer/athletes/" + pid + "/overview", ctx, 1800).catch(() => null)]);
+  const pid = id - XP, [a, ov] = await Promise.all([web("/sports/soccer/athletes/" + pid, ctx, 3600), web("/sports/soccer/athletes/" + pid + "/overview", ctx, 1800).catch(() => null)]);
   const p = a.athlete || {}, t = p.team || {}, ss = {}; ((p.statsSummary && p.statsSummary.statistics) || []).forEach((x) => { ss[x.name] = x; });
   const apps = ((ss["starts-subIns"] && ss["starts-subIns"].displayValue) || "").match(/\d+/g) || [], tm = esTeam(t);
   const log = ov && ov.gameLog, stIdx = (n) => ((log && log.statistics && log.statistics[0] && log.statistics[0].names) || []).indexOf(n);
@@ -418,14 +425,16 @@ async function ntTeam(ctx) {
 /* ---------------- Israelis abroad: the national squad's players whose club is not Israeli ---------------- */
 const ABROAD_MORE = [257256]; // Manor Solomon
 async function abroad(ctx) {
-  return memo("abroad2", 10800, ctx, async () => {
+  const out = await memo("abroad3", 10800, ctx, () => abroadNow(ctx));
+  return out;
+}
+async function abroadNow(ctx) {
+  {
     const ros = await get(SOC + "/fifa.worldq.uefa/teams/461/roster", ctx, 21600).catch(() => null);
     const ids = [...new Set([...((ros && ros.athletes) || []).map((a) => +a.id), ...ABROAD_MORE])].slice(0, 40);
     const names = {}; ((ros && ros.athletes) || []).forEach((a) => { names[a.id] = a.displayName; });
     const got = await pool(ids, 6, async (pid) => {
-      const r = await fetch(WEB + "/sports/soccer/athletes/" + pid + "/overview", { headers: { "user-agent": UA, accept: "application/json" }, cf: { cacheTtl: 10800, cacheEverything: true } });
-      if (!r.ok) return null;
-      const ov = await r.json(), log = ov.gameLog || {}, st = (log.statistics || [])[0] || {}, idx = (n) => (st.names || []).indexOf(n);
+      const ov = await web("/sports/soccer/athletes/" + pid + "/overview", ctx, 10800), log = ov.gameLog || {}, st = (log.statistics || [])[0] || {}, idx = (n) => (st.names || []).indexOf(n);
       const evs = (st.events || []).map((x) => ({ x, e: (log.events || {})[x.eventId] })).filter((y) => y.e && y.e.team && String(y.e.team.id) !== "461").sort((a, b) => (a.e.gameDate < b.e.gameDate ? 1 : -1));
       const teams = ((ov.statistics && ov.statistics.filters) || []).flatMap((f) => f.name === "team" ? f.options || [] : []);
       const last = evs[0]; if (!last) return null;
@@ -439,20 +448,31 @@ async function abroad(ctx) {
     });
     const players = got.filter(Boolean);
     // names of players we added by hand come from their own page
-    await pool(players.filter((p) => !p.name), 3, async (p) => { const a = await get(WEB + "/sports/soccer/athletes/" + (p.id - XP), ctx, 86400); p.name = (a.athlete && a.athlete.displayName) || ""; });
-    return { players: players.filter((p) => p.name).sort((a, b) => (a.last.utc < b.last.utc ? 1 : -1)), source: "ESPN" };
-  });
+    await pool(players.filter((p) => !p.name), 3, async (p) => { const a = await web("/sports/soccer/athletes/" + (p.id - XP), ctx, 86400); p.name = (a.athlete && a.athlete.displayName) || ""; });
+    const list = players.filter((p) => p.name).sort((a, b) => (a.last.utc < b.last.utc ? 1 : -1));
+    if (!list.length) throw new Error("abroad empty"); // not cached: try again next time
+    return { players: list, source: "ESPN" };
+  }
 }
 
+// every club of the leagues we follow (and a few more), for searching when ESPN's search can't be reached
+const CLUB_SLUGS = ["eng.1", "esp.1", "ita.1", "ger.1", "fra.1", "por.1", "ned.1", "tur.1", "bel.1", "sco.1", "gre.1", "eng.2", "usa.1"];
+const clubs = (ctx) => memo("clubs1", 86400, ctx, async () => {
+  const got = await pool(CLUB_SLUGS, 4, (slug) => get(SOC + "/" + slug + "/teams", ctx, 86400));
+  const out = [];
+  got.forEach((d) => { for (const x of (((((d || {}).sports || [])[0] || {}).leagues || [])[0] || {}).teams || []) { const tm = x.team || {}; out.push({ id: XT + +tm.id, n: tm.displayName || tm.name || "" }); } });
+  return out;
+});
 /* ---------------- search: Israeli clubs by their Hebrew name, everything else on ESPN ---------------- */
 async function search(ctx, q) {
   q = String(q || "").trim().slice(0, 40);
   const he = [...new Map(Object.entries(HE).filter(([, n]) => q.length > 1 && n.includes(q)).map(([id, n]) => [n, { type: "team", id: +id, name: n }])).values()].slice(0, 8);
   if (!/^[\x20-\x7e]{2,}$/.test(q)) return { results: he };
-  const [t, p] = await Promise.all(["team", "player"].map((ty) => get(WEB + "/search?query=" + encodeURIComponent(q) + "&limit=8&type=" + ty + "&sport=soccer", ctx, 3600).catch(() => ({ items: [] }))));
+  const [t, p] = await Promise.all(["team", "player"].map((ty) => web("/search?query=" + encodeURIComponent(q) + "&limit=8&type=" + ty + "&sport=soccer", ctx, 3600).catch(() => null)));
   const out = [...he], seen = new Set(he.map((x) => "team" + x.id));
-  for (const x of (t.items || [])) { if (x.sport && x.sport !== "soccer") continue; const tm = esTeam({ id: x.id, displayName: x.displayName }); if (seen.has("team" + tm.id)) continue; seen.add("team" + tm.id); out.push({ type: "team", id: tm.id, name: tm.name }); }
-  for (const x of (p.items || [])) { if (x.sport && x.sport !== "soccer") continue; const tr = (x.teamRelationships || [])[0], tn = tr && tr.core && tr.core.displayName; out.push({ type: "player", id: XP + +x.id, name: x.displayName, team: tn || "" }); if (out.length >= 14) break; }
+  if (!t) { const all = await clubs(ctx), ql = q.toLowerCase(); for (const c of all) if (c.n.toLowerCase().includes(ql) && !seen.has("team" + c.id)) { seen.add("team" + c.id); out.push({ type: "team", id: c.id, name: c.n }); if (out.length >= 14) break; } return { results: out }; }
+  for (const x of ((t && t.items) || [])) { if (x.sport && x.sport !== "soccer") continue; const tm = esTeam({ id: x.id, displayName: x.displayName }); if (seen.has("team" + tm.id)) continue; seen.add("team" + tm.id); out.push({ type: "team", id: tm.id, name: tm.name }); }
+  for (const x of ((p && p.items) || [])) { if (x.sport && x.sport !== "soccer") continue; const tr = (x.teamRelationships || [])[0], tn = tr && tr.core && tr.core.displayName; out.push({ type: "player", id: XP + +x.id, name: x.displayName, team: tn || "" }); if (out.length >= 14) break; }
   return { results: out.slice(0, 14) };
 }
 

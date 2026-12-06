@@ -253,7 +253,7 @@ function oops(){return el("p",{class:"empty",text:"המקור לא עונה כר
 function backBar(t){return el("div",{class:"back"},[el("button",{type:"button",text:"→ חזרה",onclick:function(){if(NAV>0){NAV--;history.back()}else go("home")}}),t?el("small",{class:"muted",text:t}):null])}
 // the home team stands on the right, so its goals go on the right: the score box is left-to-right, away first
 function flip(sc){var p=String(sc==null?"":sc).split("-").map(function(x){return x.trim()});return p.length===2?p[1]+"-"+p[0]:String(sc==null?"":sc).replace(/\s/g,"")}
-function scoreTxt(m){if(m.off)return"בוטל";if(m.done||m.live)return flip(m.score);return fmtTime.format(new Date(m.utc))}
+function scoreTxt(m){if(m.off)return"בוטל";if(!m.utc&&!m.done&&!m.live)return"–";if(m.done||m.live)return flip(m.score);return fmtTime.format(new Date(m.utc))}
 function gameRow(m,hl){var mine=function(t){return hl!=null?t.id===hl:follows(t.id)};
   var mid=el("span",{class:"mid"},[el("span",{class:"score small",text:scoreTxt(m)}),m.live?el("span",{class:"live-dot",text:m.min||"חי"}):el("small",m.done?(m.stage||"סיום"):fmtShort.format(new Date(m.utc)))]);
   var kids=[el("span",{class:"h"+(mine(m.home)?" me":""),text:m.home.name}),mid,el("span",{class:"a"+(mine(m.away)?" me":""),text:m.away.name})];
