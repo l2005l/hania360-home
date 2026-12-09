@@ -80,6 +80,26 @@ img.ph{border-radius:50%;object-fit:cover;vertical-align:middle;border:2px solid
 .dots span,.dots button{font-size:24px;width:42px;height:42px;border-radius:12px;display:grid;place-content:center;background:var(--surface);border:2px solid var(--line)}
 .dots span.ok{background:var(--ok2);border-color:var(--ok)}.dots span.cur{border-color:var(--main);transform:scale(1.12)}
 .dots span.skip{opacity:.35}
+/* the adventure: the routine as a journey (night: to the moon; morning: to school), one station per step */
+.adv{position:relative;width:100%;height:150px;border-radius:26px;overflow:hidden;border:2px solid var(--line);background:linear-gradient(180deg,#2B2377,#141133);color:#fff}
+.adv::before{content:"";position:absolute;inset:0;background:radial-gradient(1.6px 1.6px at 12% 22%,#fff,transparent),radial-gradient(1.2px 1.2px at 28% 70%,#fff,transparent),radial-gradient(1.8px 1.8px at 47% 16%,#fff,transparent),radial-gradient(1.2px 1.2px at 63% 82%,#fff,transparent),radial-gradient(1.6px 1.6px at 78% 30%,#fff,transparent),radial-gradient(1.2px 1.2px at 92% 66%,#fff,transparent),radial-gradient(1.4px 1.4px at 38% 44%,#fff,transparent);opacity:.9}
+.adv.am{background:linear-gradient(180deg,#7FD3FF,#FFF3CF);color:#26203F}
+.adv.am::before{background:radial-gradient(34px 34px at 10% 18%,#FFE27A,transparent 72%),radial-gradient(26px 14px at 40% 22%,#fff,transparent 70%),radial-gradient(30px 15px at 72% 16%,#fff,transparent 70%);opacity:1}
+.adv svg{position:absolute;inset:0;width:100%;height:100%}
+.adv path{fill:none;stroke:rgba(255,255,255,.7);stroke-width:3;stroke-dasharray:2 9;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.adv.am path{stroke:rgba(38,32,63,.45)}
+.stn{appearance:none;position:absolute;transform:translate(50%,-50%);width:var(--sz);height:var(--sz);border-radius:50%;display:grid;place-content:center;font:inherit;font-size:calc(var(--sz)*.52);line-height:1;padding:0;background:rgba(255,255,255,.2);border:2px solid rgba(255,255,255,.6);color:inherit}
+.adv.am .stn{background:rgba(255,255,255,.65);border-color:#fff}
+button.stn{cursor:pointer}
+.adv .stn.ok{background:var(--ok);border-color:#fff;color:#fff;font-weight:900}
+.adv .stn.cur{background:var(--sun);border-color:#fff;color:#2B2240;box-shadow:0 0 0 6px rgba(255,181,59,.4);animation:glow 1.4s ease-in-out infinite alternate}
+.adv .stn.skip{opacity:.35}
+.stn.dst{--sz:56px;background:transparent;border:0;font-size:46px;filter:drop-shadow(0 0 14px rgba(255,235,150,.8))}
+.stn.dst.arr{animation:pop .6s cubic-bezier(.3,1.6,.6,1)}
+.trav{position:absolute;transform:translate(50%,-88%);font-size:34px;line-height:1;display:grid;place-items:center;transition:right .75s cubic-bezier(.5,0,.2,1),top .75s cubic-bezier(.5,0,.2,1);filter:drop-shadow(0 4px 5px rgba(0,0,0,.35));pointer-events:none;z-index:2}
+.trav>*{animation:bob 1s ease-in-out infinite alternate}
+@keyframes glow{to{box-shadow:0 0 0 10px rgba(255,181,59,.15)}}
+@keyframes bob{to{transform:translateY(-5px)}}
 /* good night */
 .gn{text-align:center;justify-items:center}
 .gn .moon{font-size:110px;line-height:1;filter:drop-shadow(0 0 30px rgba(255,220,120,.5))}
@@ -475,6 +495,26 @@ details summary{cursor:pointer;font-weight:800;font-size:17px}
     return box;
   }
   function idxNow() { var r = R(), rn = cur.rn; if (rn.pick != null && rn.done.indexOf(rn.pick) < 0 && rn.skip.indexOf(rn.pick) < 0 && r.steps[rn.pick]) return rn.pick; rn.pick = null; for (var i = 0; i < r.steps.length; i++) if (forKid(r.steps[i], cur.k) && rn.done.indexOf(i) < 0 && rn.skip.indexOf(i) < 0) return i; return -1; }
+  // The adventure strip: one station per step along a winding path, the child's own picture travels along it.
+  function adventure(r, k, rn, i, go) {
+    var ix = idxFor(r, k), n = ix.length, W = n + 1, sz = Math.max(26, Math.min(40, Math.floor(290 / W)));
+    var px = function (p) { return p >= n ? 91 : 9 + p / (n + .5) * 82; }, py = function (p) { return 66 + 11 * Math.sin(p * 1.25 + .4); };
+    var pts = []; for (var p = 0; p <= n; p++) pts.push([100 - px(p), py(p)]);
+    var d = "M" + pts[0][0] + " " + pts[0][1]; for (var q = 1; q < pts.length; q++) { var m = [(pts[q - 1][0] + pts[q][0]) / 2, (pts[q - 1][1] + pts[q][1]) / 2]; d += " Q" + pts[q - 1][0] + " " + pts[q - 1][1] + " " + m[0] + " " + m[1]; } d += " L" + pts[n][0] + " " + pts[n][1];
+    var box = el("div", { class: "adv" + (MODE === "morning" ? " am" : ""), role: "group", "aria-label": "המסע של " + k.name + ": " + ix.filter(function (j) { return rn.done.indexOf(j) >= 0; }).length + " מתוך " + n + " תחנות" });
+    box.innerHTML = '<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="' + d + '"/></svg>';
+    var at = function (e, p) { e.style.right = px(p) + "%"; e.style.top = py(p) + "%"; };
+    ix.forEach(function (j, p) {
+      var x = r.steps[j], ok = rn.done.indexOf(j) >= 0, sk = rn.skip.indexOf(j) >= 0, open = !ok && !sk && j !== i;
+      var st = el(open ? "button" : "span", open ? { class: "stn", type: "button", text: x[0], title: "לעבור ל" + x[1], "aria-label": "לעבור ל" + x[1], onclick: function () { go(j); } } : { class: "stn " + (ok ? "ok" : sk ? "skip" : "cur"), text: ok ? "✓" : x[0] });
+      st.style.setProperty("--sz", sz + "px"); at(st, p); box.append(st);
+    });
+    var dst = el("span", { class: "stn dst", text: MODE === "evening" ? "🌙" : "🏫", "aria-hidden": "true" }); at(dst, n); box.append(dst);
+    var me = ix.indexOf(i), trav = el("div", { class: "trav" }, [avatar(k, 34)]); at(trav, Math.max(0, me)); box.append(trav);
+    // called when the step is done: the traveler rides on to the next station (or the destination)
+    box.advance = function () { var to = me + 1; at(trav, to); if (to >= n) { dst.classList.add("arr"); } };
+    return box;
+  }
   // Each step keeps its own clock (rn.el: seconds so far), so it can be paused, left and picked up again.
   // A step that was finished or skipped by mistake can be brought back; its star is not given twice.
   function next() {
@@ -494,15 +534,16 @@ details summary{cursor:pointer;font-weight:800;font-size:17px}
     pz.onclick = function () { if (paused) { paused = false; t0 = Date.now(); } else { base = gone(); paused = true; } rn.paused = paused; keep(); drawPause(); paint(); if (paused) sayHe("עצרנו. ממשיכים כשמוכנים."); };
     var back = rn.hist.length ? el("button", { class: "btn ghost small", type: "button", text: "↩ חזרה לקודמת", title: "חזרה לשלב שסומן בטעות", onclick: function () {
       var j = rn.hist.pop(), d = rn.done.indexOf(j), x = rn.skip.indexOf(j); if (d >= 0) rn.done.splice(d, 1); if (x >= 0) rn.skip.splice(x, 1); go(j); } }) : null;
+    var adv = adventure(r, k, rn, i, go);
     var dots = idxFor(r, k).map(function (j) {
       var x = r.steps[j], ok = rn.done.indexOf(j) >= 0, sk = rn.skip.indexOf(j) >= 0, open = !ok && !sk && j !== i;
       return el(open ? "button" : "span", open ? { class: "", type: "button", text: x[0], title: "לעבור ל" + x[1], "aria-label": "לעבור ל" + x[1], onclick: function () { go(j); } } : { class: ok ? "ok" : sk ? "skip" : "cur", text: ok ? "✓" : x[0] });
     });
     $("run").replaceChildren(el("div", { class: "wrap", style: "padding:0" }, [el("div", { class: "run" }, [
       el("div", { class: "who" }, [el("button", { class: "btn ghost small", type: "button", text: "→", "aria-label": "חזרה", onclick: function () { keep(); clearInterval(tick); home(); } }), el("span", { style: "display:inline-flex;gap:6px;align-items:center" }, [avatar(k, 30), k.name]), el("span", { class: "sp" }), el("span", { class: "fine", text: "⭐ " + starsOf(k, today()) })]),
-      el("div", { class: "dots" }, dots),
+      adv,
       el("div", { class: "step" }, [el("p", { class: "fine", text: "שלב " + (idxFor(r, k).indexOf(i) + 1) + " מתוך " + idxFor(r, k).length }), el("div", { class: "em", text: s[0] }), el("div", { class: "lb", text: s[1] }), s[0] === "💇" || s[0] === "🎀" ? hairPick(k) : null, MODE === "morning" && (s[0] === "👕" || s[0] === "🧥" || /מתלבש|מעיל|לבוש/.test(s[1])) ? wxCard() : null, s[0] === "📖" || /סיפור/.test(s[1]) ? el("button", { class: "btn small", type: "button", style: "background:var(--sun);color:#2B2240", text: "📖 לפתוח סיפור לילה", onclick: function () { storyOpen(k); } }) : null, ring, pz, lt]),
-      el("button", { class: "btn go done", type: "button", text: "✅ סיימתי!", onclick: function () { keep(); rn.paused = false; rn.done.push(i); rn.hist.push(i); if (rn.paid.indexOf(i) < 0) { rn.paid.push(i); addStars(k, 1); if (!HUB || HUB.kid === k.name) hubStars(1, "שגרה"); } save(); chime(); burst(this); setTimeout(next, 650); } }),
+      el("button", { class: "btn go done", type: "button", text: "✅ סיימתי!", onclick: function () { keep(); rn.paused = false; rn.done.push(i); rn.hist.push(i); if (rn.paid.indexOf(i) < 0) { rn.paid.push(i); addStars(k, 1); if (!HUB || HUB.kid === k.name) hubStars(1, "שגרה"); } save(); chime(); burst(this); adv.advance(); setTimeout(next, 900); } }),
       el("div", { class: "row", style: "justify-content:center" }, [back, el("button", { class: "btn ghost small", type: "button", text: "⏭ לא היום", onclick: function () { keep(); rn.paused = false; rn.skip.push(i); rn.hist.push(i); save(); next(); } })])])]));
     drawPause();
     // the child's name in the parent's voice (if recorded), then the step in the parent's voice, or read out
