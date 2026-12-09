@@ -100,6 +100,23 @@ button.stn{cursor:pointer}
 .trav>*{animation:bob 1s ease-in-out infinite alternate}
 @keyframes glow{to{box-shadow:0 0 0 10px rgba(255,181,59,.15)}}
 @keyframes bob{to{transform:translateY(-5px)}}
+/* wall screen: a big display for a tablet or TV at home, every child's journey, updates by itself */
+#wall{padding:4px 0 24px}
+.wallwrap{max-width:1180px;margin:0 auto;display:grid;gap:18px}
+.wtop{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.wclock{font-size:clamp(56px,15vw,120px);font-weight:900;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-2px}
+.wmeta{display:grid;gap:4px}.wmeta b{font-size:clamp(20px,4.6vw,32px)}.wmeta span{color:var(--muted);font-size:clamp(15px,3.4vw,22px);font-weight:700}
+.wtop .sp{margin-inline-start:auto}
+.wlanes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:16px}
+.lane{background:var(--surface);border:2px solid var(--line);border-radius:30px;padding:16px;display:grid;gap:12px}
+.lane.done{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--surface))}
+.lane .hd{display:flex;align-items:center;gap:12px}
+.lane .hd .av{font-size:44px;line-height:1;display:grid}
+.lane .nm{font-size:clamp(24px,5vw,34px);font-weight:900}
+.lane .hd .st{margin-inline-start:auto;font-size:clamp(20px,4.4vw,28px);font-weight:900}
+.lane .now{font-size:clamp(20px,4.6vw,28px);font-weight:800;text-align:center}
+.lane .adv{height:170px}.lane .trav{font-size:42px}
+.wfoot{text-align:center;color:var(--muted);font-weight:700}
 /* good night */
 .gn{text-align:center;justify-items:center}
 .gn .moon{font-size:110px;line-height:1;filter:drop-shadow(0 0 30px rgba(255,220,120,.5))}
@@ -129,6 +146,7 @@ details summary{cursor:pointer;font-weight:800;font-size:17px}
   <main id="home"></main>
   <main id="run" hidden></main>
 </div>
+<main id="wall" hidden></main>
 
 <script>
 (function () {
@@ -421,7 +439,7 @@ details summary{cursor:pointer;font-weight:800;font-size:17px}
       }))]) : null,
       now.getDay() === 6 ? null : freeCard(),
       MODE === "evening" && (now < st || now.getDay() === 5 || now.getDay() === 6) ? erevCard(st) : null,
-      prizeCard(), parents()]));
+      prizeCard(), wallCard(), parents()]));
     tick = setInterval(function () { if (!$("home").hidden && !document.querySelector("input:focus,select:focus")) home(); }, 60000);
   }
   function prizeCard() {
@@ -505,12 +523,12 @@ details summary{cursor:pointer;font-weight:800;font-size:17px}
     box.innerHTML = '<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="' + d + '"/></svg>';
     var at = function (e, p) { e.style.right = px(p) + "%"; e.style.top = py(p) + "%"; };
     ix.forEach(function (j, p) {
-      var x = r.steps[j], ok = rn.done.indexOf(j) >= 0, sk = rn.skip.indexOf(j) >= 0, open = !ok && !sk && j !== i;
+      var x = r.steps[j], ok = rn.done.indexOf(j) >= 0, sk = rn.skip.indexOf(j) >= 0, open = !!go && !ok && !sk && j !== i;
       var st = el(open ? "button" : "span", open ? { class: "stn", type: "button", text: x[0], title: "לעבור ל" + x[1], "aria-label": "לעבור ל" + x[1], onclick: function () { go(j); } } : { class: "stn " + (ok ? "ok" : sk ? "skip" : "cur"), text: ok ? "✓" : x[0] });
       st.style.setProperty("--sz", sz + "px"); at(st, p); box.append(st);
     });
     var dst = el("span", { class: "stn dst", text: MODE === "evening" ? "🌙" : "🏫", "aria-hidden": "true" }); at(dst, n); box.append(dst);
-    var me = ix.indexOf(i), trav = el("div", { class: "trav" }, [avatar(k, 34)]); at(trav, Math.max(0, me)); box.append(trav);
+    var me = i < 0 ? n : ix.indexOf(i), trav = el("div", { class: "trav" }, [avatar(k, 34)]); at(trav, Math.max(0, me)); if (me >= n) dst.classList.add("arr"); box.append(trav);
     // called when the step is done: the traveler rides on to the next station (or the destination)
     box.advance = function () { var to = me + 1; at(trav, to); if (to >= n) { dst.classList.add("arr"); } };
     return box;
@@ -838,6 +856,7 @@ details summary{cursor:pointer;font-weight:800;font-size:17px}
     S.stars = doc.stars || S.stars; S.hair = doc.hair || S.hair; S.diary = doc.diary || S.diary; S.stories = doc.stories || S.stories; S.mem = doc.mem || S.mem; S.memDel = doc.memDel || S.memDel; S._t = doc._t || S._t;
     S.fam.ver = ver; resnap(); DIRTY = false; store();
     var busy = document.querySelector("input:focus,select:focus,textarea:focus,.story-ov") || document.querySelector(".mic.rec");
+    if (WALL) { wallDraw(); return; }
     if (!$("run").hidden) { if (curChanged && !busy) next(); } else if (!busy) home();
   }
   var pushT = null, pushing = false;
@@ -870,6 +889,36 @@ details summary{cursor:pointer;font-weight:800;font-size:17px}
     return box;
   }
   // opening a share link: join (this phone's routine is replaced by the shared one)
+  // ---- the wall screen (#wall): open it on a tablet or TV; it follows the clock (morning or evening), shows each
+  // child's journey, and refreshes itself (every few seconds, and whenever the family copy arrives).
+  var WALL = false, wt = null, lock = null;
+  function wallRun(k) { var rn = (S.runs[today()] || {})[MODE + ":" + k.id]; return rn || { done: [], skip: [], hist: [], el: {} }; }
+  function wallLane(k) {
+    var r = R(), rn = wallRun(k), ix = idxFor(r, k), left = ix.filter(function (j) { return rn.done.indexOf(j) < 0 && rn.skip.indexOf(j) < 0; }), fin = !!rn.fin || (ix.length > 0 && !left.length), i = fin ? -1 : left[0];
+    var started = (rn.done || []).length || (rn.skip || []).length || rn.at;
+    var line = fin ? (MODE === "evening" ? "🌙 במיטה. לילה טוב!" : "🏫 מוכנים ליציאה!") : started ? "עכשיו: " + r.steps[i][0] + " " + r.steps[i][1] : "עוד לא התחילו";
+    return el("section", { class: "lane" + (fin ? " done" : ""), "aria-label": k.name }, [
+      el("div", { class: "hd" }, [el("span", { class: "av" }, [avatar(k, 54)]), el("span", { class: "nm", text: k.name }), el("span", { class: "st", text: "⭐ " + starsOf(k, today()) })]),
+      ix.length ? adventure(r, k, rn, i, null) : null, el("div", { class: "now", text: line })]);
+  }
+  function wallDraw() {
+    if (!WALL) return; MODE = which(); theme();
+    var r = R(), now = new Date(), en = endAt(r), m = Math.round((en - now) / 6e4);
+    var count = MODE === "evening" ? (m > 0 ? "עוד " + m + " דק׳ למיטה" : "זמן לישון 😴") : (m > 0 ? "עוד " + m + " דק׳ ליציאה" : "יוצאים! 🏃");
+    var lanes = S.kids.length ? el("div", { class: "wlanes" }, S.kids.map(wallLane)) : el("p", { class: "lead", text: "עוד אין ילדים בשגרה. מוסיפים בטלפון, ואם הטלפון והמסך באותה משפחה (הצטרפות בקישור) הם מתעדכנים לבד." });
+    var fs = document.fullscreenEnabled ? el("button", { class: "btn ghost small", type: "button", text: "⛶ מסך מלא", onclick: function () { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); } catch (e) {} } }) : null;
+    $("wall").replaceChildren(el("div", { class: "wallwrap" }, [
+      el("div", { class: "wtop" }, [el("div", { class: "wclock", text: hm(now) }), el("div", { class: "wmeta" }, [el("b", { text: (MODE === "evening" ? "🌙 שגרת ערב" : "☀️ שגרת בוקר") + " · " + (MODE === "evening" ? "במיטה ב־" : "יוצאים ב־") + r.at }), el("span", { text: count }), el("span", { text: now.toLocaleDateString("he-IL", { weekday: "long", day: "numeric", month: "long" }) })]), el("span", { class: "sp" }), fs, el("button", { class: "btn ghost small", type: "button", text: "✕ יציאה", onclick: function () { location.hash = ""; } })]),
+      lanes, el("p", { class: "wfoot", text: "🏆 הפרס של השבוע: " + prizeOf() })]));
+  }
+  function wallOpen() {
+    WALL = true; clearInterval(tick); $("home").hidden = true; $("run").hidden = true; document.querySelector("body > .wrap").hidden = true; $("wall").hidden = false; wallDraw(); clearInterval(wt); wt = setInterval(wallDraw, 5000);
+    try { if (navigator.wakeLock) navigator.wakeLock.request("screen").then(function (l) { lock = l; }).catch(function () {}); } catch (e) {}
+  }
+  function wallClose() { WALL = false; clearInterval(wt); try { if (lock) lock.release(); } catch (e) {} lock = null; $("wall").hidden = true; document.querySelector("body > .wrap").hidden = false; MODE = which(); home(); }
+  function wallCard() {
+    return el("section", { class: "card" }, [el("h2", "📺 מסך קיר"), el("p", { class: "fine", text: "תצוגה גדולה לטאבלט או לטלוויזיה בבית: כל הילדים והמסע של כל אחד, שעון גדול, ומתעדכנת לבד. כדי שתראה מה קורה בטלפונים, מצטרפים לאותה משפחה בקישור ההצטרפות." }), el("a", { class: "btn small", href: "#wall", style: "text-decoration:none;justify-self:start", text: "📺 פתיחת מסך קיר" })]);
+  }
   function joinCard() {
     var m = /^#fam=([A-Za-z0-9]{10})\.([A-Za-z0-9]{22})$/.exec(location.hash); if (!m) return null;
     if (S.fam && S.fam.id === m[1]) { try { history.replaceState(null, "", location.pathname); } catch (e) {} return null; }
@@ -926,8 +975,8 @@ details summary{cursor:pointer;font-weight:800;font-size:17px}
   }
   function resync() { if (!canPush || !S.rem || !(S.rem.evening || S.rem.morning)) return; var it = items(); if (!it.length) return; getSub(false).then(function (s) { if (s) api("sub", { kind: "t", app: "shigra", sub: s.toJSON(), before: 10, city: "HaniaShigra", items: it }); }).catch(function () {}); }
 
-  home(); resync();
-  addEventListener("hashchange", function () { if (/^#fam=/.test(location.hash)) { $("run").hidden = true; home(); scrollTo(0, 0); } });
-  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible" && !$("home").hidden) { MODE = MODE || which(); home(); } });
+  if (location.hash === "#wall") wallOpen(); else home(); resync();
+  addEventListener("hashchange", function () { if (location.hash === "#wall") { wallOpen(); return; } if (WALL) { wallClose(); return; } if (/^#fam=/.test(location.hash)) { $("run").hidden = true; home(); scrollTo(0, 0); } });
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible" && WALL) { wallDraw(); try { if (navigator.wakeLock) navigator.wakeLock.request("screen").then(function (l) { lock = l; }).catch(function () {}); } catch (e) {} return; } if (document.visibilityState === "visible" && !$("home").hidden) { MODE = MODE || which(); home(); } });
 })();
 </script>
