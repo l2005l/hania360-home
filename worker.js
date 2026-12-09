@@ -69,6 +69,7 @@ import { FeedbackBox, feedbackApi, feedbackPage, feedbackAdmin } from "./lib/fee
 import { loz } from "./lib/loz.js";
 import { smart, shigraTimes } from "./lib/smart.js";
 import { home3Page } from "./lib/home3.js";
+import { groupsPage } from "./lib/groups.js";
 import { llmsTxt } from "./lib/llms.js";
 import { HaniaSync, syncApi, SYNC_SNIPPET } from "./lib/sync.js";
 import ENGLISHAPP, { FILES as ENGLISH_FILES, IMAGES as ENGLISH_IMAGES } from "./english/page.js";
@@ -786,6 +787,7 @@ export default {
     if ((url.hostname === "hania360.com" || /workers\.dev$/.test(url.hostname)) && url.pathname === "/reminders") return remindersPage();
     if (url.hostname === "hania360.com" && (url.pathname === "/shana" || url.pathname === "/shana/")) return Response.redirect("https://shana.hania360.com/" + url.search, 301); // its first address
     if ((url.hostname === "hania360.com" || /workers\.dev$/.test(url.hostname)) && (url.pathname === "/api/shabbat/mine" || url.pathname === "/api/shabbat/mine-op")) return shabbatApi(request, env || {});
+    if (url.pathname === "/start") return new Response(groupsPage(url),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"public, max-age=300","x-content-type-options":"nosniff","x-robots-tag":"noindex, follow","referrer-policy":"strict-origin-when-cross-origin","x-og":"1"}});
     if (url.pathname === "/classic") return new Response(HOME.replace("/*THEME*/","").replace("<title>",'<meta name="robots" content="noindex, follow"><title>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"public, max-age=300","x-content-type-options":"nosniff"}});
     if ((url.pathname === "/" || url.pathname === "/index.html") && String((env||{}).HOME_CLASSIC||"") !== "1") {
       const key = String((env||{}).STATS_KEY||"").trim(), preview = !!key && (url.searchParams.get("preview")||"").trim() === key;
