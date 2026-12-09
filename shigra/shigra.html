@@ -117,6 +117,15 @@ button.stn{cursor:pointer}
 .lane .now{font-size:clamp(20px,4.6vw,28px);font-weight:800;text-align:center}
 .lane .adv{height:170px}.lane .trav{font-size:42px}
 .wfoot{text-align:center;color:var(--muted);font-weight:700}
+/* parents' lock (a code) and the "hurry up" note */
+.pin-ov{position:fixed;inset:0;z-index:95;background:rgba(20,17,51,.92);display:grid;place-items:center;padding:16px}
+.pin-box{background:var(--surface);color:var(--ink);border-radius:28px;padding:20px;display:grid;gap:12px;justify-items:center;width:min(340px,100%)}
+.pin-dots{display:flex;gap:12px;direction:ltr}.pin-dots i{width:18px;height:18px;border-radius:50%;border:2px solid var(--main);display:block}.pin-dots i.on{background:var(--main)}
+.pin-keys{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;direction:ltr;width:100%}
+.pin-keys button{appearance:none;border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:18px;font:inherit;font-size:28px;font-weight:800;padding:12px 0;cursor:pointer}
+.pin-keys button:active{background:var(--line)}
+.nudge{position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top,0px));z-index:92;background:var(--sun);color:#2B2240;border-radius:26px;padding:16px;display:grid;gap:8px;justify-items:center;text-align:center;box-shadow:0 14px 40px rgba(0,0,0,.35);animation:pop .45s cubic-bezier(.3,1.6,.6,1)}
+.nudge b{font-size:clamp(26px,7vw,40px);line-height:1.15}.nudge .btn{background:#2B2240;box-shadow:none}
 /* good night */
 .gn{text-align:center;justify-items:center}
 .gn .moon{font-size:110px;line-height:1;filter:drop-shadow(0 0 30px rgba(255,220,120,.5))}
@@ -435,8 +444,8 @@ details summary{cursor:pointer;font-weight:800;font-size:17px}
       joinCard(), S.kids.length ? null : quickStart(), el("p", { class: "clock", text: clockT }),
       S.kids.length ? el("section", { class: "card" }, [el("h2", "מי מתחיל?"), el("div", { class: "kids" }, S.kids.map(function (k) {
         var rn = run(k), ix = idxFor(r, k), n = ix.length || 1, d = ix.filter(function (i) { return rn.done.indexOf(i) >= 0 || rn.skip.indexOf(i) >= 0; }).length;
-        return el("button", { class: "kid", type: "button", onclick: function () { start(k); } }, [el("span", { class: "av" }, [avatar(k, 58)]), el("b", k.name), el("div", { class: "mini" }, [el("i", { style: "width:" + Math.round(100 * d / n) + "%" })]), el("span", { class: "fine", text: rn.fin ? "✓ סיים/ה! ⭐ " + starsOf(k, today()) : d ? d + " מתוך " + n : "⭐ השבוע: " + weekStars(k) })]);
-      }))]) : null,
+        return el("button", { class: "kid", type: "button", onclick: function () { start(k); } }, [el("span", { class: "av" }, [avatar(k, 58)]), el("b", k.name), el("div", { class: "mini" }, [el("i", { style: "width:" + Math.round(100 * d / n) + "%" })]), el("span", { class: "fine", text: rn.fin ? "✓ סיים/ה! ⭐ " + starsOf(k, today()) : (d || rn.at) && ix.some(function (j) { return rn.done.indexOf(j) < 0 && rn.skip.indexOf(j) < 0; }) ? (function () { var j = ix.filter(function (q) { return rn.done.indexOf(q) < 0 && rn.skip.indexOf(q) < 0; })[0], st = r.steps[j]; return st[0] + " " + st[1] + " · " + d + "/" + n; })() : d ? d + " מתוך " + n : "⭐ השבוע: " + weekStars(k) })]);
+      })), S.fam ? el("div", { class: "row" }, S.kids.map(function (k) { return el("button", { class: "chip", type: "button", text: "🏃 מזדרזים, " + k.name, onclick: function () { sendNudge(k); } }); })) : null]) : null,
       now.getDay() === 6 ? null : freeCard(),
       MODE === "evening" && (now < st || now.getDay() === 5 || now.getDay() === 6) ? erevCard(st) : null,
       prizeCard(), wallCard(), parents()]));
@@ -558,11 +567,11 @@ details summary{cursor:pointer;font-weight:800;font-size:17px}
       return el(open ? "button" : "span", open ? { class: "", type: "button", text: x[0], title: "לעבור ל" + x[1], "aria-label": "לעבור ל" + x[1], onclick: function () { go(j); } } : { class: ok ? "ok" : sk ? "skip" : "cur", text: ok ? "✓" : x[0] });
     });
     $("run").replaceChildren(el("div", { class: "wrap", style: "padding:0" }, [el("div", { class: "run" }, [
-      el("div", { class: "who" }, [el("button", { class: "btn ghost small", type: "button", text: "→", "aria-label": "חזרה", onclick: function () { keep(); clearInterval(tick); home(); } }), el("span", { style: "display:inline-flex;gap:6px;align-items:center" }, [avatar(k, 30), k.name]), el("span", { class: "sp" }), el("span", { class: "fine", text: "⭐ " + starsOf(k, today()) })]),
+      el("div", { class: "who" }, [el("button", { class: "btn ghost small", type: "button", text: "→", "aria-label": "חזרה", onclick: function () { askPin(function () { keep(); clearInterval(tick); home(); }); } }), el("span", { style: "display:inline-flex;gap:6px;align-items:center" }, [avatar(k, 30), k.name]), el("span", { class: "sp" }), el("span", { class: "fine", text: "⭐ " + starsOf(k, today()) })]),
       adv,
       el("div", { class: "step" }, [el("p", { class: "fine", text: "שלב " + (idxFor(r, k).indexOf(i) + 1) + " מתוך " + idxFor(r, k).length }), el("div", { class: "em", text: s[0] }), el("div", { class: "lb", text: s[1] }), s[0] === "💇" || s[0] === "🎀" ? hairPick(k) : null, MODE === "morning" && (s[0] === "👕" || s[0] === "🧥" || /מתלבש|מעיל|לבוש/.test(s[1])) ? wxCard() : null, s[0] === "📖" || /סיפור/.test(s[1]) ? el("button", { class: "btn small", type: "button", style: "background:var(--sun);color:#2B2240", text: "📖 לפתוח סיפור לילה", onclick: function () { storyOpen(k); } }) : null, ring, pz, lt]),
       el("button", { class: "btn go done", type: "button", text: "✅ סיימתי!", onclick: function () { keep(); rn.paused = false; rn.done.push(i); rn.hist.push(i); if (rn.paid.indexOf(i) < 0) { rn.paid.push(i); addStars(k, 1); if (!HUB || HUB.kid === k.name) hubStars(1, "שגרה"); } save(); chime(); burst(this); adv.advance(); setTimeout(next, 900); } }),
-      el("div", { class: "row", style: "justify-content:center" }, [back, el("button", { class: "btn ghost small", type: "button", text: "⏭ לא היום", onclick: function () { keep(); rn.paused = false; rn.skip.push(i); rn.hist.push(i); save(); next(); } })])])]));
+      el("div", { class: "row", style: "justify-content:center" }, [back, el("button", { class: "btn ghost small", type: "button", text: "⏭ לא היום", onclick: function () { askPin(function () { keep(); rn.paused = false; rn.skip.push(i); rn.hist.push(i); save(); next(); }); } })])])]));
     drawPause();
     // the child's name in the parent's voice (if recorded), then the step in the parent's voice, or read out
     var said = (base ? "חוזרים ל: " : "עכשיו: ") + s[1];
@@ -664,7 +673,8 @@ details summary{cursor:pointer;font-weight:800;font-size:17px}
   var AVS = ["🦊", "🐼", "🦁", "🐸", "🦄", "🐯", "🐨", "🐙", "🐰", "🐻"];
   function parents() {
     var d = el("details", { id: "par" }, [el("summary", "⚙️ להורים: ילדים, שלבים ושעות")]), inner = el("div", { style: "display:grid;gap:14px;margin-top:12px" });
-    d.append(inner); if (S.parOpen) d.open = true; d.addEventListener("toggle", function () { S.parOpen = d.open; save(); });
+    d.append(inner); if (S.parOpen && (!S.pin || Date.now() < UNL)) d.open = true; d.addEventListener("toggle", function () { S.parOpen = d.open; save(); });
+    if (S.pin) d.firstChild.addEventListener("click", function (e) { if (!d.open && Date.now() >= UNL) { e.preventDefault(); askPin(function () { d.open = true; }); } });
     // kids
     var nm = el("input", { maxlength: "14", placeholder: "שם", "aria-label": "שם הילד/ה", style: "flex:1;min-width:120px" });
     inner.append(el("div", { style: "display:grid;gap:8px" }, [el("h2", "👧 הילדים"), el("div", { class: "row" }, S.kids.map(function (k, i) { return el("span", { class: "chip", style: "display:inline-flex;gap:6px;align-items:center" }, [el("button", { class: "btn small ghost", style: "padding:0 4px;font-size:22px", type: "button", title: "להחליף דמות", text: k.av, onclick: function () { k.av = AVS[(AVS.indexOf(k.av) + 1) % AVS.length]; save(); home(); } }), k.ph ? avatar(k, 28) : null, k.name, el("select", { "aria-label": "הגיל של " + k.name, title: "גיל (להתאמת רעיונות לערב)", style: "font:inherit;font-size:13px;padding:2px 4px;border-radius:8px", onchange: function () { k.age = +this.value || null; if (S.erev) S.erev.d = null; save(); home(); } }, [el("option", { value: "", text: "גיל" })].concat([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14].map(function (n) { var o = el("option", { value: String(n), text: "בן/בת " + n }); if (+k.age === n) o.selected = true; return o; }))), photoBtn(k), voiceCtl(k, home, { key: "nv", off: "🎤 שם", on: "🔊 שם", max: 4, rec: "להקליט את השם של " + k.name + " בקול שלכם. הוא יישמע לפני כל שלב", has: "השם בקול שלכם (לחיצה לשמיעה)", saved: "🎤 נשמר. לפני כל שלב " + k.name + " ישמע/תשמע את השם בקול שלכם" }), el("button", { class: "btn small ghost", style: "padding:2px 6px", type: "button", "aria-label": "להסיר את " + k.name, text: "✕", onclick: function () { if (confirmDel(k)) { S.kids.splice(i, 1); save(); home(); } } })]); })),
@@ -720,6 +730,7 @@ details summary{cursor:pointer;font-weight:800;font-size:17px}
       el("h2", "⚙️ אפשרויות"), el("div", { class: "row" }, [opt("mute", "🔊 הקראת השלבים"), opt("shema", "🙏 שמע ישראל בסוף"), opt("noise", "🌊 רעש לבן באור הלילה")])]));
     inner.append(reminders());
     inner.append(famCard());
+    inner.append(pinCard());
     var dc = diaryList(); if (dc) inner.append(dc);
     var cs = el("select", { "aria-label": "העיר, למזג האוויר" }, CITIES.map(function (c) { var o = el("option", { value: c[0], text: c[0] }); if (c[0] === place().name) o.selected = true; return o; }));
     cs.addEventListener("change", function () { S.city = cs.value; store(); try { localStorage.removeItem("sh.wx"); } catch (e) {} });
@@ -829,9 +840,10 @@ details summary{cursor:pointer;font-weight:800;font-size:17px}
   }
 
   // ---- sharing with another parent: the same routine on both phones (shigra/family.js) ----
-  var SHARED = ["kids", "r", "goal", "opts"], SN = {}, SNR = {}, SNO = "", DIRTY = false;
+  if (S.nudge === undefined) S.nudge = null;
+  var SHARED = ["kids", "r", "goal", "opts", "nudge"], SN = {}, SNR = {}, SNO = "", DIRTY = false;
   function optsOf() { return { mute: !!S.mute, shema: S.shema !== false, noise: S.noise !== false }; }
-  function docOf() { return { kids: S.kids, r: S.r, goal: S.goal, opts: optsOf(), runs: S.runs, stars: S.stars, hair: S.hair || {}, diary: S.diary || {}, stories: S.stories || [], mem: S.mem || [], memDel: S.memDel || [], _t: S._t || {} }; }
+  function docOf() { return { kids: S.kids, r: S.r, goal: S.goal, opts: optsOf(), nudge: S.nudge, runs: S.runs, stars: S.stars, hair: S.hair || {}, diary: S.diary || {}, stories: S.stories || [], mem: S.mem || [], memDel: S.memDel || [], _t: S._t || {} }; }
   function plainRun(x) { var o = Object.assign({}, x); delete o.u; return JSON.stringify(o); }
   function others() { return JSON.stringify([S.stars, S.hair || {}, S.diary || {}, (S.stories || []).map(function (x) { return x.id; }), (S.mem || []).map(function (x) { return x.id; }), S.memDel || []]); }
   // what changed since the last look: whole fields get a time, a run gets its own time (u)
@@ -849,15 +861,16 @@ details summary{cursor:pointer;font-weight:800;font-size:17px}
   function apply(doc, ver) {
     if (!doc) return; var curChanged = false;
     if (Array.isArray(doc.kids)) S.kids = doc.kids.map(function (n) { var o = S.kids.filter(function (x) { return x.id === n.id; })[0]; if (!o) return n; Object.keys(o).forEach(function (k) { delete o[k]; }); return Object.assign(o, n); });
-    if (doc.r) S.r = doc.r; if (doc.goal) S.goal = doc.goal;
+    if (doc.r) S.r = doc.r; if (doc.goal) S.goal = doc.goal; if (doc.nudge !== undefined) S.nudge = doc.nudge;
     if (doc.opts) { S.mute = !!doc.opts.mute; S.shema = doc.opts.shema; S.noise = doc.opts.noise; }
     var R2 = doc.runs || {};
     Object.keys(R2).forEach(function (d) { S.runs[d] = S.runs[d] || {}; Object.keys(R2[d]).forEach(function (k) { var o = S.runs[d][k], n = R2[d][k]; if (!o) { S.runs[d][k] = n; return; } if ((+n.u || 0) > (+o.u || 0)) { Object.keys(o).forEach(function (x) { delete o[x]; }); Object.assign(o, n); if (cur && cur.rn === o) curChanged = true; } }); });
     S.stars = doc.stars || S.stars; S.hair = doc.hair || S.hair; S.diary = doc.diary || S.diary; S.stories = doc.stories || S.stories; S.mem = doc.mem || S.mem; S.memDel = doc.memDel || S.memDel; S._t = doc._t || S._t;
     S.fam.ver = ver; resnap(); DIRTY = false; store();
     var busy = document.querySelector("input:focus,select:focus,textarea:focus,.story-ov") || document.querySelector(".mic.rec");
-    if (WALL) { wallDraw(); return; }
+    if (WALL) { wallDraw(); nudgeCheck(); return; }
     if (!$("run").hidden) { if (curChanged && !busy) next(); } else if (!busy) home();
+    nudgeCheck();
   }
   var pushT = null, pushing = false;
   function famPush() { clearTimeout(pushT); pushT = setTimeout(function () { if (pushing) { famPush(); return; } pushing = true; DIRTY = false;
@@ -889,6 +902,47 @@ details summary{cursor:pointer;font-weight:800;font-size:17px}
     return box;
   }
   // opening a share link: join (this phone's routine is replaced by the shared one)
+  // ---- the parents' code: a 4-digit lock kept on this device only (it is not shared with the family copy).
+  // It keeps a child from leaving the routine, skipping a step or opening the settings; it is not a security wall.
+  var UNL = 0;
+  function hashPin(c, salt) { var h1 = 0xdeadbeef ^ 0, h2 = 0x41c6ce57 ^ 0, t = salt + ":" + c; for (var i = 0; i < t.length; i++) { var ch = t.charCodeAt(i); h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677); } h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909); h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909); return String(4294967296 * (2097151 & h2) + (h1 >>> 0)); }
+  function pinPad(title, sub, cb) {
+    var code = "", dots = el("div", { class: "pin-dots", "aria-hidden": "true" }, [0, 1, 2, 3].map(function () { return el("i"); })), msg = el("p", { class: "fine", role: "status", text: sub || "" }), ov = el("div", { class: "pin-ov", role: "dialog", "aria-modal": "true", "aria-label": title });
+    var draw = function () { [].forEach.call(dots.children, function (d, i) { d.classList.toggle("on", i < code.length); }); };
+    var press = function (d) { if (code.length >= 4) return; code += d; draw(); if (code.length === 4) { var r = cb(code); if (r === true) { ov.remove(); } else { msg.textContent = r || ""; code = ""; draw(); } } };
+    var keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "✕", "0", "⌫"].map(function (k) { return el("button", { type: "button", "aria-label": k === "✕" ? "ביטול" : k === "⌫" ? "מחיקה" : k, text: k, onclick: function () { if (k === "✕") ov.remove(); else if (k === "⌫") { code = code.slice(0, -1); draw(); } else press(k); } }); });
+    ov.append(el("div", { class: "pin-box" }, [el("b", { style: "font-size:22px", text: title }), msg, dots, el("div", { class: "pin-keys" }, keys)])); document.body.append(ov);
+  }
+  function askPin(cb) {
+    if (!S.pin || Date.now() < UNL) { cb(); return; }
+    pinPad("🔒 קוד הורים", "הקלידו את הקוד", function (c) { if (hashPin(c, S.pin.s) === S.pin.h) { UNL = Date.now() + 3 * 6e4; cb(); return true; } return "הקוד לא נכון, נסו שוב"; });
+  }
+  function setPin() {
+    pinPad("🔒 קוד חדש", "4 ספרות שרק ההורים יודעים", function (c1) {
+      setTimeout(function () { pinPad("🔒 שוב לאישור", "מקלידים את אותו קוד", function (c2) { if (c2 !== c1) return "לא אותו קוד, נסו שוב"; var salt = Math.random().toString(36).slice(2, 8); S.pin = { s: salt, h: hashPin(c1, salt) }; UNL = Date.now() + 3 * 6e4; save(); toast("הקוד נקבע"); home(); return true; }); }, 0);
+      return true;
+    });
+  }
+  function pinCard() {
+    return el("div", { style: "display:grid;gap:8px" }, [el("h2", "🔒 קוד הורים"), el("p", { class: "fine", text: "עם קוד, הילד לא יכול לצאת מהמסך, לדלג על שלב או לפתוח את ההגדרות האלה. הקוד נשמר רק בטלפון הזה." }),
+      el("div", { class: "row" }, S.pin ? [el("button", { class: "btn small ghost", type: "button", text: "שינוי קוד", onclick: function () { askPin(setPin); } }), el("button", { class: "btn small ghost", type: "button", text: "הסרת הקוד", onclick: function () { askPin(function () { S.pin = null; save(); toast("הקוד הוסר"); home(); }); } })] : [el("button", { class: "btn small", type: "button", text: "🔒 קביעת קוד", onclick: setPin })])]);
+  }
+  // ---- "hurry up": a parent sends a friendly note, the child's screen says it aloud. It travels in the family copy.
+  function showNudge(k) {
+    var old = document.querySelector(".nudge"); if (old) old.remove();
+    var b = el("div", { class: "nudge", role: "alert" }, [el("b", { text: "🏃 " + k.name + ", מזדרזים!" }), el("span", { text: "ההורים מחכים לך" }), el("button", { class: "btn small", type: "button", text: "👍 הבנתי", onclick: function () { b.remove(); } })]);
+    document.body.append(b); setTimeout(function () { if (b.parentNode) b.remove(); }, 12000); chime([660, 880]); if (!S.mute) sayHe(k.name + ", מזדרזים!");
+  }
+  function nudgeCheck() {
+    var n = S.nudge; if (!n || !n.t || n.t <= (S.nudgeSeen || 0)) return; S.nudgeSeen = n.t; store();
+    if (Date.now() - n.t > 3 * 6e4 || n.by === DEV) return;
+    var k = S.kids.filter(function (x) { return x.id === n.kid; })[0]; if (!k) return;
+    if (WALL || (!$("run").hidden && cur && cur.k.id === k.id)) showNudge(k);
+  }
+  function sendNudge(k) {
+    if (S.nudge && S.nudge.by === DEV && Date.now() - S.nudge.t < 20000) { toast("כבר שלחנו, מחכים רגע"); return; }
+    S.nudge = { kid: k.id, t: Date.now(), by: DEV }; S.nudgeSeen = S.nudge.t; save(); toast("נשלח ל" + k.name + " 🏃");
+  }
   // ---- the wall screen (#wall): open it on a tablet or TV; it follows the clock (morning or evening), shows each
   // child's journey, and refreshes itself (every few seconds, and whenever the family copy arrives).
   var WALL = false, wt = null, lock = null;
