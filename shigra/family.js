@@ -14,7 +14,7 @@ const isObj = (o) => o && typeof o === "object" && !Array.isArray(o);
 const MAX_DOC = 900000, MAX_VOICE = 400000, DAYS = 35;
 
 // Fields that are changed as a whole: the newer copy wins (each phone stamps _t[field] when it changes one).
-const WHOLE = ["kids", "r", "goal", "opts"];
+const WHOLE = ["kids", "r", "goal", "opts", "nudge"];
 // Per-day maps, merged entry by entry.
 function mergeDays(a, b, pick) {
   const out = {}, cut = new Date(Date.now() - DAYS * 864e5).toISOString().slice(0, 10);
