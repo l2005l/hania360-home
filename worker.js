@@ -12,6 +12,7 @@ import { GiftGroup, gamadApi } from "./gamad/room.js";
 import RIDEAPP, { FILES as RIDE_FILES, IMAGES as RIDE_IMAGES } from "./ride/page.js";
 import CAPTIONAPP, { FILES as CAPTION_FILES, IMAGES as CAPTION_IMAGES } from "./caption/page.js";
 import CHECKAPP, { FILES as CHECK_FILES, IMAGES as CHECK_IMAGES } from "./check/page.js";
+import SWITCHAPP, { FILES as SWITCH_FILES, IMAGES as SWITCH_IMAGES } from "./switch/page.js";
 import YEARSAPP, { FILES as YEARS_FILES, IMAGES as YEARS_IMAGES } from "./years/page.js";
 import { skyPlanes, skyRoute } from "./lib/planes.js";
 import CHAIMAPP, { FILES as CHAIM_FILES, IMAGES as CHAIM_IMAGES } from "./chaim/page.js";
@@ -735,6 +736,8 @@ export default {
       if (url.pathname.startsWith("/api/shabbat/")) return shabbatApi(request, env || {});
       return smallApp(url, CHECKAPP, CHECK_FILES, CHECK_IMAGES, "https://check.hania360.com/");
     }
+    // HaniaSwitch: a stand-alone app (not in the free catalog); everything runs in the browser.
+    if (url.hostname === "switch.hania360.com" || url.searchParams.get("app") === "switch" && /workers\.dev$/.test(url.hostname)) return smallApp(url, SWITCHAPP, SWITCH_FILES, SWITCH_IMAGES, "https://switch.hania360.com/");
     if (url.hostname === "ride.hania360.com" || url.searchParams.get("app") === "ride" && /workers\.dev$/.test(url.hostname)) return url.pathname.startsWith("/api/ride/") ? rideApi(request, env || {}, url) : smallApp(url, RIDEAPP, RIDE_FILES, RIDE_IMAGES, "https://ride.hania360.com/");
     if (url.hostname === "gamad.hania360.com" || url.searchParams.get("app") === "gamad" && /workers\.dev$/.test(url.hostname)) return url.pathname.startsWith("/api/gamad/") ? gamadApi(request, env || {}, url) : smallApp(url, GAMADAPP, GAMAD_FILES, GAMAD_IMAGES, "https://gamad.hania360.com/");
     // HaniaDat (was HaniaShabbat): the same app at both addresses, so phones that installed it or turned on reminders keep working.

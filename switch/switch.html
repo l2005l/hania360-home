@@ -1,0 +1,93 @@
+<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HaniaSwitch · בודקים אם משלמים יותר מדי</title>
+<style>
+:root{--ink:#10201F;--bg:#F6F4EE;--card:#fff;--g:#0F7B6C;--gd:#0A5A4F;--warn:#B45309;--mut:#5B6B69;--line:#DAD6C9}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.55 system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+main{max-width:620px;margin:auto;padding:20px 16px 60px;display:grid;gap:14px}
+h1{font-size:28px;line-height:1.15;margin:8px 0 0}h2{font-size:19px;margin:0}p{margin:0;color:var(--mut)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;display:grid;gap:12px}
+label{display:grid;gap:4px;font-weight:600;font-size:15px}input,select{font:inherit;font-size:17px;padding:11px 12px;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);min-width:0;width:100%}
+input:focus,select:focus,button:focus-visible,summary:focus-visible{outline:3px solid #7AD1C3;outline-offset:2px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button,.btn{appearance:none;border:0;border-radius:14px;background:var(--g);color:#fff;font:inherit;font-weight:800;font-size:18px;padding:14px 16px;cursor:pointer;text-align:center;text-decoration:none;display:block}
+button:active{background:var(--gd)}button.ghost,.btn.ghost{background:#fff;color:var(--g);border:2px solid var(--g)}
+.drop{border:2px dashed var(--g);border-radius:16px;padding:18px;text-align:center;color:var(--gd);font-weight:700;cursor:pointer;background:#F0F8F6}
+.drop input{display:none}.hint{font-size:14px;color:var(--mut)}.ok{color:var(--g);font-weight:700}
+.big{font-size:40px;font-weight:800;line-height:1.1;color:var(--gd)}.warn{color:var(--warn);font-weight:700}
+.plan{display:flex;justify-content:space-between;gap:10px;align-items:baseline;border-top:1px solid var(--line);padding-top:10px}.plan small{display:block;color:var(--mut);font-size:13.5px}
+.plan b{white-space:nowrap}pre{white-space:pre-wrap;font:inherit;background:#F0F8F6;border-radius:12px;padding:12px;margin:0;font-size:15.5px}
+[hidden]{display:none!important}details summary{cursor:pointer;font-weight:700}
+</style></head><body><main>
+<h1>כמה אתם משלמים על הסלולר, וכמה אפשר לחסוך?</h1>
+<p>מעלים חשבון או מקלידים את הסכום, ומקבלים השוואה ותזכורת לפני סוף ההתחייבות. הכול נשאר בטלפון שלכם.</p>
+
+<section class="card" id="inCard" aria-labelledby="h-in"><h2 id="h-in">1. החשבון שלכם</h2>
+<label class="drop" id="drop">📷 צילום או PDF של החשבון (לא חובה)<input id="file" type="file" accept="image/*,application/pdf" capture="environment"></label>
+<p class="hint" id="ocrMsg">הקריאה נעשית במכשיר שלכם, והקובץ לא נשלח לשום מקום. תמיד בדקו את מה שנקרא לפני שממשיכים.</p>
+<div class="row"><label>ספק<select id="co"><option value="">בחרו</option><option>פלאפון</option><option>סלקום</option><option>פרטנר</option><option>HOT mobile</option><option>019 מובייל</option><option>רמי לוי תקשורת</option><option>גולן טלקום</option><option>אחר</option></select></label>
+<label>סכום חודשי כולל, ₪<input id="amt" type="number" inputmode="decimal" min="0" step="0.01" placeholder="למשל 59"></label></div>
+<div class="row"><label>מספר קווים<input id="lines" type="number" inputmode="numeric" min="1" max="9" value="1"></label>
+<label>גלישה בחבילה, GB (אם ידוע)<input id="gb" type="number" inputmode="numeric" min="0" placeholder="למשל 50"></label></div>
+<label>תאריך סיום ההתחייבות (אם ידוע)<input id="end" type="date"></label>
+<button id="go" type="button">בדקו לי</button><p class="hint" id="err" role="alert"></p></section>
+
+<section class="card" id="out" hidden aria-live="polite"></section>
+<p class="hint">המחירים בהשוואה פורסמו בעבר ועלולים להשתנות, ולא כוללים דמי מעבר או תנאים אישיים. לפני מעבר בדקו באתר הספק. אין כאן קישורי שותפים ואין עמלה.</p>
+</main>
+<script>// Reference plans: published prices only, each with its source and date. Prices change: always send the user to the
+// provider's own site before switching. Edit this file to add or correct plans (nothing else in the app needs touching).
+// perLine = monthly price per line (NIS); gb = data in GB; lines = [min, max] lines the price applies to.
+window.PLANS = {
+  asOf: "2026-09-18",
+  source: "השוואות פומביות (TheMarker SuperMarker, 18/9/2026; פואנטה, נובמבר 2026) ואתרי הספקים",
+  items: [
+    { co: "019 מובייל", name: "170GB 5G", gb: 170, perLine: 25.9, lines: [1, 9], note: "מחיר קבוע כל עוד לא משנים חבילה", net: "פרטנר" },
+    { co: "019 מובייל", name: "100GB", gb: 100, perLine: 29.9, lines: [1, 9], note: "מחיר קבוע", net: "פרטנר" },
+    { co: "019 מובייל", name: "12GB", gb: 12, perLine: 19.8, lines: [1, 9], note: "מחיר קבוע, ללא מבצע זמני", net: "פרטנר" },
+    { co: "XPhone", name: "500GB", gb: 500, perLine: 29.9, lines: [1, 9], note: "לפי ההשוואה", net: "" },
+    { co: "רמי לוי תקשורת", name: "200GB זוגות", gb: 200, perLine: 27.56, lines: [2, 2], note: "לזוג קווים", net: "פלאפון" },
+    { co: "פרטנר", name: "400GB", gb: 400, perLine: 40, lines: [1, 1], note: "בערך, ללא מבצע הצטרפות", net: "פרטנר" },
+    { co: "פרטנר", name: "400GB, 2 קווים ומעלה", gb: 400, perLine: 35, lines: [2, 9], note: "בערך", net: "פרטנר" },
+    { co: "סלקום", name: "400GB", gb: 400, perLine: 40, lines: [1, 9], note: "בערך, לשנה ראשונה", net: "סלקום" }
+  ]
+};
+</script>
+<script>
+(function(){var $=function(i){return document.getElementById(i)},nf=function(n){return (Math.round(n*100)/100).toLocaleString("he-IL",{minimumFractionDigits:0,maximumFractionDigits:2})};
+// ---- reading a bill in the browser (nothing leaves the device) ----
+function pickAmount(t){var m=[],re=/(\d{1,4}(?:[.,]\d{1,2})?)\s*(?:₪|ש"ח|שח|ש״ח)|(?:₪|ש"ח|סה"כ לתשלום|לתשלום)\s*:?\s*(\d{1,4}(?:[.,]\d{1,2})?)/g,x;
+ while((x=re.exec(t))){var v=parseFloat((x[1]||x[2]).replace(",","."));if(v>=5&&v<=900)m.push(v)}
+ var key=t.match(/(?:סה"כ לתשלום|לתשלום|סכום לחיוב)[^\d]{0,12}(\d{1,4}(?:[.,]\d{1,2})?)/);if(key){var k=parseFloat(key[1].replace(",","."));if(k>=5&&k<=900)return k}
+ return m.length?m.sort(function(a,b){return a-b})[Math.floor(m.length/2)]:null}
+function pickCo(t){var L=[["פלאפון","פלאפון"],["סלקום","סלקום"],["פרטנר","פרטנר"],["HOT","HOT mobile"],["019","019 מובייל"],["רמי לוי","רמי לוי תקשורת"],["גולן","גולן טלקום"]];for(var i=0;i<L.length;i++)if(t.indexOf(L[i][0])>-1)return L[i][1];return ""}
+function pickEnd(t){var m=t.match(/(?:עד|סיום|התחייבות)[^\d]{0,15}(\d{1,2})[\/.](\d{1,2})[\/.](\d{2,4})/);if(!m)return "";var y=+m[3];if(y<100)y+=2000;return y+"-"+("0"+m[2]).slice(-2)+"-"+("0"+m[1]).slice(-2)}
+function loadOcr(){return new Promise(function(res,rej){if(window.Tesseract)return res();var s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";s.onload=res;s.onerror=function(){rej(new Error("load"))};document.head.appendChild(s)})}
+$("file").addEventListener("change",function(){var f=this.files[0],m=$("ocrMsg");if(!f)return;
+ if(f.type==="application/pdf"){m.textContent="קריאה אוטומטית של PDF עדיין לא זמינה. אפשר לצלם את החשבון, או להקליד את הסכום.";return}
+ m.textContent="קורא את החשבון…";
+ loadOcr().then(function(){return Tesseract.recognize(f,"heb+eng")}).then(function(r){var t=r.data.text||"",a=pickAmount(t),c=pickCo(t),e=pickEnd(t);
+  if(a)$("amt").value=a;if(c)$("co").value=c;if(e)$("end").value=e;
+  m.innerHTML=(a||c||e)?'<span class="ok">נקרא. בדקו שהסכום, הספק והתאריך נכונים ותקנו אם צריך.</span>':"לא הצלחתי לקרוא. אפשר להקליד את הפרטים."}).catch(function(){m.textContent="הקריאה לא זמינה כרגע (אין חיבור). אפשר להקליד את הפרטים."})});
+// ---- comparing ----
+function ics(end,co){var d=new Date(end+"T09:00:00");d.setDate(d.getDate()-30);var p=function(n){return ("0"+n).slice(-2)},ds=d.getFullYear()+p(d.getMonth()+1)+p(d.getDate());
+ var n=new Date(d);n.setDate(n.getDate()+1);var de=n.getFullYear()+p(n.getMonth()+1)+p(n.getDate());
+ return "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//bill-agent//HE\r\nBEGIN:VEVENT\r\nUID:bill-"+ds+"@local\r\nDTSTAMP:"+ds+"T060000Z\r\nDTSTART;VALUE=DATE:"+ds+"\r\nDTEND;VALUE=DATE:"+de+"\r\nSUMMARY:"+"עוד חודש מסתיימת ההתחייבות ב"+co+": בודקים אם לעבור"+"\r\nBEGIN:VALARM\r\nTRIGGER:PT0S\r\nACTION:DISPLAY\r\nDESCRIPTION:בדיקת חבילת סלולר\r\nEND:VALARM\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"}
+$("go").addEventListener("click",function(){var amt=parseFloat($("amt").value),lines=Math.max(1,parseInt($("lines").value)||1),gb=parseInt($("gb").value)||0,co=$("co").value||"הספק שלכם",end=$("end").value,err=$("err"),out=$("out");
+ err.textContent="";if(!(amt>0)){err.textContent="הקלידו את הסכום החודשי.";$("amt").focus();return}
+ var per=amt/lines,ok=PLANS.items.filter(function(p){return lines>=p.lines[0]&&lines<=p.lines[1]&&(!gb||p.gb>=gb)&&p.co!==co}).sort(function(a,b){return a.perLine-b.perLine}).slice(0,3);
+ var h='<h2>2. התוצאה</h2><p>אתם משלמים</p><div class="big">'+nf(amt)+' ₪ <span style="font-size:18px;font-weight:600">לחודש</span></div><p>'+nf(per)+' ₪ לקו, כלומר '+nf(amt*12)+' ₪ בשנה.</p>';
+ if(!ok.length){h+='<p class="warn">לא מצאתי בהשוואה חבילה מתאימה לנתונים האלה. נסו לשנות את מספר הקווים או הגלישה.</p>'}
+ else{var best=ok[0],save=(per-best.perLine)*lines*12;
+  if(save>0.5){h+='<p class="ok" style="font-size:19px">לפי מחירים שפורסמו, אפשר לחסוך בערך '+nf(save)+' ₪ בשנה.</p>'}
+  else{h+='<p class="ok" style="font-size:19px">נראה שאתם כבר משלמים מחיר טוב לפי ההשוואה.</p>'}
+  h+=ok.map(function(p){var s=(per-p.perLine)*lines*12;return '<div class="plan"><span><b>'+p.co+' · '+p.name+'</b><small>'+p.note+(p.net?' · רשת '+p.net:'')+'</small></span><span><b>'+nf(p.perLine*lines)+' ₪</b><small>'+(s>0.5?'חיסכון '+nf(s)+' ₪ בשנה':'ללא חיסכון')+'</small></span></div>'}).join("")}
+ var m=end?new Date(end):null,days=m?Math.round((m-new Date())/864e5):null;
+ h+='<h2>3. מה עושים עכשיו</h2>';
+ if(end){h+=days>=0?'<p>ההתחייבות מסתיימת בעוד '+days+' ימים. כדאי לפעול 30 יום לפני, כדי לא לשלם קנס או להמשיך במחיר מלא.</p><a class="btn ghost" id="ics" href="#">📅 הוסיפו תזכורת ליומן</a>':'<p class="warn">התאריך שהוזן כבר עבר, כך שאפשר לעבור בלי קנס יציאה. בדקו בחוזה.</p>'}
+ else h+='<p>אם אתם לא יודעים מתי ההתחייבות נגמרת, שאלו את הספק. בקשו לשמוע זאת בכתב.</p>';
+ h+='<details><summary>נוסח מוכן לשיחה או למייל עם '+co+'</summary><pre id="script">שלום, אני לקוח אצלכם ומשלם '+nf(amt)+' ₪ לחודש על '+lines+' קווים. ראיתי שיש היום חבילות זולות יותר בשוק'+(ok.length?' (למשל '+ok[0].co+' '+ok[0].name+' ב־'+nf(ok[0].perLine*lines)+' ₪)':'')+'. אני רוצה לדעת: 1) מתי מסתיימת ההתחייבות שלי, 2) איזו חבילה אתם מציעים לי לשמור אותי כלקוח, 3) האם יש קנס יציאה. תודה.</pre><button class="ghost" id="cp" type="button" style="margin-top:8px">העתקה</button></details>';
+ out.innerHTML=h;out.hidden=false;out.scrollIntoView({behavior:"smooth",block:"start"});
+ var a=$("ics");if(a)a.addEventListener("click",function(e){e.preventDefault();var b=new Blob([ics(end,co)],{type:"text/calendar"}),u=URL.createObjectURL(b),l=document.createElement("a");l.href=u;l.download="bill-reminder.ics";document.body.appendChild(l);l.click();l.remove();setTimeout(function(){URL.revokeObjectURL(u)},3000)});
+ var c=$("cp");if(c)c.addEventListener("click",function(){var t=$("script").textContent;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){c.textContent="הועתק ✓"}).catch(function(){var r=document.createRange();r.selectNodeContents($("script"));var s=getSelection();s.removeAllRanges();s.addRange(r);c.textContent="סמנו והעתיקו"})})});
+})();
+</script></body></html>
