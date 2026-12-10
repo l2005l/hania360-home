@@ -4,7 +4,7 @@
 <style>
 /* Layout: a bright morning. A golden candle card with this week's times, a sky-blue day card, then the weeks ahead and reminders. Two columns on wide screens. */
 :root{
-  --night:#D5E3F8; --night-2:#E9F1FD; --wax:#0A1530; --flame:#2347D9; --ember:#FF6B4A; --sun:#FFB020; --mint:#12B886; --muted:#44567A; --line:rgba(10,21,48,.18); --card:#EEF4FE;
+  --night:#D5E3F8; --night-2:#E9F1FD; --wax:#0A1530; --flame:#2347D9; --ember:#FF6B4A; --sun:#FFB020; --mint:#12B886; --muted:#2B3C63; --line:rgba(10,21,48,.18); --card:#EEF4FE;
   --display:"Frank Ruhl Libre","David","Times New Roman",serif; --body:"Rubik",system-ui,-apple-system,"Segoe UI",sans-serif;
   color-scheme:light;
 }
@@ -60,7 +60,7 @@ header{display:flex;align-items:center;gap:10px}
 .chip{appearance:none;border:1px solid var(--line);background:var(--card);color:var(--wax);border-radius:12px;padding:8px 12px;font:inherit;font-weight:600;font-size:14.5px;cursor:pointer}
 .chip[aria-pressed="true"]{background:var(--flame);border-color:var(--flame);color:#fff}
 .chip:focus-visible,.city:focus-visible{outline:3px solid var(--flame);outline-offset:2px}
-.fine{font-size:12.5px;color:var(--muted);margin:0}
+.fine{font-size:13.5px;color:var(--muted);margin:0}
 .fine a{color:var(--muted)}
 .ok{color:#0A8F66}
 select,input{font:inherit;font-size:16px;border:1px solid var(--line);background:#F4F8FF;color:var(--wax);border-radius:12px;padding:10px 12px;width:100%}
@@ -80,7 +80,7 @@ select,input{font:inherit;font-size:16px;border:1px solid var(--line);background
 .zl{list-style:none;margin:0;padding:0;display:grid}
 .zl li{display:flex;justify-content:space-between;gap:10px;padding:9px 2px;border-top:1px solid var(--line);font-size:15px}
 .zl li:first-child{border-top:0}.zl li b{font-variant-numeric:tabular-nums;font-weight:700}
-.zl li.past{opacity:.45}.zl li.now{color:var(--flame);font-weight:700;background:rgba(35,71,217,.07);border-radius:10px;padding-inline:10px}
+.zl li.past{opacity:.78;color:#2B3C63}.zl li.now{color:var(--flame);font-weight:700;background:rgba(35,71,217,.07);border-radius:10px;padding-inline:10px}
 .zl li.now b{color:var(--flame)}
 details.zd summary{cursor:pointer;font-weight:700;list-style:none;display:flex;justify-content:space-between}details.zd summary::-webkit-details-marker{display:none}details.zd summary::after{content:"▾";color:var(--muted)}details.zd[open] summary::after{content:"▴"}
 .compass{display:grid;justify-items:center;gap:8px;text-align:center}
