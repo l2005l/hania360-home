@@ -61,6 +61,7 @@ import { KitaFile, kitaFiles } from "./kita/files.js";
 import REGAPAGE, { FILES as REGA_FILES, IMAGES as REGA_IMAGES } from "./rega/page.js";
 import { RegaRoom, regaApi } from "./rega/room.js";
 import { LIGHT_CSS } from "./lib/light.js";
+import { HEBNUM } from "./lib/hebnum.js";
 import { IMG, credit } from "./lib/images.js";
 import { nowItems, nowSection, nowApi, NOW_CSS, NOW_ADMIN } from "./now/desk.js";
 import { passUser } from "./lib/account.js";
@@ -575,6 +576,12 @@ export default {
       const u = new URL(request.url), app = u.hostname === "shabbat.hania360.com" ? "dat" : u.hostname.split(".")[0];
       if (HUB_OF[app] && response.status === 200 && /text\/html/.test(response.headers.get("content-type") || "") && !u.pathname.startsWith("/_") && (u.searchParams.get("in") === "hub" || request.headers.get("sec-fetch-dest") === "iframe"))
         response = new HTMLRewriter().on("head", { element(e) { e.append(embedCss(app), { html: true }); } }).transform(response);
+    } catch {}
+    // Hebrew dates are written in letters on every page.
+    try {
+      const ct = response.headers.get("content-type") || "";
+      if (response.status === 200 && /text\/html/.test(ct) && request.method === "GET")
+        response = new HTMLRewriter().on("body", { element(e) { e.append("<script>" + HEBNUM + "</script>", { html: true }); } }).transform(response);
     } catch {}
     if (env && env.ENVIRONMENT === "staging") { const r = new Response(response.body, response); r.headers.set("x-robots-tag", "noindex"); return r; }
     return response;
