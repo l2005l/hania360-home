@@ -64,7 +64,17 @@ function fitSVG(ex, P) {
 }
 // A live figure: an <svg> that loops the move while it is on screen.
 var FIT_LIVE = [];
+var FIT_PH = {squat:1,goblet:1,bsquat:1,lunge:1,stepup:1,bridge:1,rdl:1,deadlift:1,pushup:1,floorpress:1,bench:1,press:1,raise:1,row:1,bbrow:1,pullup:1,pulldown:1,superman:1,curl:1,ohext:1,dips:1,plank:1,crunch:1,climber:1,jumpsq:1};
+// Real photos (Free Exercise DB, public domain) where one fits the move; the drawn figure is the fallback.
+function fitPhoto(ex, still) {
+  var d = document.createElement("div"); d.className = "phfig" + (still ? " still" : ""); d.setAttribute("role", "img"); d.setAttribute("aria-label", "הדגמה: " + ex.n);
+  d.style.setProperty("--d", (((ex.ms || 1500) * 2) / 1000 + 0.6).toFixed(2) + "s");
+  var a = new Image(), b = new Image(); a.alt = b.alt = ""; a.src = "/ex/" + ex.id + "-0.jpg"; b.src = "/ex/" + ex.id + "-1.jpg"; b.className = "b"; a.decoding = b.decoding = "async";
+  a.onerror = function () { delete FIT_PH[ex.id]; var f = fitFigure(ex, still); if (d.parentNode) d.parentNode.replaceChild(f, d); };
+  d.append(a); if (!still) d.append(b); return d;
+}
 function fitFigure(ex, still) {
+  if (FIT_PH[ex.id]) return fitPhoto(ex, still);
   var s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   s.setAttribute("viewBox", "0 0 120 100"); s.setAttribute("class", "fig"); s.setAttribute("role", "img"); s.setAttribute("aria-label", "הדגמה: " + ex.n);
   var F = ex.f, x = still ? F[F.length > 2 ? 1 : 1] : F[0];
