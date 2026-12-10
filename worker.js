@@ -656,7 +656,7 @@ export default {
       const o = new Response(res.body, res); o.headers.set("cache-control", "no-store"); o.headers.set("x-robots-tag", "noindex"); o.headers.set("x-frame-options", "DENY"); o.headers.set("referrer-policy", "no-referrer");
       return o;
     }
-    { const hk = /^(kids|bayit|yahadut)\.hania360\.com$/.exec(url.hostname); if (hk) return hk[1] === "bayit" && url.pathname.startsWith("/api/etzshare/") ? etzShareApi(request, env || {}) : hk[1] === "bayit" && url.pathname === "/api/etzgeo" ? etzGeo(url, ctx) : url.pathname.startsWith("/api/masach/") ? masachApi(request, env || {}, url) : url.pathname.startsWith("/api/shabbat/") ? shabbatApi(request, env || {}) : hubApp(url, hk[1]); }
+    { const hk = /^(kids|bayit|yahadut|fun|money|trip|health)\.hania360\.com$/.exec(url.hostname); if (hk) return hk[1] === "bayit" && url.pathname.startsWith("/api/etzshare/") ? etzShareApi(request, env || {}) : hk[1] === "bayit" && url.pathname === "/api/etzgeo" ? etzGeo(url, ctx) : url.pathname.startsWith("/api/masach/") ? masachApi(request, env || {}, url) : url.pathname.startsWith("/api/shabbat/") ? shabbatApi(request, env || {}) : hubApp(url, hk[1]); }
     if (url.pathname === "/_bridge") { const r = bridge(url.hostname.split(".")[0]); if (r) return r; }
     if (url.hostname === "caption.hania360.com" || url.searchParams.get("app") === "caption" && /workers\.dev$/.test(url.hostname)) return smallApp(url, CAPTIONAPP, CAPTION_FILES, CAPTION_IMAGES, "https://caption.hania360.com/");
     // HaniaRegaTov (רגע טוב): regatov.hania360.com (rega.hania360.com sends there), and /f/<room> is the family's page of a room (same page, kept out of search).
