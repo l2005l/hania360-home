@@ -64,7 +64,7 @@ function fitSVG(ex, P) {
 }
 // A live figure: an <svg> that loops the move while it is on screen.
 var FIT_LIVE = [];
-var FIT_PH = {squat:1,goblet:1,bsquat:1,lunge:1,stepup:1,bridge:1,rdl:1,deadlift:1,pushup:1,floorpress:1,bench:1,press:1,raise:1,row:1,bbrow:1,pullup:1,pulldown:1,superman:1,curl:1,ohext:1,dips:1,plank:1,crunch:1,climber:1,jumpsq:1};
+var FIT_PH = {squat:1,goblet:1,bsquat:1,lunge:1,bridge:1,rdl:1,deadlift:1,pushup:1,floorpress:1,bench:1,press:1,raise:1,row:1,bbrow:1,pullup:1,pulldown:1,superman:1,curl:1,ohext:1,dips:1,plank:1,crunch:1,climber:1,jumpsq:1,donkey:1,calf:1,legraise:1};
 // Real photos (Free Exercise DB, public domain) where one fits the move; the drawn figure is the fallback.
 function fitPhoto(ex, still) {
   var d = document.createElement("div"); d.className = "phfig" + (still ? " still" : ""); d.setAttribute("role", "img"); d.setAttribute("aria-label", "הדגמה: " + ex.n);
