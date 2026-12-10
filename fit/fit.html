@@ -48,6 +48,13 @@ nav.tabs button[aria-selected="true"]{color:var(--main2);background:color-mix(in
 .exrow .x{flex:1;min-width:0}.exrow b{display:block}.exrow small{color:var(--muted)}
 .mini{appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:999px;padding:5px 10px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
 .fig{display:block;width:100%;height:auto}
+.phfig{position:relative;width:100%;aspect-ratio:3/2;border-radius:16px;overflow:hidden;background:#EEF2F7}
+.phfig img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.phfig img.b{animation:phf var(--d,3s) ease-in-out infinite}
+@keyframes phf{0%,38%{opacity:0}50%,88%{opacity:1}100%{opacity:0}}
+.exrow .phfig{width:74px;height:62px;flex:0 0 auto;aspect-ratio:auto;border-radius:12px}
+.pl .figbox .phfig{max-height:100%;height:100%;aspect-ratio:auto;border-radius:18px}
+@media (prefers-reduced-motion:reduce){.phfig img.b{animation:none;opacity:0}}
 .day{border:1.5px solid var(--line);border-radius:18px;overflow:hidden}
 .day>summary{list-style:none;cursor:pointer;padding:12px 14px;display:flex;gap:10px;align-items:center}
 .day>summary::-webkit-details-marker{display:none}
@@ -623,6 +630,7 @@ nav.tabs button[aria-selected="true"]{color:var(--main2);background:color-mix(in
       el("section", { class: "card" }, [el("h3", "🔔 תזכורות"), el("p", { class: "fine", text: "התראה בימי האימון (" + S.p.days.map(function (d) { return DAYS[d]; }).join(", ") + "). מכניסת שבת ועד צאת השבת, וכך גם בחג, אין התראות." }), el("div", { class: "row" }, [el("label", { class: "fine" }, ["בשעה ", at]), el("label", { class: "fine" }, ["עיר ", city])]), on]),
       el("button", { class: "btn ghost wide", text: "✏️ לעדכן פרטים ולבנות תוכנית מחדש", onclick: function () { m.remove(); wizard(true); } }),
       el("button", { class: "btn ghost wide", text: "🗑️ למחוק הכול ולהתחיל מאפס", onclick: function () { if (!confirm("למחוק את כל הנתונים מהטלפון?")) return; sync(false).catch(function () {}); localStorage.removeItem("fit-v1"); location.reload(); } }),
+      el("p", { class: "fine", html: "צילומי התרגילים: Free Exercise DB, נחלת הציבור (Unlicense)." }),
       el("p", { class: "fine", text: "HaniaFit נותן תוכנית כללית לאנשים בריאים ואינו תחליף לרופא, פיזיותרפיסט או דיאטנית. הנתונים נשמרים רק בטלפון הזה." })]));
     document.body.append(m);
   }
