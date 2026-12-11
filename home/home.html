@@ -187,7 +187,7 @@ h2{font-size:18px;font-weight:700}
 .err{color:var(--late);font-weight:600;margin:0}
 
 /* nav */
-nav.tabs{position:fixed;inset:auto 0 0 0;z-index:20;background:var(--surface);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding-left:max(6px,env(safe-area-inset-left,0px));padding-right:max(6px,env(safe-area-inset-right,0px));padding-bottom:env(safe-area-inset-bottom,0px)}
+nav.tabs{position:fixed;inset:auto 0 0 0;z-index:20;background:var(--surface);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding-left:max(6px,env(safe-area-inset-left,0px));padding-right:max(6px,env(safe-area-inset-right,0px));padding-bottom:env(safe-area-inset-bottom,0px)}
 nav.tabs button{border:0;background:none;padding:8px 2px 10px;display:grid;justify-items:center;gap:2px;font-size:12px;font-weight:600;color:var(--muted)}
 nav.tabs svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 nav.tabs button[aria-selected="true"]{color:var(--brand)}
@@ -404,6 +404,16 @@ nav.tabs button[aria-selected="true"]{background:var(--brand-soft);color:var(--b
 .owx{font-size:13.5px;color:var(--muted)}
 textarea.vedit{width:100%;min-height:160px;border:1px solid var(--line);background:var(--sunk);color:var(--ink);border-radius:12px;padding:10px;font:inherit;font-size:16px;line-height:1.55}
 @media (max-width:360px){.money b{font-size:20px}.bar{grid-template-columns:6em 1fr auto}}
+
+/* day tab */
+.dayit{background:var(--surface);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.dayit>button{all:unset;box-sizing:border-box;width:100%;display:flex;align-items:center;gap:12px;padding:14px;cursor:pointer}
+.dayit>button:focus-visible{outline:2px solid var(--brand);outline-offset:-2px}
+.dayit .e{font-size:26px;line-height:1}.dayit .t{flex:1;min-width:0;display:grid;gap:1px}.dayit .t b{font-size:16px}.dayit .t small{color:var(--muted);font-size:13px}
+.dayit .ch{color:var(--muted);transition:transform .2s}.dayit[data-open="1"] .ch{transform:rotate(90deg)}
+.dayit .body{border-top:1px solid var(--line);display:none}.dayit[data-open="1"] .body{display:block}
+.dayit iframe{display:block;width:100%;height:min(72vh,720px);min-height:420px;border:0;background:var(--bg)}
+.dayit .full{display:block;text-align:center;padding:10px;font-size:14px;font-weight:600;color:var(--brand);text-decoration:none;border-top:1px solid var(--line)}
 </style>
 
 <div class="wrap">
@@ -441,6 +451,12 @@ textarea.vedit{width:100%;min-height:160px;border:1px solid var(--line);backgrou
     <div class="sec"><div class="sechead"><h2>השבוע</h2><small>7 הימים הקרובים</small></div><ul class="rows" id="week"></ul></div>
     <div class="card off" id="offCard"></div>
     <div class="sec" id="perksSec"><div class="sechead"><h2>מה מגיע לכם</h2><small>לפי ההרכב של המשפחה</small></div><ul class="perks" id="perks"></ul><p class="fine" style="margin:0">מידע כללי מ״כל זכות״, לא ייעוץ. את הזכאות המדויקת בודקים בקישור.</p></div>
+  </section>
+
+  <!-- DAY AT HOME: chores, routines, shopping and rotas of the other Hania apps, opened right here. Each keeps its own data and still works on its own. -->
+  <section id="v-day" class="sec" aria-label="היום בבית" hidden>
+    <div class="card"><h2>היום בבית</h2><p class="fine" style="margin:4px 0 0">מטלות, שגרה, קניות ותורנויות של כל הבית במקום אחד. כל חלק נפתח כאן, ואפשר גם לפתוח אותו במסך מלא. האפליקציות הנפרדות ממשיכות לעבוד כרגיל, ושיתוף עם בני הבית נעשה בתוך כל אחת מהן.</p></div>
+    <div id="dayList" class="sec"></div>
   </section>
 
   <!-- FAMILY -->
@@ -484,6 +500,7 @@ textarea.vedit{width:100%;min-height:160px;border:1px solid var(--line);backgrou
 
 <nav class="tabs" role="tablist" aria-label="מסכים">
   <button type="button" role="tab" data-tab="now" aria-selected="true"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7v8a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>עכשיו</button>
+  <button type="button" role="tab" data-tab="day" aria-selected="false"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12 3 3 5-6"/></svg>היום בבית</button>
   <button type="button" role="tab" data-tab="family" aria-selected="false"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9.5" r="2.4"/><path d="M15.5 14.4c2.6-.4 4.6 1.2 5 4.6"/></svg>משפחה</button>
   <button type="button" role="tab" data-tab="home" aria-selected="false"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 15h4"/></svg>בית ורכב</button>
   <button type="button" role="tab" data-tab="year" aria-selected="false"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>השנה</button>
@@ -2503,11 +2520,40 @@ $("skinBtn").addEventListener("click", () => {
   sheet("העיצוב של האפליקציה", grid);
 });
 
+
+// ---- Day at home: the family apps, opened inside this screen ----------------------------
+const DAYAPPS = [
+  ["matalot", "🧹", "מטלות הבית", "כל ילד והמטלות שלו, מתוכננות מראש לפי ימים"],
+  ["shigra", "🌅", "שגרת בוקר וערב", "מה עושים עכשיו, עם כוכבים לכל ילד"],
+  ["cart", "🛒", "קניות ומלאי", "רשימה משותפת, ומה יש בבית"],
+  ["ride", "🚗", "הסעות", "מי מסיע היום"],
+  ["pick", "🎡", "מי בתור?", "תורנויות בבית בהגרלה הוגנת"],
+  ["kibud", "📞", "כיבוד הורים", "כל יום מישהו אחר מתקשר"],
+  ["kufsa", "🥪", "קופסת אוכל", "מה בקופסה לבית הספר"]
+];
+function dayBuild() {
+  const box = $("dayList"); if (!box || box.dataset.ok) return; box.dataset.ok = "1";
+  const urlOf = (k) => "https://" + k + ".hania360.com/";
+  for (const [k, e, t, d] of DAYAPPS) {
+    const body = h("div", { class: "body" }), it = h("div", { class: "dayit", "data-open": "0" });
+    const btn = h("button", { type: "button", "aria-expanded": "false", onclick: () => {
+      const open = it.dataset.open !== "1";
+      for (const o of box.querySelectorAll(".dayit")) { o.dataset.open = "0"; o.firstChild.setAttribute("aria-expanded", "false"); }
+      it.dataset.open = open ? "1" : "0"; btn.setAttribute("aria-expanded", String(open));
+      if (open) {
+        if (!body.firstChild) body.append(h("iframe", { src: urlOf(k) + "?in=hub", title: t, loading: "lazy", allow: "clipboard-write; camera; microphone; geolocation" }), h("a", { class: "full", href: urlOf(k), target: "_blank", rel: "noopener" }, "לפתוח במסך מלא"));
+        setTimeout(() => it.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+      }
+    } }, h("span", { class: "e" }, e), h("span", { class: "t" }, h("b", {}, t), h("small", {}, d)), h("span", { class: "ch" }, "‹"));
+    it.append(btn, body); box.append(it);
+  }
+}
 // ---- Tabs, demo, toast ------------------------------------------------------------------
-const TABS = ["now", "family", "home", "year"];
+const TABS = ["now", "day", "family", "home", "year"];
 function go(tab) {
   if (!TABS.includes(tab)) tab = "now";
   for (const t of TABS) $("v-" + t).hidden = t !== tab;
+  if (tab === "day") dayBuild();
   for (const b of document.querySelectorAll("nav.tabs button")) b.setAttribute("aria-selected", String(b.dataset.tab === tab));
   try { sessionStorage.setItem(KEY + "-tab", tab); } catch {}
   window.scrollTo(0, 0);
