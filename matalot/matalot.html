@@ -84,7 +84,9 @@ button.e::after{content:"🔊";position:absolute;bottom:-4px;left:-6px;font-size
   (function () { var c = new Date(); c.setDate(c.getDate() - 30); var cut = c.toLocaleDateString("en-CA"), keep = S.chores.filter(function (x) { return !x.once || x.once >= cut; }); if (keep.length !== S.chores.length) S.chores = keep; })();
   var SHARED = ["kids", "chores", "opts"], SN = {}, SNL = "", DIRTY = false;
   function store() { try { localStorage.setItem("matalot-v1", JSON.stringify(S)); } catch (e) {} }
-  function save() { stamp(); store(); if (S.fam && DIRTY) famPush(); }
+  // inside HaniaHome: tell the screen around us how the day stands (only a count per child, nothing else)
+  function hubSum() { if (!HUB) return; try { var now = new Date(), ks = S.kids.map(function (k) { var T = todayFor(k, now); return { n: k.name, av: k.av || "", t: T.length, d: T.filter(function (c) { return isDone(entry(now, c, k)); }).length }; }).filter(function (x) { return x.t; }); window.parent.postMessage({ hania: "sum", app: "matalot", kids: ks, pend: S.opts.approve ? pending().length : 0 }, "*"); } catch (e) {} }
+  function save() { stamp(); store(); if (S.fam && DIRTY) famPush(); hubSum(); }
   var DAYS = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"], DL = "אבגדהוש";
   function ymd(d) { d = d || new Date(); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
   function weekStart(d) { var x = new Date(d || new Date()); x.setHours(12, 0, 0, 0); x.setDate(x.getDate() - x.getDay()); return x; }
@@ -94,6 +96,7 @@ button.e::after{content:"🔊";position:absolute;bottom:-4px;left:-6px;font-size
   // ready chores by age; the parent picks or writes their own
   var PRESETS = [["קטנים (3–6)", [["🧸", "לסדר את הצעצועים", 1], ["🧦", "בגדים מלוכלכים לסל", 1], ["🍽️", "להביא את הצלחת לכיור", 1], ["👟", "לסדר את הנעליים", 1], ["🛏️", "לסדר כרית ושמיכה", 1]]],
     ["גדולים (7–10)", [["🛏️", "לסדר את המיטה", 1], ["🍽️", "לפנות את השולחן", 2], ["🐶", "להאכיל את החיה", 1], ["🪴", "להשקות את העציצים", 1], ["🧺", "לקפל כביסה", 2], ["🎒", "להכין תיק לבית ספר", 1]]],
+    ["הבית, להורים (כשהילדים קטנים)", [["🧺", "להפעיל ולתלות כביסה", 2], ["🍽️", "לשטוף כלים או לפרוק מדיח", 2], ["🧹", "לשאוב ולנקות רצפה", 3], ["🗑️", "להוציא זבל ומחזור", 1], ["🛒", "קניות לבית", 3], ["🍳", "להכין ארוחת ערב", 3], ["🚿", "לנקות שירותים ואמבטיה", 3], ["🛏️", "להחליף מצעים", 2]]],
     ["נוער (11+)", [["🗑️", "להוריד את הזבל", 2], ["🧽", "לשטוף כלים", 3], ["🧹", "לטאטא או לשאוב", 3], ["👕", "לתלות כביסה", 2], ["🚿", "לנקות את הכיור באמבטיה", 2], ["🛒", "לעזור בקניות", 2], ["🕯️", "לעזור בהכנות לשבת", 3]]]];
 
   // ---------- who does what, when ----------
@@ -210,11 +213,12 @@ button.e::after{content:"🔊";position:absolute;bottom:-4px;left:-6px;font-size
     if (S.parOpen || !S.chores.length) d.open = true; d.addEventListener("toggle", function () { if (d.open && S.opts.pin && !S.parOk) { if (!lockOk()) { d.open = false; return; } S.parOk = 1; } S.parOpen = d.open; store(); });
     // children
     var nm = el("input", { class: "inp", maxlength: "14", placeholder: "שם", "aria-label": "שם", style: "flex:1;min-width:120px" });
-    inner.append(el("section", { class: "card" }, [el("h2", "👧 הילדים"), el("div", { class: "row" }, S.kids.map(function (k) {
+    inner.append(el("section", { class: "card" }, [el("h2", "👧 הילדים וההורים"), el("div", { class: "row" }, S.kids.map(function (k) {
       return el("span", { class: "chip", style: "display:inline-flex;gap:6px;align-items:center" }, [el("button", { class: "btn small ghost", style: "padding:0 4px;font-size:20px", title: "להחליף דמות", text: k.av, onclick: function () { k.av = AVS[(AVS.indexOf(k.av) + 1) % AVS.length]; save(); render(); } }), k.name,
         el("button", { class: "btn small ghost", style: "padding:2px 6px", "aria-label": "להסיר", text: "✕", onclick: function () { if (!confirm("להסיר את " + k.name + "?")) return; S.kids.splice(S.kids.indexOf(k), 1); S.chores.forEach(function (c) { c.who = (c.who || []).filter(function (x) { return x !== k.id; }); }); save(); render(); } })]);
-    })), el("form", { class: "row", onsubmit: function (e) { e.preventDefault(); var v = nm.value.trim(); if (!v) return; if (S.kids.length >= 8) { toast("עד 8 ילדים"); return; } S.kids.push({ id: rid(), name: v.slice(0, 14), av: AVS[S.kids.length % AVS.length] }); save(); render(); } }, [nm, el("button", { class: "btn small", type: "submit", text: "הוספה" })]),
-      el("p", { class: "fine", text: "ילד בלי מטלות לא מופיע במסך המטלות. אפשר להוסיף אותו רק כשיגדל." })]));
+    })), el("form", { class: "row", onsubmit: function (e) { e.preventDefault(); var v = nm.value.trim(); if (!v) return; if (S.kids.length >= 8) { toast("עד 8 אנשים"); return; } S.kids.push({ id: rid(), name: v.slice(0, 14), av: AVS[S.kids.length % AVS.length] }); save(); render(); } }, [nm, el("button", { class: "btn small", type: "submit", text: "הוספה" })]),
+      el("div", { class: "row" }, ["אמא", "אבא"].map(function (w) { return el("button", { class: "chip", type: "button", text: "➕ " + w, onclick: function () { if (S.kids.length >= 8) { toast("עד 8 אנשים"); return; } if (S.kids.some(function (k) { return k.name === w; })) { toast(w + " כבר ברשימה"); return; } S.kids.push({ id: rid(), name: w, av: w === "אמא" ? "👩" : "👨" }); save(); render(); } }); })),
+      el("p", { class: "fine", text: "ילד בלי מטלות לא מופיע במסך המטלות. לילדים קטנים ההורים עושים בפועל: מוסיפים את אמא ואבא, ומחלקים ביניהם את מטלות הבית. אפשר גם להחליף ביניהם כל שבוע." })]));
     // chores
     var list = el("div", { style: "display:grid;gap:10px" });
     S.chores.forEach(function (c) { if (!c.once) list.append(choreEdit(c)); });
@@ -366,6 +370,6 @@ button.e::after{content:"🔊";position:absolute;bottom:-4px;left:-6px;font-size
   }
   addEventListener("hashchange", joinFromLink);
   joinFromLink();
-  render();
+  render(); hubSum();
 })();
 </script>

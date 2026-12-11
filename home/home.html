@@ -425,6 +425,7 @@ textarea.vedit{width:100%;min-height:160px;border:1px solid var(--line);backgrou
 
   <!-- NOW -->
   <section id="v-now" class="sec" aria-label="עכשיו">
+    <div class="card" id="dayNow" hidden></div>
     <div class="scene" id="scene">
       <div class="over">
         <div class="hello" id="hello"></div>
@@ -2548,6 +2549,32 @@ function dayBuild() {
     it.append(btn, body); box.append(it);
   }
 }
+
+// ---- Today's chores in the "now" tab: the chores app reports a count per child (a hidden frame, nothing else leaves it) ----
+(function () {
+  let sum = null;
+  function paint() {
+    const box = $("dayNow"); if (!box) return;
+    if (!sum || !sum.kids.length) { box.hidden = true; return; }
+    const left = sum.kids.reduce((n, k) => n + (k.t - k.d), 0);
+    box.hidden = false;
+    box.replaceChildren(
+      h("div", { class: "sechead" }, h("h2", {}, left ? "מטלות להיום" : "כל המטלות של היום בוצעו 🎉"), h("button", { class: "btn small", type: "button", onclick: () => go("day") }, "לפתוח")),
+      ...sum.kids.map((k) => h("div", { class: "bar" }, h("span", {}, (k.av ? k.av + " " : "") + k.n), h("span", { class: "tr" }, h("i", { style: "width:" + Math.round(100 * k.d / k.t) + "%" })), h("span", {}, k.d + "/" + k.t))),
+      sum.pend ? h("p", { class: "fine", style: "margin:4px 0 0" }, sum.pend === 1 ? "מטלה אחת מחכה לאישור שלך" : sum.pend + " מטלות מחכות לאישור שלך") : null);
+  }
+  addEventListener("message", (e) => {
+    if (e.origin !== "https://matalot.hania360.com" || !e.data || e.data.hania !== "sum" || e.data.app !== "matalot" || !Array.isArray(e.data.kids)) return;
+    sum = { kids: e.data.kids.slice(0, 8).map((k) => ({ n: String(k.n).slice(0, 20), av: String(k.av || "").slice(0, 4), t: +k.t || 0, d: +k.d || 0 })).filter((k) => k.t > 0), pend: +e.data.pend || 0 };
+    paint();
+  });
+  function start() {
+    if (document.getElementById("sumFrame")) return;
+    const f = h("iframe", { id: "sumFrame", src: "https://matalot.hania360.com/?in=hub", title: "", tabindex: "-1", "aria-hidden": "true", style: "position:absolute;width:0;height:0;border:0;visibility:hidden" });
+    document.body.append(f);
+  }
+  setTimeout(start, 1500);
+})();
 // ---- Tabs, demo, toast ------------------------------------------------------------------
 const TABS = ["now", "day", "family", "home", "year"];
 function go(tab) {
