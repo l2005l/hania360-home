@@ -523,7 +523,7 @@ details.zd summary{cursor:pointer;font-weight:700;list-style:none;display:flex;j
     var z = zOn(d), shk = z.shkiah(), wd = d.getDay();
     if (wd === 5) {
       // the same candle-lighting time the Shabbat card shows (Hebcal), so the two never differ by a minute or two
-      var key = d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(), ww = safe(function () { return upcoming(2).filter(function (x) { var c = new Date(x.candles); return c.getFullYear() + "-" + (c.getMonth() + 1) + "-" + c.getDate() === key; })[0]; });
+      var key = d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(), ww = (function () { try { return upcoming(2).filter(function (x) { var c = new Date(x.candles); return c.getFullYear() + "-" + (c.getMonth() + 1) + "-" + c.getDate() === key; })[0]; } catch (e) { return null; } })();
       var ct = ww ? new Date(ww.candles) : new Date(shk.getTime() - place().b * 6e4);
       return { t: ct, note: "ערב שבת: מדליקים לפני נרות שבת", rows: [["🕯️ לפני נרות שבת", ct]] };
     }
