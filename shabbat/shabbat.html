@@ -521,7 +521,12 @@ details.zd summary{cursor:pointer;font-weight:700;list-style:none;display:flex;j
   // When to light on the evening of date d: before Shabbat on Friday, after Havdalah on Saturday night.
   function lightOn(d) {
     var z = zOn(d), shk = z.shkiah(), wd = d.getDay();
-    if (wd === 5) return { t: new Date(shk.getTime() - place().b * 6e4), note: "ערב שבת: מדליקים לפני נרות שבת", rows: [["🕯️ לפני נרות שבת", new Date(shk.getTime() - place().b * 6e4)]] };
+    if (wd === 5) {
+      // the same candle-lighting time the Shabbat card shows (Hebcal), so the two never differ by a minute or two
+      var key = d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(), ww = safe(function () { return upcoming(2).filter(function (x) { var c = new Date(x.candles); return c.getFullYear() + "-" + (c.getMonth() + 1) + "-" + c.getDate() === key; })[0]; });
+      var ct = ww ? new Date(ww.candles) : new Date(shk.getTime() - place().b * 6e4);
+      return { t: ct, note: "ערב שבת: מדליקים לפני נרות שבת", rows: [["🕯️ לפני נרות שבת", ct]] };
+    }
     if (wd === 6) { var h = havdalahOn(d); return { t: h, note: "מוצאי שבת: מדליקים אחרי ההבדלה", rows: [["✨ אחרי צאת שבת", h]] }; }
     return { t: shk, note: "", rows: [["🌇 בשקיעה", shk], ["✨ בצאת הכוכבים", z.tzeit(4.8)]] };
   }
