@@ -32,6 +32,15 @@ const alias = {}; { const m = /const STATIC_HOST = (\{[^}]*\})/.exec(src); if (m
 const SECRETS = /OWNER|KEY|TOKEN|SECRET|MODEL|PASS$/;
 const fakeNs = () => { const stub = { fetch: async () => new Response("{}", { headers: { "content-type": "application/json" } }) }; return { idFromName: () => "id", idFromString: () => "id", newUniqueId: () => "id", get: () => stub, getByName: () => stub, fetch: stub.fetch }; };
 const ENV = new Proxy({}, { get: (t, k) => (typeof k !== "string" || SECRETS.test(k) || !/^[A-Z][A-Z0-9_]*$/.test(k) ? undefined : (t[k] = t[k] || fakeNs())) });
+// Static Assets as Cloudflare serves them: the file under public/, index.html for a folder, 404 otherwise.
+// (The games are plain HTML read through this binding.)
+ENV.ASSETS = { fetch: async (req) => {
+  const u = new URL(req.url); let f = path.join(ROOT, "public", decodeURIComponent(u.pathname));
+  if (u.pathname.endsWith("/")) f = path.join(f, "index.html");
+  if (!fs.existsSync(f) || !fs.statSync(f).isFile()) return new Response("Not found", { status: 404 });
+  const type = { html: "text/html; charset=utf-8", js: "text/javascript", css: "text/css", json: "application/json", png: "image/png", jpg: "image/jpeg", svg: "image/svg+xml", webp: "image/webp" }[f.split(".").pop()];
+  return new Response(fs.readFileSync(f), { headers: type ? { "content-type": type } : {} });
+} };
 const quiet = [/Failed to load resource/i, /net::ERR/i, /ERR_FAILED/i, /favicon/i, /status of 404/i, /Content Security Policy/i, /service ?worker/i, /Notification/i];
 const browser = await chromium.launch();
 const failed = [], report = [];
