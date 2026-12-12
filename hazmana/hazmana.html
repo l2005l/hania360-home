@@ -307,7 +307,8 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
       eventForm(null, function (out) {
         return api("new", out).then(function (j) { remember(j.id, j.admin, out.title); location.hash = "a-" + j.id + "-" + j.admin; toast("האירוע נוצר! שמרו את הקישור הזה, הוא קישור הניהול שלכם"); }).catch(function () { toast("לא הצלחנו ליצור. מנסים שוב."); });
       }, "✨ יצירת ההזמנה"),
-      el("p", { class: "note", text: "בלי הרשמה ובלי תשלום. קישור הניהול נשמר בטלפון הזה; כדאי לשלוח אותו גם לבן/בת הזוג." })]);
+      el("p", { class: "note", text: "בלי הרשמה ובלי תשלום. קישור הניהול נשמר בטלפון הזה; כדאי לשלוח אותו גם לבן/בת הזוג." }),
+      el("p", { class: "note" }, [el("a", { href: "/premium", text: "✨ בקרוב בפרימיום: הזמנה מונפשת עם תמונה" })])]);
   }
 
   // =====================================================================================
