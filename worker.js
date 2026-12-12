@@ -607,6 +607,12 @@ export default {
         if (r.ok) { const out = new Response(r.body, r); if (/\.mjs$/.test(url.pathname)) out.headers.set("content-type", "text/javascript; charset=utf-8"); out.headers.set("cache-control", /\.js$/.test(url.pathname) && !url.searchParams.get("v") ? "public, max-age=3600" : "public, max-age=604800"); out.headers.set("access-control-allow-origin", "*"); return out; }
       } catch {}
     }
+    // Browser games: plain pages under public/_a/hania360.com/games/ (their pictures and scripts are served above).
+    if (url.hostname === "hania360.com" && /^\/games(\/(karney-or|island|flight))?\/?$/.test(url.pathname) && env && env.ASSETS) {
+      if (!url.pathname.endsWith("/")) return Response.redirect(url.origin + url.pathname + "/", 301);
+      const r = await env.ASSETS.fetch(new Request("https://static.invalid/_a/hania360.com" + url.pathname, { method: request.method }));
+      return new Response(r.body, r);
+    }
     // Usage counts from every site, and the link-preview images and the owner's dashboard on hania360.com.
     // The Ministry of Transport's open timetable (GTFS) refuses foreign addresses, so the daily rail job (GitHub, rail.yml)
     // takes it through here. At most once every two hours for everyone, so this cannot be used to pull it again and again.
