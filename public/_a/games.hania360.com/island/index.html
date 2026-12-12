@@ -20,7 +20,7 @@ const rnd=()=>'hfwa'[Math.random()*4|0];
 function reset(){grid=Array.from({length:N},()=>Array(N).fill(null));queue=[rnd(),rnd(),rnd()];score=0;born=performance.now();playing=true;$('#over').hidden=true;hud()}
 function hud(){$('#score').textContent=score+' נק׳';const best=Kit.get('island',0);$('#goal').textContent=score<90?'יעד: 90 ★':score<130?'יעד: 130 ★★':score<170?'יעד: 170 ★★★':'אגדי! ★★★';if(best)$('#goal').textContent+=' · שיא '+best;
   $('#next').textContent='עכשיו: '+T[queue[0]].n+'  ·  אחר כך: '+queue.slice(1).map(k=>T[k].n.split(' ')[0]).join(' ');$('#rule').textContent=T[queue[0]].tip}
-function size(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0);tw=Math.min((W-16)/N,(H-220)/N*1.7,110);ox=W/2;oy=H/2-N*tw*.29}
+function size(){const d=Math.min(devicePixelRatio||1,3);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0);tw=Math.min((W-16)/N,(H-220)/N*1.7,110);ox=W/2;oy=H/2-N*tw*.29}
 const pos=(x,y)=>[ox+(x-y)*tw/2,oy+(x+y)*tw*.29+tw*.29];
 function pick(px,py){const a=(px-ox)/(tw/2),b=(py-oy)/(tw*.29),x=Math.floor((a+b)/2),y=Math.floor((b-a)/2);return x>=0&&y>=0&&x<N&&y<N?[x,y]:null}
 function place(x,y){if(!playing||grid[y][x])return;const t=queue.shift(),p=gain(x,y,t);queue.push(rnd());grid[y][x]={t,at:performance.now()};score+=p;const [px,py]=pos(x,y);floats.push({x:px,y:py-tw*.4,v:'+'+p,l:1});Kit.spray(px,py,T[t].top,10+p*2);
