@@ -131,6 +131,13 @@ details.zd summary{cursor:pointer;font-weight:700;list-style:none;display:flex;j
 @media (min-width:900px){.wrap{max-width:1040px;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}.wrap>header,.wrap>#savedCities,.wrap>.candle,.wrap>.holbox,.wrap>.prep{grid-column:1/-1}.wrap>header{order:-3}.wrap>#savedCities{order:-2}.wrap>.candle{order:-1}.candle .times{max-width:520px}}
 @media (min-width:600px) and (max-width:899px){.wrap{max-width:680px}}
 .sidsec p b{font-weight:900}
+
+.sidbar{display:grid;grid-template-columns:1fr auto;gap:10px}
+.sidgo{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:20px;background:linear-gradient(135deg,#2347D9,#4C6BF2);color:#fff;cursor:pointer;box-shadow:0 14px 28px -14px rgba(35,71,217,.75)}
+.sidgo:focus-visible,.sidmz:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.sidic{font-size:30px;line-height:1}.sidt{flex:1;display:grid;gap:1px;min-width:0}.sidt b{font-size:19px}.sidt small{font-size:13px;opacity:.9}.sidch{font-size:22px;opacity:.8}
+.sidmz{all:unset;box-sizing:border-box;display:grid;justify-items:center;align-content:center;gap:2px;padding:10px 14px;border-radius:20px;background:var(--card);border:1px solid var(--line);color:var(--wax);font-size:22px;cursor:pointer;text-align:center}
+.sidmz span{font-size:12.5px;font-weight:700}
 </style>
 
 <div class="wrap">
@@ -138,6 +145,8 @@ details.zd summary{cursor:pointer;font-weight:700;list-style:none;display:flex;j
     <div class="logo"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M14 1.5c2.2 3 2.8 5 0 7.8-2.8-2.8-2.2-4.8 0-7.8z" fill="#F7B548"/><path d="M13.4 12.5c-3-1.7-6.8-2.2-10.4-1.7v11.5c3.6-.5 7.4 0 10.4 1.7zM14.6 12.5c3-1.7 6.8-2.2 10.4-1.7v11.5c-3.6-.5-7.4 0-10.4 1.7z" fill="#FFF4DF"/><path d="M14 12.4v11.6" stroke="#F7B548" stroke-width="1"/></svg><span>Hania<b>Dat</b></span></div>
     <button class="city" type="button" id="cityBtn">📍 …</button>
   </header>
+
+  <div class="sidbar"><button class="sidgo" type="button" id="sidTop"><span class="sidic">📖</span><span class="sidt"><b>הסידור</b><small id="sidTopSub">פתיחה לתפילה של עכשיו</small></span><span class="sidch">‹</span></button><button class="sidmz" type="button" id="sidTopMz">🍞<span>ברכת המזון</span></button></div>
 
   <div class="chips" id="savedCities" hidden></div>
 
@@ -859,6 +868,9 @@ details.zd summary{cursor:pointer;font-weight:700;list-style:none;display:flex;j
     }).catch(function () { var ph = box.querySelector(".sidload"); if (ph) ph.textContent = "לא נטען. גוללים שוב בעוד רגע."; });
   }
   $("tefMazon").addEventListener("click", function () { openSid("mazon"); });
+  $("sidTopMz").addEventListener("click", function () { openSid("mazon"); });
+  $("sidTop").addEventListener("click", function () { openSid(nowPrayer()); });
+  (function () { try { var n = nowPrayer(); $("sidTopSub").textContent = "פתיחה לתפילה של עכשיו: " + ({ shacharit: "שחרית", mincha: "מנחה", arvit: "ערבית" }[n] || ""); } catch (e) {} })();
   $("tefSid").addEventListener("click", function () { openSid(S.tefTab && S.tefTabDay === new Date().toDateString() ? S.tefTab : nowPrayer()); });
   $("sidAll").addEventListener("click", function () { SID.all = !SID.all; $("sidAll").setAttribute("aria-pressed", String(SID.all)); openSid(SID.p); });
   $("sidX").addEventListener("click", function () { $("sid").hidden = true; document.body.style.overflow = ""; SID.run++; });
