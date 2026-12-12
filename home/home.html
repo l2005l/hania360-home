@@ -5,11 +5,11 @@
 <style>
 /* Layout: a phone app in one column — "now" (what needs you), family, home & car, and the year ahead; tabs at the bottom like a real app. */
 :root{
-  --bg:#F4F2FA; --surface:#FFFFFF; --sunk:#ECE8F6; --ink:#1E1A33; --muted:#686283; --line:#E1DCEE;
-  --brand:#4F36D6; --brand-soft:#E7E2FD; --on-brand:#FFFFFF;
+  --bg:#E8EFFC; --surface:#FFFFFF; --sunk:#DCE6F9; --ink:#0A1530; --muted:#4A5A80; --line:#CAD7F1;
+  --brand:#2347D9; --brand-soft:#DCE5FF; --on-brand:#FFFFFF;
   --late:#D63C2A; --late-soft:#FCE6E2; --soon:#9E5F00; --soon-soft:#FFF0D6; --ok:#0E8A69; --ok-soft:#DDF4EC; --sky:#1F74C9; --sky-soft:#E1EEFB;
   --f-display:"Secular One","Rubik",system-ui,sans-serif; --f-body:"Rubik",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
-  --r:18px; --shadow:0 1px 2px rgba(30,26,51,.06),0 6px 18px rgba(30,26,51,.06);
+  --r:18px; --shadow:0 1px 2px rgba(10,21,48,.06),0 10px 26px -12px rgba(35,71,217,.28);
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#13111D; --surface:#1D1A2B; --sunk:#252136; --ink:#EEEBF8; --muted:#A59FBE; --line:#2F2A44;
@@ -23,10 +23,10 @@
   --shadow:none; color-scheme:dark}
 /* Skins: day (light), warm (cozy dark), tech (neon glass). Without a choice the phone's light or dark setting decides. */
 :root[data-skin="day"]{
-  --bg:#F4F2FA; --surface:#FFFFFF; --sunk:#ECE8F6; --ink:#1E1A33; --muted:#686283; --line:#E1DCEE;
-  --brand:#4F36D6; --brand-soft:#E7E2FD; --on-brand:#FFFFFF;
+  --bg:#E8EFFC; --surface:#FFFFFF; --sunk:#DCE6F9; --ink:#0A1530; --muted:#4A5A80; --line:#CAD7F1;
+  --brand:#2347D9; --brand-soft:#DCE5FF; --on-brand:#FFFFFF;
   --late:#D63C2A; --late-soft:#FCE6E2; --soon:#9E5F00; --soon-soft:#FFF0D6; --ok:#0E8A69; --ok-soft:#DDF4EC; --sky:#1F74C9; --sky-soft:#E1EEFB;
-  --shadow:0 1px 2px rgba(30,26,51,.05),0 10px 28px -10px rgba(52,36,140,.22); color-scheme:light}
+  --shadow:0 1px 2px rgba(10,21,48,.05),0 12px 30px -12px rgba(35,71,217,.32); color-scheme:light}
 :root[data-skin="warm"]{
   --bg:#1A1613; --surface:#28201B; --sunk:#352A23; --ink:#FCEFD9; --muted:#CDBBA3; --line:#46372D;
   --brand:#F5A524; --brand-soft:#3D2C14; --on-brand:#1A1208;
@@ -302,9 +302,9 @@ details.more .note{font-size:12.5px;color:var(--muted);margin:0}
 .ic svg,.mi svg{width:23px;height:23px;stroke:#FFFFFF;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .mi{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:7px;background:linear-gradient(145deg,var(--a),var(--b));vertical-align:-5px;margin-inline-end:6px}
 .mi svg{width:14px;height:14px;stroke-width:2.4}
-.t-docs{--a:#9A8CFF;--b:#4F36D6}.t-car{--a:#FFB866;--b:#EE6232}.t-bills{--a:#46E3B4;--b:#0C8A68}.t-kids{--a:#FF93C6;--b:#D2438A}.t-vac{--a:#63D0FF;--b:#1C6FC4}
+.t-docs{--a:#7B9BFF;--b:#2347D9}.t-car{--a:#FFB866;--b:#EE6232}.t-bills{--a:#46E3B4;--b:#0C8A68}.t-kids{--a:#FF93C6;--b:#D2438A}.t-vac{--a:#63D0FF;--b:#1C6FC4}
 .t-kit{--a:#FF9187;--b:#D23A2A}.t-fam{--a:#FFD46E;--b:#DB8400}.t-tax{--a:#62E3D8;--b:#0D8796}.t-misc{--a:#C3BED6;--b:#6B6585}
-.add{--on-brand:#FFFFFF;color:#FFFFFF;background:radial-gradient(130% 150% at 100% 0%,#8A73FF 0%,#4F36D6 46%,#2B1C92 100%);box-shadow:0 20px 40px -20px rgba(79,54,214,.75);border-radius:24px;padding:16px}
+.add{--on-brand:#FFFFFF;color:#FFFFFF;background:radial-gradient(130% 150% at 100% 0%,#5B7CFF 0%,#2347D9 46%,#10247A 100%);box-shadow:0 20px 40px -20px rgba(35,71,217,.7);border-radius:24px;padding:16px}
 .add label{font-size:16px}
 .vac{background:linear-gradient(165deg,var(--sky-soft) 0%,var(--surface) 85%);border:1px solid var(--line)}
 nav.tabs{left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));bottom:calc(10px + env(safe-area-inset-bottom,0px));max-width:536px;margin:0 auto;padding:6px;gap:4px;border:1px solid var(--line);border-radius:26px;background:color-mix(in srgb,var(--surface) 76%,transparent);backdrop-filter:blur(18px) saturate(1.5);-webkit-backdrop-filter:blur(18px) saturate(1.5);box-shadow:0 16px 36px -14px rgba(20,12,70,.45)}
@@ -414,6 +414,27 @@ textarea.vedit{width:100%;min-height:160px;border:1px solid var(--line);backgrou
 .dayit .body{border-top:1px solid var(--line);display:none}.dayit[data-open="1"] .body{display:block}
 .dayit iframe{display:block;width:100%;height:min(72vh,720px);min-height:420px;border:0;background:var(--bg)}
 .dayit .full{display:block;text-align:center;padding:10px;font-size:14px;font-weight:600;color:var(--brand);text-decoration:none;border-top:1px solid var(--line)}
+
+/* redesign: folds, hero photo, calmer rhythm */
+#v-now{gap:18px}
+.sechead h2{font-size:19px}
+.fold{background:var(--surface);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);overflow:hidden}
+.fold>summary{list-style:none;display:flex;align-items:center;gap:12px;padding:15px 16px;cursor:pointer}
+.fold>summary::-webkit-details-marker{display:none}
+.fold>summary:focus-visible{outline:2px solid var(--brand);outline-offset:-2px}
+.fold .fe{width:42px;height:42px;border-radius:14px;background:var(--brand-soft);display:grid;place-items:center;font-size:22px;flex:none}
+.fold .ft{flex:1;min-width:0;display:grid;gap:1px}.fold .ft b{font-size:16px}.fold .ft small{color:var(--muted);font-size:13px}
+.fold .ch{color:var(--muted);transition:transform .2s;font-size:20px}.fold[open] .ch{transform:rotate(-90deg)}
+.fold .foldbody{display:grid;gap:12px;padding:0 12px 14px}
+.fold .foldbody>.card{box-shadow:none;background:var(--bg)}
+.moreBtn{all:unset;box-sizing:border-box;justify-self:center;margin-top:4px;padding:9px 18px;border-radius:999px;background:var(--brand-soft);color:var(--brand);font-weight:700;font-size:14px;cursor:pointer}
+.moreBtn:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.heroPhoto{all:unset;box-sizing:border-box;position:absolute;bottom:12px;inset-inline-start:12px;padding:7px 12px;border-radius:999px;background:rgba(10,21,48,.42);color:#fff;font-size:13px;cursor:pointer;backdrop-filter:blur(6px);z-index:2}
+.heroPhoto:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.scene img.hp{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1}
+.scene.hasphoto::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(10,21,48,.55) 0%,rgba(10,21,48,.15) 45%,rgba(10,21,48,.65) 100%)}
+.scene.hasphoto svg.bg{display:none}
+@media (min-width:900px){#v-now{gap:22px}.rings{gap:12px}}
 </style>
 
 <div class="wrap">
@@ -425,14 +446,16 @@ textarea.vedit{width:100%;min-height:160px;border:1px solid var(--line);backgrou
 
   <!-- NOW -->
   <section id="v-now" class="sec" aria-label="עכשיו">
-    <div class="card" id="dayNow" hidden></div>
     <div class="scene" id="scene">
       <div class="over">
         <div class="hello" id="hello"></div>
         <h1 id="famName"></h1>
         <p class="pulse" id="pulse"></p>
       </div>
+      <button type="button" class="heroPhoto" id="heroPhotoBtn" aria-label="תמונה אמיתית של המשפחה">📷 <span>תמונה שלכם</span></button>
+      <input type="file" id="heroPhotoIn" accept="image/*" hidden>
     </div>
+    <div class="card" id="dayNow" hidden></div>
     <div class="rings" id="areas"></div>
     <div class="add">
       <label for="smart">מה להוסיף?</label>
@@ -440,21 +463,26 @@ textarea.vedit{width:100%;min-height:160px;border:1px solid var(--line);backgrou
       <div class="examples" id="examples"></div>
       <div class="preview" id="preview" hidden></div>
     </div>
-    <div class="sec"><div class="sechead"><h2>מחכה לכם</h2><small id="attnCount"></small></div><ul class="rows" id="attn"></ul></div>
+    <div class="sec"><div class="sechead"><h2>מחכה לכם</h2><small id="attnCount"></small></div><ul class="rows" id="attn"></ul><button type="button" class="moreBtn" id="attnMore" hidden></button></div>
     <div class="card prep" id="prepCard" hidden></div>
-    <div class="card vac" id="vacCard"></div>
-    <div class="card trip">
-      <h2>טסים בקרוב?</h2>
-      <p class="fine" style="margin:0">הרבה מדינות דורשות דרכון בתוקף לפחות 6 חודשים אחרי החזרה. נבדוק לכל בני המשפחה.</p>
-      <div class="line"><label>יציאה<input type="date" id="tripOut"></label><label>חזרה<input type="date" id="tripBack"></label></div>
-      <ul class="rows" id="tripRes"></ul>
-    </div>
     <div class="sec"><div class="sechead"><h2>השבוע</h2><small>7 הימים הקרובים</small></div><ul class="rows" id="week"></ul></div>
-    <div class="card off" id="offCard"></div>
-    <div class="sec" id="perksSec"><div class="sechead"><h2>מה מגיע לכם</h2><small>לפי ההרכב של המשפחה</small></div><ul class="perks" id="perks"></ul><p class="fine" style="margin:0">מידע כללי מ״כל זכות״, לא ייעוץ. את הזכאות המדויקת בודקים בקישור.</p></div>
+    <details class="fold" id="planFold"><summary><span class="fe">✈️</span><span class="ft"><b>חופשות וטיסות</b><small>ימי חופשה, בדיקת דרכונים, יום בלי מסכים</small></span><span class="ch">‹</span></summary>
+      <div class="foldbody">
+        <div class="card vac" id="vacCard"></div>
+        <div class="card trip">
+          <h2>טסים בקרוב?</h2>
+          <p class="fine" style="margin:0">הרבה מדינות דורשות דרכון בתוקף לפחות 6 חודשים אחרי החזרה. נבדוק לכל בני המשפחה.</p>
+          <div class="line"><label>יציאה<input type="date" id="tripOut"></label><label>חזרה<input type="date" id="tripBack"></label></div>
+          <ul class="rows" id="tripRes"></ul>
+        </div>
+        <div class="card off" id="offCard"></div>
+      </div>
+    </details>
+    <details class="fold" id="perksSec"><summary><span class="fe">🎁</span><span class="ft"><b>מה מגיע לכם</b><small>זכויות לפי ההרכב של המשפחה</small></span><span class="ch">‹</span></summary>
+      <div class="foldbody"><ul class="perks" id="perks"></ul><p class="fine" style="margin:0">מידע כללי מ״כל זכות״, לא ייעוץ. את הזכאות המדויקת בודקים בקישור.</p></div>
+    </details>
   </section>
 
-  <!-- DAY AT HOME: chores, routines, shopping and rotas of the other Hania apps, opened right here. Each keeps its own data and still works on its own. -->
   <section id="v-day" class="sec" aria-label="היום בבית" hidden>
     <div class="card"><h2>היום בבית</h2><p class="fine" style="margin:4px 0 0">מטלות, שגרה, קניות ותורנויות של כל הבית במקום אחד. כל חלק נפתח כאן, ואפשר גם לפתוח אותו במסך מלא. האפליקציות הנפרדות ממשיכות לעבוד כרגיל, ושיתוף עם בני הבית נעשה בתוך כל אחת מהן.</p></div>
     <div id="dayList" class="sec"></div>
@@ -2512,7 +2540,7 @@ const skinNow = () => (skin !== "auto" ? skin : matchMedia("(prefers-color-schem
 function applySkin() {
   if (skin === "auto") document.documentElement.removeAttribute("data-skin"); else document.documentElement.setAttribute("data-skin", skin);
   if (skin === "auto" && matchMedia("(prefers-color-scheme: dark)").matches) document.documentElement.setAttribute("data-skin", "tech");
-  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", { day: "#4F36D6", warm: "#1A1613", tech: "#060A15" }[skinNow()]);
+  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", { day: "#2347D9", warm: "#1A1613", tech: "#060A15" }[skinNow()]);
 }
 applySkin();
 try { matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (skin === "auto") { applySkin(); render(); } }); } catch {}
@@ -2574,6 +2602,52 @@ function dayBuild() {
     document.body.append(f);
   }
   setTimeout(start, 1500);
+})();
+
+// ---- Hero: a real photo of the family (kept only on this phone) -------------------------------
+(function () {
+  const KEY = "hh.hero";
+  function apply() {
+    const sc = $("scene"); if (!sc) return; let d = null; try { d = localStorage.getItem(KEY); } catch (e) {}
+    const old = sc.querySelector("img.hp"); if (old) old.remove();
+    sc.classList.toggle("hasphoto", !!d);
+    if (d) { const im = document.createElement("img"); im.className = "hp"; im.alt = ""; im.src = d; sc.prepend(im); }
+    const b = $("heroPhotoBtn"); if (b) b.lastElementChild.textContent = d ? "להחליף תמונה" : "תמונה שלכם";
+  }
+  function shrink(file) {
+    return new Promise((ok, no) => {
+      const im = new Image(), u = URL.createObjectURL(file);
+      im.onload = () => { const r = Math.min(1, 1100 / Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = Math.round(im.width * r); c.height = Math.round(im.height * r); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); ok(c.toDataURL("image/jpeg", 0.8)); };
+      im.onerror = () => { URL.revokeObjectURL(u); no(); }; im.src = u;
+    });
+  }
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest && e.target.closest("#heroPhotoBtn"); if (!b) return;
+    let has = false; try { has = !!localStorage.getItem(KEY); } catch (x) {}
+    if (has && confirm("להסיר את התמונה ולחזור לציור? (אישור = להסיר, ביטול = להחליף)")) { try { localStorage.removeItem(KEY); } catch (x) {} apply(); return; }
+    $("heroPhotoIn").click();
+  });
+  document.addEventListener("change", async (e) => {
+    if (e.target.id !== "heroPhotoIn" || !e.target.files[0]) return;
+    try { const d = await shrink(e.target.files[0]); localStorage.setItem(KEY, d); apply(); } catch (x) { alert("לא הצלחתי לשמור את התמונה. נסו תמונה קטנה יותר."); }
+    e.target.value = "";
+  });
+  setTimeout(apply, 0); addEventListener("pageshow", apply);
+  const obs = new MutationObserver(() => { const sc = $("scene"); if (sc && !sc.querySelector("img.hp") && sc.classList.contains("hasphoto")) apply(); }); const sc0 = document.getElementById("scene"); if (sc0) obs.observe(sc0, { childList: true });
+})();
+
+// ---- "Waiting for you": the first four, the rest on demand --------------------------------------
+(function () {
+  let open = false;
+  function fold() {
+    const ul = $("attn"), b = $("attnMore"); if (!ul || !b) return;
+    const li = [...ul.children]; const extra = li.length - 4;
+    li.forEach((x, i) => { x.hidden = !open && i >= 4; });
+    b.hidden = extra <= 0; b.textContent = open ? "להציג פחות" : "להציג עוד " + extra;
+  }
+  document.addEventListener("click", (e) => { if (e.target.id === "attnMore") { open = !open; fold(); } });
+  const ul = $("attn"); if (ul) new MutationObserver(fold).observe(ul, { childList: true });
+  setTimeout(fold, 0);
 })();
 // ---- Tabs, demo, toast ------------------------------------------------------------------
 const TABS = ["now", "day", "family", "home", "year"];
