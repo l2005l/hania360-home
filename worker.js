@@ -571,7 +571,7 @@ async function gamesSite(request, env, url) {
   if (request.method !== "GET" && request.method !== "HEAD") return new Response("Method not allowed", { status: 405 });
   if (url.pathname === "/games") return Response.redirect(url.origin + "/games/", 301);
   const path = url.hostname === "hania360.com" ? url.pathname.slice("/games".length) : url.pathname;
-  if (/^\/(karney-or|island|kite|crystals|tower)$/.test(path)) return Response.redirect(url.origin + url.pathname + "/", 301);
+  if (/^\/(karney-or|island|kite|crystals|tower|golf|rails|pairs|hive|fishing|icecream|rhythm)$/.test(path)) return Response.redirect(url.origin + url.pathname + "/", 301);
   const r = await env.ASSETS.fetch(new Request("https://static.invalid/_a/games.hania360.com" + path, { method: request.method }));
   return new Response(r.body, r);
 }

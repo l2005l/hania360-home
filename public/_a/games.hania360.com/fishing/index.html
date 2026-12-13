@@ -1,0 +1,41 @@
+<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>דיג בשקיעה</title><meta name="description" content="מטילים חכה, מושכים בעדינות ואוספים דגים">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;800;900&display=swap"><link rel="stylesheet" href="../kit.css"></head><body>
+<div class="bg" style="background-image:url(../img/sea.jpg)"></div>
+<canvas id="c" tabindex="0" aria-label="דיג בשקיעה"></canvas>
+<div class="bar"><a class="btn icon" href="../" aria-label="כל המשחקים">☰</a><div class="pill" id="hud">דיג בשקיעה</div><button class="icon" id="mute" aria-label="צליל"></button></div>
+<div class="over" id="over"><div class="card"><h1 id="t">דיג בשקיעה</h1><p id="p">לחצו והחזיקו כדי להטיל רחוק.<br>כשמופיע ❗ הקישו!<br>החזיקו ושחררו כדי להשאיר את הסמן בירוק.<br>במחשב: מקש הרווח.</p><button class="gold" id="go">▶ שחקו</button></div></div>
+<script src="../kit.js"></script><script src="../ui.js"></script>
+<script>
+const FISH=[['🐟','סרדין',10,.5],['🐠','דג ליצן',25,.8],['🐡','נפוחית',40,1],['🦐','שרימפס זהוב',55,1.1],['🦑','דיונון',80,1.3],['🐙','תמנון',120,1.5],['🦈','כריש קטן',200,1.8],['🐋','לוויתן!',500,2.1]];
+let st='menu',hold=false,power=0,bob={x:0,y:0},wait=0,fish,pos=.5,vel=0,zone=.5,prog=0,casts=0,score=0,album=Kit.get('album',{}),msg='',msgT=0;
+const v=UI.canvas();const sea=()=>v.H*.62;
+function hud(){$('#hud').textContent=score+' נק׳ · הטלות '+casts+' · אלבום '+Object.keys(album).length+'/'+FISH.length}
+function say(m){msg=m;msgT=1}
+function start(){score=0;casts=8;st='ready';hud();UI.hide()}
+function press(on){if(on)Kit.audio();const was=hold;hold=on;if(on&&!was){if(st==='ready'){st='aim';power=0}else if(st==='bite'){st='reel';pos=.5;vel=0;prog=.3;Kit.tone(500,.2,'square',.15,0,900)}else if(st==='wait'){say('מוקדם מדי…');done()}}
+  else if(!on&&was&&st==='aim'){st='fly';bob={t:0,x:v.W*.8-power*v.W*.62,y:sea()+30};casts--;hud();Kit.tone(700,.4,'sine',.12,0,200)}}
+function done(){st='ready';hold=false;hud();if(casts<=0){st='menu';const b=Kit.get('fishing',0);Kit.set('fishing',Math.max(b,score));setTimeout(()=>UI.show('היום נגמר',`${score} נקודות<br>${Object.keys(album).map(i=>FISH[i][0]).join(' ')}`+(score>b?'<br>🏆 שיא חדש!':''),'↺ עוד יום'),1400)}}
+$('#go').onclick=()=>{Kit.audio();start();v.cv.focus()};v.cv.onpointerdown=e=>{v.cv.setPointerCapture(e.pointerId);press(true)};v.cv.onpointerup=v.cv.onpointercancel=()=>press(false);
+addEventListener('keydown',e=>{if(e.code==='Space'&&st!=='menu'){e.preventDefault();if(!e.repeat)press(true)}});addEventListener('keyup',e=>{if(e.code==='Space')press(false)});
+UI.loop((t,dt)=>{const g=v.g,W=v.W,H=v.H,y0=sea();g.clearRect(0,0,W,H);
+  const q=g.createLinearGradient(0,y0,0,H);q.addColorStop(0,'#2a7fb8aa');q.addColorStop(1,'#0b1f4aee');g.fillStyle=q;g.fillRect(0,y0,W,H-y0);
+  for(let i=0;i<5;i++){g.strokeStyle=`rgba(255,255,255,${.35-i*.05})`;g.lineWidth=2;g.beginPath();for(let x=0;x<=W;x+=8)g.lineTo(x,y0+i*i*9+Math.sin(x/34+t/(500+i*90)+i)*(3+i));g.stroke()}
+  for(let i=0;i<5;i++){const x=((t*(.02+i*.006)+i*230)%(W+80))-40;g.globalAlpha=.35;UI.emoji(g,FISH[i%6][0],W-x,y0+50+i*(H-y0-70)/5+Math.sin(t/600+i)*6,24);g.globalAlpha=1}
+  /* pier and angler */
+  UI.rr(g,W*.8,y0-14,W*.3,14,4,'#7a4a2a');for(const k of[.84,.95])g.fillRect(W*k,y0,8,50);UI.emoji(g,'🧑‍🌾',W*.9,y0-46,54);
+  const tip=[W*.74,y0-112-(st==='aim'?power*20:0)];g.strokeStyle='#5a3418';g.lineWidth=5;g.beginPath();g.moveTo(W*.87,y0-40);g.quadraticCurveTo(W*.8,y0-110,...tip);g.stroke();
+  if(st==='aim')power=.5-.5*Math.cos((power_t+=.035*dt));else power_t=0;
+  if(st==='fly'){bob.t+=.025*dt;if(bob.t>=1){st='wait';wait=70+Math.random()*200;Kit.spray(bob.x,bob.y,'#bfe8ff',18,.8);Kit.tone(200,.2,'sine',.2,0,90);const r=Math.random()*(.7+power*.5);fish=r<.3?0:r<.5?1:r<.66?2:r<.78?3:r<.88?4:r<.96?5:r<1.08?6:7}}
+  if(st==='wait'&&(wait-=dt)<=0){st='bite';wait=55;Kit.tone(1000,.15,'square',.25);Kit.tone(1300,.15,'square',.25,.15)}
+  else if(st==='bite'&&(wait-=dt)<=0){say('ברח!');done()}
+  if(['fly','wait','bite','reel'].includes(st)){const p=st==='fly'?bob.t:1,x=tip[0]+(bob.x-tip[0])*p,y=tip[1]+(bob.y-tip[1])*p-Math.sin(p*Math.PI)*120+(p>=1?Math.sin(t/(st==='wait'?300:60))*(st==='wait'?2:6):0);g.strokeStyle='#ffffffcc';g.lineWidth=1;g.beginPath();g.moveTo(...tip);g.lineTo(x,y);g.stroke();UI.dot(g,x,y,9,'#fff');g.fillStyle='#e23b52';g.beginPath();g.arc(x,y,9,Math.PI,0);g.fill();if(st==='bite')UI.emoji(g,'❗',x,y-40,42)}
+  if(st==='aim'){UI.rr(g,W/2-110,H*.3,220,22,11,'#0007');UI.rr(g,W/2-107,H*.3+3,214*power,16,8,'#ffd24a')}
+  if(st==='reel'){const f=FISH[fish];zone=.5+Math.sin(t/(700/f[3]))*.25+Math.sin(t/(290/f[3]))*.08;vel+=(hold?.0016:-.0014)*dt;vel*=.94;pos=Math.max(0,Math.min(1,pos+vel*dt));if(pos<=0||pos>=1)vel=0;const half=Math.max(.09,.19-f[3]*.035),inz=Math.abs(pos-zone)<half;prog+=(inz?.006:-.004/f[3]*1.2)*dt;
+    const bx=W/2-130,by=H*.3,bw=260;UI.rr(g,bx-8,by-34,bw+16,84,20,'#1d215fdd');UI.rr(g,bx,by,bw,20,10,'#ffffff22');UI.rr(g,bx+(zone-half)*bw,by,half*2*bw,20,10,'#38d66b');UI.dot(g,bx+pos*bw,by+10,13,inz?'#fff':'#ff6b6b');UI.rr(g,bx,by+30,bw*Math.max(0,Math.min(1,prog)),9,4,'#ffd24a');UI.emoji(g,'🎣 '+(inz?'יופי!':'זהירות'),W/2,by-16,16);
+    if(Math.random()<.15)Kit.spray(bob.x+Math.random()*30-15,y0+28,'#bfe8ff',3,.5);
+    if(prog>=1){score+=f[2];album[fish]=1;Kit.set('album',album);say(`${f[0]} ${f[1]} +${f[2]}`);UI.win();done()}else if(prog<=0){say('החוט השתחרר');done()}}
+  if(msgT>0){msgT-=.008*dt;g.globalAlpha=Math.min(1,msgT*3);g.direction='rtl';g.font='900 30px Rubik,sans-serif';g.textAlign='center';g.lineWidth=6;g.strokeStyle='#1d215f';g.strokeText(msg,W/2,H*.2);g.fillStyle='#ffe27a';g.fillText(msg,W/2,H*.2);g.globalAlpha=1}
+  Kit.sparks(g,dt)});
+var power_t=0;
+</script></body></html>

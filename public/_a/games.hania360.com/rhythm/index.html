@@ -1,0 +1,30 @@
+<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>קצב הכוכבים</title><meta name="description" content="מקישים בזמן למנגינה מקורית">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;800;900&display=swap"><link rel="stylesheet" href="../kit.css"></head><body>
+<div class="bg" style="background-image:url(../img/night.jpg)"></div>
+<canvas id="c" tabindex="0" aria-label="קצב הכוכבים"></canvas>
+<div class="bar"><a class="btn icon" href="../" aria-label="כל המשחקים">☰</a><div class="pill" id="hud">קצב הכוכבים</div><button class="icon" id="mute" aria-label="צליל"></button></div>
+<div class="over" id="over"><div class="card"><h1 id="t">קצב הכוכבים</h1><p id="p">הקישו על המסלול כשהכוכב<br>מגיע לטבעת.<br>במחשב: מקשים A S D F או החצים.</p><button class="gold" id="go">▶ שחקו</button></div></div>
+<script src="../kit.js"></script><script src="../ui.js"></script>
+<script>
+const NOTE=[523,587,659,784,880,1047],COL=['#ff5fb0','#ffd24a','#35d6f5','#8b6bff'],LEAD=110;
+/* original tune: [beats to wait, scale step] */
+const A=[[1,0],[1,2],[1,3],[1,2],[1,4],[1,3],[2,2],[1,1],[1,2],[1,0],[1,1],[2,2]],B=[[1,3],[.5,4],[.5,5],[1,4],[1,3],[1,2],[1,4],[2,3],[.5,2],[.5,3],[1,4],[1,1],[2,0]];
+let notes=[],frame=0,i=0,nextAt=0,song=[],beat=32,score=0,combo=0,hit=0,total=0,playing=false,flash=[0,0,0,0],word='',wordT=0;
+const v=UI.canvas();const lw=()=>Math.min(v.W,520)/4,lx=k=>v.W/2+(k-1.5)*lw(),yHit=()=>v.H-110;
+function hud(){$('#hud').textContent=score+' · רצף '+combo}
+function start(){song=[...A,...A,...B,...A,...B,...B];notes=[];frame=0;i=0;nextAt=40;score=combo=hit=0;total=song.length;playing=true;hud();UI.hide()}
+function tap(k){if(!playing)return;flash[k]=1;const n=notes.find(n=>!n.done&&n.k===k&&Math.abs(n.age-LEAD)<16);if(!n){Kit.tone(150,.08,'square',.06);return}n.done=true;const d=Math.abs(n.age-LEAD);combo++;hit++;score+=(d<7?100:50)*(1+(combo/10|0));word=d<7?'מושלם!':'טוב';wordT=1;Kit.tone(n.f*2,.2,'sine',.2);Kit.spray(lx(k),yHit(),COL[k],d<7?26:12);hud()}
+$('#go').onclick=()=>{Kit.audio();start();v.cv.focus()};
+v.cv.onpointerdown=e=>{const k=Math.floor((e.clientX-v.W/2)/lw()+2);if(k>=0&&k<4)tap(k)};
+addEventListener('keydown',e=>{if(e.repeat)return;const k={KeyA:0,KeyS:1,KeyD:2,KeyF:3,ArrowLeft:0,ArrowDown:1,ArrowUp:2,ArrowRight:3}[e.code];if(k!==undefined){e.preventDefault();tap(k)}});
+function star(g,x,y,r,c,a){g.save();g.translate(x,y);g.rotate(a);const q=g.createRadialGradient(0,0,0,0,0,r*2);q.addColorStop(0,c);q.addColorStop(1,'#0000');UI.dot(g,0,0,r*2,q);g.fillStyle='#fff';g.beginPath();for(let j=0;j<10;j++){const s=j%2?r*.5:r,an=j*Math.PI/5;g.lineTo(Math.cos(an)*s,Math.sin(an)*s)}g.closePath();g.fill();g.strokeStyle=c;g.lineWidth=4;g.stroke();g.restore()}
+UI.loop((t,dt)=>{const g=v.g,H=v.H;g.clearRect(0,0,v.W,H);const w=lw(),y=yHit();
+  for(let k=0;k<4;k++){flash[k]*=Math.pow(.85,dt);const q=g.createLinearGradient(0,0,0,H);q.addColorStop(0,'#0000');q.addColorStop(1,COL[k]+(flash[k]>.2?'88':'33'));g.fillStyle=q;g.fillRect(lx(k)-w/2+3,0,w-6,H);g.strokeStyle=COL[k];g.lineWidth=4+flash[k]*5;g.beginPath();g.arc(lx(k),y,28+flash[k]*6,0,7);g.stroke()}
+  if(playing){frame+=dt;if(i<song.length&&frame>=nextAt){const[b,s]=song[i];const f=NOTE[s],k=[0,1,1,2,3,3][s];notes.push({k,f,age:0,done:false});Kit.tone(f,.4,'triangle',.22,LEAD/60);Kit.tone(f/4,.3,'sine',.2,LEAD/60);i++;nextAt+=(song[i]?song[i][0]:1)*beat}
+    for(const n of notes){n.age+=dt;if(n.done)continue;if(n.age>LEAD+16){n.done=true;n.miss=true;combo=0;word='פספוס';wordT=1;hud()}else star(g,lx(n.k),y*n.age/LEAD,19,COL[n.k],t/400)}
+    notes=notes.filter(n=>n.age<LEAD+40);
+    if(i>=song.length&&!notes.length){playing=false;const p=Math.round(hit/total*100),b=Kit.get('rhythm',0);Kit.set('rhythm',Math.max(b,score));UI.win();UI.show(p>=90?'★★★':p>=70?'★★☆':p>=45?'★☆☆':'☆☆☆',`${score} נקודות · ${p}% פגיעות`+(score>b?'<br>🏆 שיא חדש!':''),'↺ שוב')}}
+  if(wordT>0){wordT-=.03*dt;g.globalAlpha=Math.max(0,wordT);g.font='900 34px Rubik,sans-serif';g.textAlign='center';g.fillStyle='#ffe27a';g.fillText(word,v.W/2,y-90);g.globalAlpha=1}
+  Kit.sparks(g,dt)});
+</script></body></html>

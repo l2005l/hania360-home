@@ -1,0 +1,30 @@
+<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>הכוורת</title><meta name="description" content="מציבים משושים וממזגים שלושה זהים לדבש בדרגה גבוהה">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;800;900&display=swap"><link rel="stylesheet" href="../kit.css"></head><body>
+<div class="bg" style="background-image:url(../img/meadow.jpg)"></div>
+<canvas id="c" tabindex="0" aria-label="הכוורת"></canvas>
+<div class="bar"><a class="btn icon" href="../" aria-label="כל המשחקים">☰</a><div class="pill" id="hud">הכוורת</div><button class="icon" id="mute" aria-label="צליל"></button></div>
+<div class="over" id="over"><div class="card"><h1 id="t">הכוורת</h1><p id="p">הציבו משושה על תא ריק.<br>3 זהים נוגעים מתאחדים לדרגה הבאה!<br>המשחק נגמר כשהכוורת מלאה.</p><button class="gold" id="go">▶ שחקו</button></div></div>
+<script src="../kit.js"></script><script src="../ui.js"></script>
+<script>
+const ICON=['','🌱','🌼','🐝','🍯','👑','💎','🌟'],COL=['','#8bd36b','#ff9fc4','#ffd24a','#ff9f2a','#b08bff','#5fd8ff','#fff3a0'];
+let cells=[],S,score=0,next=[1,1],playing=false,busy=false,hover=null;
+for(let q=-3;q<=3;q++)for(let r=-3;r<=3;r++)if(Math.abs(q+r)<=3)cells.push({q,r,k:0,a:0});
+const v=UI.canvas(v=>{S=Math.min((v.W-20)/12.2,(v.H-230)/11,44)});
+const pos=c=>[v.W/2+S*1.732*(c.q+c.r/2),v.H/2-20+S*1.5*c.r];
+const nb=c=>cells.filter(o=>o!==c&&Math.max(Math.abs(o.q-c.q),Math.abs(o.r-c.r),Math.abs(o.q+o.r-c.q-c.r))===1);
+const pick=()=>{const x=Math.random();return x<.65?1:x<.92?2:3};
+function hud(){$('#hud').textContent=score+' נק׳ · שיא '+Math.max(score,Kit.get('hive',0))}
+function start(){cells.forEach(c=>c.k=0);score=0;next=[pick(),pick()];playing=true;busy=false;UI.hide();hud()}
+async function place(c){if(!playing||busy||!c||c.k)return;busy=true;c.k=next.shift();c.a=1;next.push(pick());Kit.tone(360,.12,'triangle',.3);
+  let chain=1;for(;;){const group=[c],seen=new Set([c]);for(let i=0;i<group.length;i++)for(const o of nb(group[i]))if(o.k===c.k&&!seen.has(o)){seen.add(o);group.push(o)}if(group.length<3||c.k>=7)break;
+    await new Promise(r=>setTimeout(r,180));group.slice(1).forEach(o=>{Kit.spray(...pos(o),COL[o.k],10);o.k=0});score+=c.k*group.length*10*chain;c.k++;c.a=1;Kit.spray(...pos(c),COL[c.k],30,1.4);Kit.tone([523,659,784,988,1175,1319,1568][c.k-1],.45,'sine',.3);chain++}
+  score+=5;hud();busy=false;if(cells.every(o=>o.k)){playing=false;const b=Kit.get('hive',0);Kit.set('hive',Math.max(b,score));setTimeout(()=>UI.show('הכוורת מלאה!',score+' נקודות'+(score>b?'<br>🏆 שיא חדש!':''),'↺ שוב'),700)}}
+const at=e=>cells.find(c=>{const[x,y]=pos(c);return Math.hypot(e.clientX-x,e.clientY-y)<S*.9});
+$('#go').onclick=()=>{Kit.audio();start()};v.cv.onpointermove=e=>hover=at(e);v.cv.onpointerdown=e=>{Kit.audio();place(at(e))};
+function hex(g,x,y,r,col){g.fillStyle=col;g.beginPath();for(let i=0;i<6;i++){const a=Math.PI/6+i*Math.PI/3;g.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r)}g.closePath();g.fill()}
+function tile(g,x,y,k,z){const r=S*.94*z;hex(g,x,y+4,r,'#0005');hex(g,x,y,r,COL[k]);hex(g,x,y-3,r*.8,'#ffffff40');UI.emoji(g,ICON[k],x,y-2,S*.95*z)}
+UI.loop((t,dt)=>{const g=v.g;g.clearRect(0,0,v.W,v.H);for(const c of cells){const[x,y]=pos(c);hex(g,x,y,S*.96,hover===c&&!c.k?'#ffe27a99':'#3a2a10aa');hex(g,x,y,S*.82,'#ffc85a33');if(c.k){c.a*=Math.pow(.86,dt);tile(g,x,y,c.k,1+Math.sin(c.a*Math.PI)*.3)}}
+  if(playing){const y=v.H-62;UI.rr(g,v.W/2-90,y-42,180,84,30,'#1d215fcc');tile(g,v.W/2+30,y+Math.sin(t/300)*3,next[0],.95);g.globalAlpha=.6;tile(g,v.W/2-42,y+6,next[1],.6);g.globalAlpha=1}
+  Kit.sparks(g,dt)});
+</script></body></html>
