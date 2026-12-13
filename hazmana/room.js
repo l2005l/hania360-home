@@ -42,7 +42,7 @@ function eventOf(b, old) {
   if (b.remind !== undefined) e.remind = (Array.isArray(b.remind) ? b.remind : []).map(Number).filter((n, i, a) => Number.isInteger(n) && n >= 1 && n <= 60 && a.indexOf(n) === i).sort((x, y) => y - x).slice(0, 5);
   return e;
 }
-const pub = (e, hasPhoto) => ({ kind: e.kind, theme: e.theme, title: e.title, hosts: e.hosts, venue: e.venue, address: e.address, date: e.date, time: e.time, chuppah: e.chuppah, message: e.message, gift: e.gift, dress: e.dress, foot: e.foot, fams: e.fams, nokind: e.nokind, deadline: e.deadline, askKids: e.askKids !== false, askDiet: e.askDiet !== false, photo: !!hasPhoto });
+const pub = (e, hasPhoto) => ({ kind: e.kind, theme: e.theme, title: e.title, hosts: e.hosts, venue: e.venue, address: e.address, date: e.date, time: e.time, chuppah: e.chuppah, message: e.message, gift: e.gift, dress: e.dress, foot: e.foot, fams: e.fams, nokind: e.nokind, pro: false, deadline: e.deadline, askKids: e.askKids !== false, askDiet: e.askDiet !== false, photo: !!hasPhoto });
 
 export class EventRoom {
   constructor(ctx, env) {
@@ -125,11 +125,11 @@ export class EventRoom {
 
     // ---- guests ----
     if (p === "photo" && req.method === "GET") { const ph = this.get(b.og ? "og" : "photo"); if (!ph) return new Response("", { status: 404 }); return new Response(Uint8Array.from(atob(ph), (c) => c.charCodeAt(0)), { headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=300" } }); }
-    if (p === "open") return json({ event: Object.assign(pub(e, this.get("photo")), { og: this.get("ogv") || 0 }) });
+    if (p === "open") return json({ event: Object.assign(pub(e, this.get("photo")), { og: this.get("ogv") || 0, pro: this.gate() && this.prem() }) });
     if (p === "me") {
       const r = this.rows("SELECT * FROM guests WHERE t = ?", String(b.t || ""))[0]; if (!r) return json({ error: "guest" }, 404);
       const tb = e.showTable && r.tbl ? this.rows("SELECT name FROM tables WHERE id = ?", r.tbl)[0] : null;
-      return json({ event: pub(e, this.get("photo")), guest: { name: r.name, invited: r.invited, status: r.status, adults: r.adults, kids: r.kids, diet: r.diet, note: r.note, table: tb ? tb.name : "" } });
+      return json({ event: Object.assign(pub(e, this.get("photo")), { pro: this.gate() && this.prem() }), guest: { name: r.name, invited: r.invited, status: r.status, adults: r.adults, kids: r.kids, diet: r.diet, note: r.note, table: tb ? tb.name : "" } });
     }
     if (p === "rsvp" && req.method === "POST") {
       const st = STATUS.includes(b.status) && b.status ? b.status : null; if (!st) return json({ error: "status" }, 400);

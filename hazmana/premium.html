@@ -37,11 +37,11 @@ a.free{color:var(--acc)}
 </head>
 <body>
 <main>
-  <span class="tag">בקרוב · HaniaHazmana פרימיום</span>
+  <span class="tag">HaniaHazmana פרימיום · זמין עכשיו</span>
   <h1>הזמנה שזזה,<br>עם התמונה שלכם</h1>
-  <p class="sub">לבר ובת מצווה, ברית ויום הולדת. שולחים בוואטסאפ ומעלים לסטטוס.</p>
+  <p class="sub">לחתונה, בר ובת מצווה, ברית, חינה ויום הולדת. שולחים בוואטסאפ, והאורחים מקבלים פתיחה מיוחדת.</p>
 
-  <div class="card" aria-label="דוגמה להזמנה מונפשת">
+  <div class="card" aria-label="דוגמה לפתיחה מונפשת">
     <div class="photo">🎂</div>
     <div>אתם מוזמנים לחגוג עם</div>
     <div class="name">נועה</div>
@@ -50,28 +50,26 @@ a.free{color:var(--acc)}
   </div>
   <p class="note">להמחשה בלבד</p>
 
-  <h2>מה יהיה בפרימיום</h2>
+  <h2>מה כולל הפרימיום</h2>
   <ul>
-    <li><b>✨ פתיחה מונפשת</b>עם תמונה של בעלי השמחה ומוזיקה</li>
-    <li><b>🎬 סרטון לסטטוס</b>אותה הזמנה כסרטון קצר</li>
-    <li><b>🤍 בלי המיתוג שלנו</b>רק האירוע שלכם</li>
+    <li><b>✨ פתיחה מונפשת</b>עם תמונה של בעלי השמחה, שם האירוע והתאריך</li>
     <li><b>💌 כרטיס תודה</b>לשליחה לאורחים אחרי האירוע</li>
+    <li><b>🤍 בלי המיתוג שלנו</b>רק האירוע שלכם</li>
+    <li><b>🎨 כל העיצובים</b>כולל עיצובי הזהב והמנדלה</li>
+    <li><b>📁 ייבוא רשימת מוזמנים</b>מאקסל, CSV או אנשי קשר</li>
+    <li><b>⏰ תזכורות אוטומטיות</b>למי שלא ענה, בימים שתבחרו</li>
+    <li><b>🪑 הושבה חכמה וייצוא</b>וגם יותר מ-50 מוזמנים</li>
+    <li><b>🎬 סרטון לסטטוס, מוזיקה</b>בקרוב</li>
   </ul>
 
   <div class="price">
-    <span class="sub">מחיר השקה מתוכנן</span>
-    <strong>49 ₪</strong>
-    <span class="sub">תשלום חד־פעמי לאירוע</span>
-    <button id="want">אני רוצה את זה</button>
-    <div id="next" hidden>
-      <b>תודה! הפרימיום עוד בבנייה, ולא גובים עכשיו כלום.</b>
-      <p class="sub">כדי שנעדכן אתכם: בטופס בחרו "רעיון לשיפור", כתבו "פרימיום" והשאירו פרטים לחזרה.</p>
-      <a class="btn" id="join" href="https://hania360.com/feedback?app=hazmana" target="_blank" rel="noopener">להצטרפות לרשימת המתנה</a>
-    </div>
+    <span class="sub" id="pl">תשלום חד־פעמי לאירוע</span>
+    <strong id="pp" hidden></strong>
+    <a class="btn" id="go" href="https://hazmana.hania360.com/">ליצירת הזמנה</a>
+    <p class="note">אחרי יצירת ההזמנה, בלשונית סיכום, לוחצים על פרימיום ומשלמים. הוא נפתח מיד לאירוע שלכם.</p>
   </div>
 
-  <p class="note">ההזמנה, אישורי ההגעה, התזכורות וסידור השולחנות נשארים בחינם.<br>
-  <a class="free" href="https://hazmana.hania360.com/">ליצירת הזמנה בחינם</a></p>
+  <p class="note">ההזמנה, אישורי ההגעה, התזכורות הידניות והושבה ידנית נשארים בחינם.</p>
 </main>
 <script>
 // Google Analytics is added by the Worker (on first touch or after a few seconds); wait for it before sending.
@@ -79,8 +77,8 @@ var queue=[],timer=0;
 function flush(){if(!window.gtag)return;while(queue.length)gtag('event',queue.shift());clearInterval(timer);timer=0}
 function track(n){queue.push(n);flush();if(queue.length&&!timer)timer=setInterval(flush,500)}
 track('premium_view');
-document.getElementById('want').onclick=function(){this.hidden=true;document.getElementById('next').hidden=false;track('premium_interest')};
-document.getElementById('join').onclick=function(){track('premium_join')};
+fetch('/api/hz/cfg').then(function(r){return r.json()}).then(function(c){if(c&&c.pp){var el=document.getElementById('pp');el.textContent=c.pp.price+' '+({ILS:'₪',USD:'$',EUR:'€'}[c.pp.cur]||c.pp.cur);el.hidden=false}}).catch(function(){});
+document.getElementById('go').onclick=function(){track('premium_join')};
 </script>
 </body>
 </html>

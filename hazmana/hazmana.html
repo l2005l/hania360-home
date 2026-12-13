@@ -195,6 +195,10 @@ input:focus,select:focus,textarea:focus{outline:3px solid color-mix(in srgb,var(
 @keyframes cf{to{transform:translate(var(--x),var(--y)) rotate(var(--r));opacity:0}}
 .rs{position:relative;overflow:hidden}
 .inv .orn,.inv.olive .orn{letter-spacing:0!important;word-spacing:.7em;text-align:center}.themes .mini .orn{letter-spacing:0!important;word-spacing:.35em}
+.cin{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;cursor:pointer;color:#F4EEDC;background:radial-gradient(120% 80% at 50% 0,#2B2450,#141B33);font-family:var(--serif);transition:opacity .45s}.cin.out{opacity:0}
+.cin>*{opacity:0;animation:cin 1s ease forwards}.cin .cph{width:132px;height:132px;border-radius:50%;object-fit:cover;border:3px solid #E9C46A;display:grid;place-items:center;font-size:56px;background:#ffffff14;animation-delay:.1s}.cin .ct1{font-size:20px;animation-delay:.9s}.cin .ct2{font-size:clamp(38px,12vw,56px);font-weight:900;color:#E9C46A;line-height:1.1;animation-delay:1.6s}.cin .ct3{font-size:24px;animation-delay:2.2s}.cin .ct4{font-size:17px;opacity:0;animation-delay:2.8s;font-family:inherit}.cin .ct5{font-style:normal;font-size:14px;opacity:0;animation-delay:3.6s;font-family:Rubik,system-ui,sans-serif;color:#cfc7b0}
+@keyframes cin{from{opacity:0;transform:translateY(16px) scale(.97)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.cin>*{animation:none;opacity:1}}
 .inv .tsub{font-family:var(--serif);font-size:24px;font-weight:700;color:var(--t-acc,inherit);margin-top:-4px}
 .inv .ft{position:relative;color:var(--t-ink,inherit);text-align:center;padding:22px 4px 2px;margin-top:8px;display:grid;gap:6px;font-family:var(--serif)}.inv .ft::before{content:"";position:absolute;inset:0 0 auto 0;height:14px;background:var(--t-acc,#C9A44C);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='14' viewBox='0 0 28 14'%3E%3Cpath d='M1 13V1h22v9H8V5h10' fill='none' stroke='black' stroke-width='2' stroke-linecap='square'/%3E%3C/svg%3E") round;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='14' viewBox='0 0 28 14'%3E%3Cpath d='M1 13V1h22v9H8V5h10' fill='none' stroke='black' stroke-width='2' stroke-linecap='square'/%3E%3C/svg%3E") round}.inv .ft .fh{font-size:24px;font-weight:800}.inv .ft .fn{display:flex;gap:4px 26px;justify-content:center;flex-wrap:wrap;font-size:18px;font-weight:700;opacity:.92}
 .qo{position:fixed;inset:0;z-index:50;background:rgba(20,16,26,.72);display:grid;place-items:center;padding:16px}.qc{background:var(--surface);border-radius:22px;padding:20px;display:grid;gap:12px;width:min(100%,420px);max-height:92vh;overflow:auto;text-align:center}.qc h2{margin:0;font-size:24px}.qtxt{white-space:pre-wrap;text-align:start;font:inherit;font-size:14.5px;background:var(--bg);border-radius:14px;padding:12px;margin:0;max-height:34vh;overflow:auto}.qbar{height:6px;border-radius:9px;background:var(--line);overflow:hidden}.qbar i{display:block;height:100%;background:var(--ok)}
@@ -421,14 +425,26 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
     var cols = ["#F2B35E", "#E8708A", "#7FB3D5", "#8FC49A", "#B79BD6", "#F7D23E"];
     for (var i = 0; i < 28; i++) { var c = el("span", { class: "cf", style: "background:" + cols[i % cols.length] + ";--x:" + Math.round((Math.random() - .5) * 320) + "px;--y:" + Math.round(120 + Math.random() * 260) + "px;--r:" + Math.round(Math.random() * 720) + "deg;animation-delay:" + Math.round(Math.random() * 150) + "ms" }); box.append(c); setTimeout(function (x) { return function () { x.remove(); }; }(c), 2000); }
   }
+  // Premium opening: the hosts' photo (or a symbol), "you are invited", then the name, one gentle sequence; tap to skip.
+  function cinematic(id, ev, done) {
+    var th = themeOf(ev.theme), names = splitTitle(ev.title || "האירוע שלנו"), fin = false;
+    var wrap = el("div", { class: "cin", role: "button", tabindex: "0", "aria-label": "לפתוח את ההזמנה" }, [
+      ev.photo ? el("img", { class: "cph", src: "/api/hz/photo?e=" + id, alt: "" }) : el("div", { class: "cph sym", text: th[4].split(" ")[0] || "✦" }),
+      el("div", { class: "ct1", text: "אתם מוזמנים" }), el("div", { class: "ct2", text: names[0] }), names[1] ? el("div", { class: "ct3", text: names[1] }) : null,
+      el("div", { class: "ct4", text: ev.date ? dateLine(ev.date) : "" }), el("em", { class: "ct5", text: "לחצו להמשך" })]);
+    function go() { if (fin) return; fin = true; wrap.classList.add("out"); setTimeout(done, 450); }
+    wrap.addEventListener("click", go); wrap.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") go(); });
+    setTimeout(go, 6500); show([wrap]);
+  }
   function guestView(id, t) {
     show([el("p", { class: "note", text: "טוענים את ההזמנה…" })]);
     api(t ? "me" : "open", null, t ? { e: id, t: t } : { e: id }).then(function (j) {
       document.title = (j.event.title || "הזמנה") + " · הזמנה";
       $("app").firstElementChild.hidden = true;
-      var ev = j.event, all = function (anim) { var n = [invitation(id, ev), answerForm(id, ev, j.guest || null, t), el("p", { class: "note", style: "text-align:center" }, ["ההזמנה נשלחה עם ", el("a", { href: "/", text: "HaniaHazmana" }), ": הזמנות ואישורי הגעה בחינם"])]; if (anim) n[0].classList.add("rise"); return n; };
+      var ev = j.event, all = function (anim) { var n = [invitation(id, ev), answerForm(id, ev, j.guest || null, t), ev.pro ? null : el("p", { class: "note", style: "text-align:center" }, ["ההזמנה נשלחה עם ", el("a", { href: "/", text: "HaniaHazmana" }), ": הזמנות ואישורי הגעה בחינם"])]; if (anim) n[0].classList.add("rise"); return n; };
       var seen = null, calm = false; try { seen = sessionStorage.getItem("hz.open." + id); calm = matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
       if (seen || calm || ev.theme === "image") return show(all(false));
+      if (ev.pro) return cinematic(id, ev, function () { try { sessionStorage.setItem("hz.open." + id, "1"); } catch (e) {} show(all(true)); });
       var th = themeOf(ev.theme), box = el("div", { class: "env" });
       var b = el("button", { class: "envb", type: "button", style: "--ea:" + (th[5] ? th[3] : th[3]), "aria-label": "לפתוח את ההזמנה" }, [el("strong", { text: "קיבלתם הזמנה" }), el("div", { class: "envbody" }, [el("div", { class: "letter" }, [el("small", { text: "הזמנה ל" }), el("b", { text: ev.title || "האירוע שלנו" })]), el("div", { class: "front" }), el("div", { class: "flap" }), el("div", { class: "seal", text: "♡" })]), el("em", { text: "לחצו על המעטפה כדי לפתוח" })]);
       b.addEventListener("click", function () { box.classList.add("open"); try { sessionStorage.setItem("hz.open." + id, "1"); } catch (e) {} setTimeout(function () { box.classList.add("gone"); }, 1250); setTimeout(function () { show(all(true)); }, 1700); });
@@ -803,7 +819,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
     var bulk = list.length ? el("div", { class: "card" }, [el("button", { class: "btn", type: "button", text: "▶ שליחה לכולם ברצף (" + sendable.length + ")", disabled: sendable.length ? null : "", onclick: function () { queue(sendable, mode, markFor); } }), el("p", { class: "note", text: "וואטסאפ מאפשר לשלוח רק באישור שלכם. כאן עוברים מאורח לאורח בלחיצה אחת לכל אחד, בלי לחפש בשום רשימה." + (list.length > sendable.length ? " " + (list.length - sendable.length) + " בלי טלפון ידלגו." : "") })]) : null;
     var filt = reminder ? el("div", { class: "chips" }, RFS.map(function (o) { return el("button", { type: "button", "aria-pressed": String(rf === o[0]), onclick: function () { ls("hz.rf." + ID, o[0]); paintAdmin(); } }, [o[1]]); })) : null;
     var auto = reminder ? remindCard() : null;
-    return [el("div", { class: "chips" }, [["invite", "💌 הזמנה"], ["remind", "🔔 תזכורת למי שלא ענה"], ["thanks", "🙏 תודה שבאתם"]].map(function (o) { return el("button", { type: "button", "aria-pressed": String(mode === o[0]), onclick: function () { ls("hz.mode." + ID, o[0]); paintAdmin(); } }, [o[1]]); })),
+    return [el("div", { class: "chips" }, [["invite", "💌 הזמנה"], ["remind", "🔔 תזכורת למי שלא ענה"], ["thanks", "🙏 תודה שבאתם"]].map(function (o) { return el("button", { type: "button", "aria-pressed": String(mode === o[0]), onclick: function () { if (o[0] === "thanks" && needPrem("כרטיס תודה לאורחים הוא חלק מהפרימיום.")) return; ls("hz.mode." + ID, o[0]); paintAdmin(); } }, [o[1]]); })),
       el("div", { class: "card" }, [el("h3", { text: reminder ? "נוסח התזכורת" : thanks ? "נוסח התודה" : "נוסח ההודעה" }), tArea, el("p", { class: "note", text: "{שם} מתחלף בשם הפרטי, ו־{קישור} בקישור האישי של כל אורח. כל לחיצה על \"שליחה\" פותחת את הצ׳אט בוואטסאפ עם ההודעה מוכנה, ושולחים." })]),
       auto, filt, bulk,
       el("p", { class: "note", text: reminder ? list.length + " ברשימה (מתוך " + base.length + " שעוד לא ענו או אמרו אולי)." : thanks ? list.length + " אישרו הגעה · " + list.filter(function (g) { return !thx[g.id]; }).length + " עוד לא קיבלו תודה." : G.filter(function (g) { return !g.sent; }).length + " עוד לא נשלחו." }), rows];
