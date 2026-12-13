@@ -35,13 +35,14 @@ function eventOf(b, old) {
   if (b.deadline !== undefined) e.deadline = /^\d{4}-\d{2}-\d{2}$/.test(b.deadline) ? b.deadline : "";
   if (b.message !== undefined) e.message = text(b.message, 900);
   if (b.askKids !== undefined) e.askKids = !!b.askKids;
+  if (b.nokind !== undefined) e.nokind = !!b.nokind;
   if (b.askDiet !== undefined) e.askDiet = !!b.askDiet;
   if (b.showTable !== undefined) e.showTable = !!b.showTable;
   // Days before the event on which the hosts get a nudge to remind guests who have not answered.
   if (b.remind !== undefined) e.remind = (Array.isArray(b.remind) ? b.remind : []).map(Number).filter((n, i, a) => Number.isInteger(n) && n >= 1 && n <= 60 && a.indexOf(n) === i).sort((x, y) => y - x).slice(0, 5);
   return e;
 }
-const pub = (e, hasPhoto) => ({ kind: e.kind, theme: e.theme, title: e.title, hosts: e.hosts, venue: e.venue, address: e.address, date: e.date, time: e.time, chuppah: e.chuppah, message: e.message, gift: e.gift, dress: e.dress, foot: e.foot, fams: e.fams, deadline: e.deadline, askKids: e.askKids !== false, askDiet: e.askDiet !== false, photo: !!hasPhoto });
+const pub = (e, hasPhoto) => ({ kind: e.kind, theme: e.theme, title: e.title, hosts: e.hosts, venue: e.venue, address: e.address, date: e.date, time: e.time, chuppah: e.chuppah, message: e.message, gift: e.gift, dress: e.dress, foot: e.foot, fams: e.fams, nokind: e.nokind, deadline: e.deadline, askKids: e.askKids !== false, askDiet: e.askDiet !== false, photo: !!hasPhoto });
 
 export class EventRoom {
   constructor(ctx, env) {
