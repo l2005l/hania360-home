@@ -194,6 +194,7 @@ input:focus,select:focus,textarea:focus{outline:3px solid color-mix(in srgb,var(
 .cf{position:absolute;top:0;left:50%;width:8px;height:12px;border-radius:2px;pointer-events:none;animation:cf 1.5s ease-out forwards}
 @keyframes cf{to{transform:translate(var(--x),var(--y)) rotate(var(--r));opacity:0}}
 .rs{position:relative;overflow:hidden}
+.inv .tsub{font-family:var(--serif);font-size:24px;font-weight:700;color:var(--t-acc,inherit);margin-top:-4px}
 .inv .ft{position:relative;color:var(--t-ink,inherit);text-align:center;padding:22px 4px 2px;margin-top:8px;display:grid;gap:6px;font-family:var(--serif)}.inv .ft::before{content:"";position:absolute;inset:0 0 auto 0;height:14px;background:var(--t-acc,#C9A44C);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='14' viewBox='0 0 28 14'%3E%3Cpath d='M1 13V1h22v9H8V5h10' fill='none' stroke='black' stroke-width='2' stroke-linecap='square'/%3E%3C/svg%3E") repeat-x;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='14' viewBox='0 0 28 14'%3E%3Cpath d='M1 13V1h22v9H8V5h10' fill='none' stroke='black' stroke-width='2' stroke-linecap='square'/%3E%3C/svg%3E") repeat-x}.inv .ft .fh{font-size:24px;font-weight:800}.inv .ft .fn{display:flex;gap:4px 26px;justify-content:center;flex-wrap:wrap;font-size:18px;font-weight:700;opacity:.92}
 .qo{position:fixed;inset:0;z-index:50;background:rgba(20,16,26,.72);display:grid;place-items:center;padding:16px}.qc{background:var(--surface);border-radius:22px;padding:20px;display:grid;gap:12px;width:min(100%,420px);max-height:92vh;overflow:auto;text-align:center}.qc h2{margin:0;font-size:24px}.qtxt{white-space:pre-wrap;text-align:start;font:inherit;font-size:14.5px;background:var(--bg);border-radius:14px;padding:12px;margin:0;max-height:34vh;overflow:auto}.qbar{height:6px;border-radius:9px;background:var(--line);overflow:hidden}.qbar i{display:block;height:100%;background:var(--ok)}
 @media (prefers-reduced-motion:reduce){.cf{display:none}}
@@ -313,6 +314,13 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
   // =====================================================================================
   // The invitation card, the same for guests, the open link and the hosts' preview.
   // =====================================================================================
+  // "כפיר & תאיר החינה" -> names on one line, the occasion under them ("|" splits by hand)
+  function splitTitle(t) {
+    t = String(t || "").trim(); var m;
+    if (t.indexOf("|") > 0) return t.split("|").map(function (x) { return x.trim(); }).filter(Boolean).slice(0, 2);
+    m = t.match(/^(.+?)\s+((?:ה(?:חינה|חתונה|ברית|בריתה|מסיבה|אירוע|חגיגה)|הבר מצווה|הבת מצווה|הבר-מצווה|הבת-מצווה|שמחת .+|החינה של .+))$/);
+    return m ? [m[1], m[2]] : [t];
+  }
   function footEl(ev) {
     if (!ev.foot && !ev.fams) return null;
     var names = String(ev.fams || "").split(/[,|،\n]+/).map(function (x) { return x.trim(); }).filter(Boolean).slice(0, 4);
@@ -332,7 +340,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
           ev.gift ? giftEl(ev.gift) : null, footEl(ev)])]);
     }
     if (ev.photo) kids.push(el("img", { class: "ph", src: src, alt: "" }));
-    var hideKind = ev.nokind !== undefined ? ev.nokind : /^(mandala|archgold|foil)$/.test(ev.theme), inner = [hideKind ? null : el("div", { class: "kind", text: K[0] + " " + K[1] }), el("h1", { text: ev.title || "האירוע שלנו" }), ev.hosts ? el("div", { class: "hosts", text: ev.hosts }) : null, el("div", { class: "orn", text: themeOf(ev.theme)[4] }),
+    var hideKind = ev.nokind !== undefined ? ev.nokind : /^(mandala|archgold|foil)$/.test(ev.theme), inner = [hideKind ? null : el("div", { class: "kind", text: K[0] + " " + K[1] }), el("h1", { text: splitTitle(ev.title || "האירוע שלנו")[0] }), splitTitle(ev.title)[1] ? el("div", { class: "tsub", text: splitTitle(ev.title)[1] }) : null, ev.hosts ? el("div", { class: "hosts", text: ev.hosts }) : null, el("div", { class: "orn", text: themeOf(ev.theme)[4] }),
       ev.message ? el("div", { class: "msg", text: ev.message }) : null,
       ev.date ? el("div", { class: "when" }, [el("b", { text: dateLine(ev.date) }), el("span", { text: [hebDate(ev.date), ev.time ? "קבלת פנים " + ev.time : "", ev.chuppah ? (ev.kind === "wedding" ? "חופה " : "טקס ") + ev.chuppah : ""].filter(Boolean).join(" · ") })]) : null,
       countdown(ev.date),
