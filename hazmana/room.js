@@ -26,6 +26,8 @@ function eventOf(b, old) {
   if (b.askKids !== undefined) e.askKids = !!b.askKids;
   if (b.askDiet !== undefined) e.askDiet = !!b.askDiet;
   if (b.showTable !== undefined) e.showTable = !!b.showTable;
+  // Days before the event on which the hosts get a nudge to remind guests who have not answered.
+  if (b.remind !== undefined) e.remind = (Array.isArray(b.remind) ? b.remind : []).map(Number).filter((n, i, a) => Number.isInteger(n) && n >= 1 && n <= 60 && a.indexOf(n) === i).sort((x, y) => y - x).slice(0, 5);
   return e;
 }
 const pub = (e, hasPhoto) => ({ kind: e.kind, theme: e.theme, title: e.title, hosts: e.hosts, venue: e.venue, address: e.address, date: e.date, time: e.time, chuppah: e.chuppah, message: e.message, gift: e.gift, dress: e.dress, deadline: e.deadline, askKids: e.askKids !== false, askDiet: e.askDiet !== false, photo: !!hasPhoto });
@@ -52,6 +54,28 @@ export class EventRoom {
     this.ctx.storage.sql.exec("INSERT INTO guests (id, t, name, phone, side, grp, invited, status, adults, kids, diet, note, tbl, sent, upd, src) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', 0, ?, ?)",
       id, t, clean(g.name, 40), phone(g.phone), clean(g.side, 20), clean(g.grp, 30), int(g.invited, 1, 30, 2), STATUS.includes(g.status) ? g.status : "", int(g.adults, 0, 30, 0), int(g.kids, 0, 30, 0), clean(g.diet, 40), text(g.note, 300), Date.now(), src || "list");
     return id;
+  }
+
+  /** Next reminder day: the alarm wakes the hosts' phones once the day arrives (about 09:00 in Israel). */
+  schedule() {
+    const e = this.get("event") || {}, st = this.ctx.storage;
+    if (!e.date || !(e.remind || []).length) { st.deleteAlarm(); return; }
+    const fired = this.get("fired") || [], base = Date.parse(e.date + "T07:00:00Z"), now = Date.now();
+    const times = e.remind.filter((d) => !fired.includes(e.date + ":" + d)).map((d) => base - d * 864e5).filter((t) => t > now - 864e5);
+    if (!times.length) { st.deleteAlarm(); return; }
+    st.setAlarm(Math.max(Math.min(...times), now + 5000));
+  }
+
+  async alarm() {
+    const e = this.get("event") || {}; if (!e.date) return;
+    const fired = this.get("fired") || [], base = Date.parse(e.date + "T07:00:00Z"), now = Date.now(); let due = false;
+    for (const d of e.remind || []) { const key = e.date + ":" + d, t = base - d * 864e5; if (fired.includes(key) || t > now) continue; fired.push(key); if (now - t < 864e5) due = true; }
+    this.put("fired", fired.slice(-40));
+    if (due && Date.parse(e.date + "T23:59:00Z") > now) {
+      const n = this.rows("SELECT COUNT(*) AS n FROM guests WHERE status IS NULL OR status = '' OR status = 'maybe'")[0].n;
+      if (n > 0) await this.notifyHosts("🔔 " + n + " אורחים עוד לא ענו. הגיע הזמן לשלוח תזכורת");
+    }
+    this.schedule();
   }
 
   async notifyHosts(line) {
@@ -104,7 +128,7 @@ export class EventRoom {
     // ---- hosts ----
     if (!admin) return json({ error: "key" }, 403);
     if (p === "admin") return json(this.all());
-    if (p === "event" && req.method === "POST") { this.put("event", eventOf(b.event || {}, e)); return json({ ok: true, event: this.get("event") }); }
+    if (p === "event" && req.method === "POST") { this.put("event", eventOf(b.event || {}, e)); this.schedule(); return json({ ok: true, event: this.get("event") }); }
     if (p === "upload" && req.method === "POST") {
       if (!b.jpeg) { sql.exec("DELETE FROM meta WHERE k = 'photo'"); return json({ ok: true }); }
       if (typeof b.jpeg !== "string" || b.jpeg.length > 1500000 || !/^[A-Za-z0-9+/=]+$/.test(b.jpeg)) return json({ error: "photo" }, 400);
