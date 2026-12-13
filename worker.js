@@ -520,7 +520,7 @@ async function invitationPage(env, url, id) {
   if (ev) {
     const d = ev.date ? new Date(ev.date + "T12:00:00") : null, when = d ? ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"][d.getDay()] + ", " + d.getDate() + "." + (d.getMonth() + 1) + "." + d.getFullYear() : "";
     const desc = [when && "יום " + when, ev.time, ev.venue].filter(Boolean).join(" · ") + " · לחצו לפרטים ולאישור הגעה";
-    const img = ev.photo ? "https://hazmana.hania360.com/api/hz/photo?e=" + id : "https://hania360.com/og/hazmana.jpg";
+    const img = ev.og ? "https://hazmana.hania360.com/api/hz/photo?e=" + id + "&og=1&v=" + ev.og : ev.photo ? "https://hazmana.hania360.com/api/hz/photo?e=" + id : "https://hania360.com/og/hazmana.jpg";
     const tags = '<meta property="og:type" content="website"><meta property="og:site_name" content="HaniaHazmana"><meta property="og:title" content="' + esc("💌 " + (ev.title || "הזמנה")) + '"><meta property="og:description" content="' + esc(desc) + '"><meta property="og:image" content="' + img + '"><meta property="og:url" content="' + esc(url.origin + url.pathname) + '"><meta property="og:locale" content="he_IL"><meta name="twitter:card" content="summary_large_image"><meta name="robots" content="noindex">';
     html = html.replace("</head>", tags + "</head>").replace(/<title>[^<]*<\/title>/, "<title>" + esc((ev.title || "הזמנה") + " · הזמנה") + "</title>");
   }

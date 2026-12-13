@@ -194,6 +194,7 @@ input:focus,select:focus,textarea:focus{outline:3px solid color-mix(in srgb,var(
 .cf{position:absolute;top:0;left:50%;width:8px;height:12px;border-radius:2px;pointer-events:none;animation:cf 1.5s ease-out forwards}
 @keyframes cf{to{transform:translate(var(--x),var(--y)) rotate(var(--r));opacity:0}}
 .rs{position:relative;overflow:hidden}
+.inv .ft{position:relative;background:#121A2B;color:#EBD9A6;text-align:center;padding:22px 14px 16px;display:grid;gap:6px;font-family:var(--serif)}.inv .ft::before{content:"";position:absolute;inset:0 0 auto 0;height:14px;background:#C9A44C;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='14' viewBox='0 0 28 14'%3E%3Cpath d='M1 13V1h22v9H8V5h10' fill='none' stroke='black' stroke-width='2' stroke-linecap='square'/%3E%3C/svg%3E") repeat-x;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='14' viewBox='0 0 28 14'%3E%3Cpath d='M1 13V1h22v9H8V5h10' fill='none' stroke='black' stroke-width='2' stroke-linecap='square'/%3E%3C/svg%3E") repeat-x}.inv .ft .fh{font-size:24px;font-weight:800}.inv .ft .fn{display:flex;gap:6px 28px;justify-content:center;flex-wrap:wrap;font-size:19px;font-weight:700}
 .qo{position:fixed;inset:0;z-index:50;background:rgba(20,16,26,.72);display:grid;place-items:center;padding:16px}.qc{background:var(--surface);border-radius:22px;padding:20px;display:grid;gap:12px;width:min(100%,420px);max-height:92vh;overflow:auto;text-align:center}.qc h2{margin:0;font-size:24px}.qtxt{white-space:pre-wrap;text-align:start;font:inherit;font-size:14.5px;background:var(--bg);border-radius:14px;padding:12px;margin:0;max-height:34vh;overflow:auto}.qbar{height:6px;border-radius:9px;background:var(--line);overflow:hidden}.qbar i{display:block;height:100%;background:var(--ok)}
 @media (prefers-reduced-motion:reduce){.cf{display:none}}
 .step{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;border:1.5px solid var(--line);border-radius:14px;background:var(--bg)}
@@ -312,6 +313,11 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
   // =====================================================================================
   // The invitation card, the same for guests, the open link and the hosts' preview.
   // =====================================================================================
+  function footEl(ev) {
+    if (!ev.foot && !ev.fams) return null;
+    var names = String(ev.fams || "").split(/[,|،\n]+/).map(function (x) { return x.trim(); }).filter(Boolean).slice(0, 4);
+    return el("div", { class: "ft" }, [ev.foot ? el("div", { class: "fh", text: ev.foot }) : null, names.length ? el("div", { class: "fn" }, names.map(function (n) { return el("span", { text: n }); })) : null]);
+  }
   function invitation(id, ev) {
     var K = KINDS[ev.kind] || KINDS.other, maps = ev.address || ev.venue;
     var kids = [];
@@ -323,7 +329,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
         el("div", { class: "in" }, [
           el("div", { class: "go" }, [maps ? el("a", { href: "https://waze.com/ul?q=" + encodeURIComponent(maps) + "&navigate=yes", target: "_blank", rel: "noopener", text: "🚗 Waze" }) : null, maps ? el("a", { href: "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(maps), target: "_blank", rel: "noopener", text: "📍 מפה" }) : null, ev.date ? el("button", { type: "button", text: "📅 ליומן", onclick: function () { ics(ev); } }) : null]),
           ev.dress ? el("div", { class: "note", style: "color:inherit;opacity:.85", text: "קוד לבוש: " + ev.dress }) : null,
-          ev.gift ? giftEl(ev.gift) : null])]);
+          ev.gift ? giftEl(ev.gift) : null]), footEl(ev)]);
     }
     if (ev.photo) kids.push(el("img", { class: "ph", src: src, alt: "" }));
     var inner = [el("div", { class: "kind", text: K[0] + " " + K[1] }), el("h1", { text: ev.title || "האירוע שלנו" }), ev.hosts ? el("div", { class: "hosts", text: ev.hosts }) : null, el("div", { class: "orn", text: themeOf(ev.theme)[4] }),
@@ -334,7 +340,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
       el("div", { class: "go" }, [maps ? el("a", { href: "https://waze.com/ul?q=" + encodeURIComponent(maps) + "&navigate=yes", target: "_blank", rel: "noopener", text: "🚗 Waze" }) : null, maps ? el("a", { href: "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(maps), target: "_blank", rel: "noopener", text: "📍 מפה" }) : null, ev.date ? el("button", { type: "button", text: "📅 ליומן", onclick: function () { ics(ev); } }) : null]),
       ev.dress ? el("div", { class: "note", style: "color:inherit;opacity:.85", text: "קוד לבוש: " + ev.dress }) : null,
       ev.gift ? giftEl(ev.gift) : null];
-    kids.push(el("div", { class: "in" }, inner));
+    kids.push(el("div", { class: "in" }, inner)); kids.push(footEl(ev));
     return el("article", { class: "inv " + (ev.theme === "image" ? "gold" : ev.theme || "gold") }, kids);
   }
   function countdown(d) {
@@ -424,6 +430,29 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
   // =====================================================================================
   // Creating an event.
   // =====================================================================================
+  // ---- link preview picture: the invitation itself, drawn in the browser and kept with the event ----
+  function inlineClone(src) {
+    var c = src.cloneNode(false);
+    if (src.nodeType === 1) { if (/^(script|img|video|iframe)$/i.test(src.tagName)) return document.createComment(""); var cs = getComputedStyle(src), t = ""; for (var i = 0; i < cs.length; i++) t += cs[i] + ":" + cs.getPropertyValue(cs[i]) + ";"; c.setAttribute("style", t); c.removeAttribute("class"); }
+    for (var k = src.firstChild; k; k = k.nextSibling) c.appendChild(inlineClone(k));
+    return c;
+  }
+  function renderPreview(ev, id) {
+    var host = el("div", { style: "position:fixed;left:-9999px;top:0;width:390px;pointer-events:none", "aria-hidden": "true" }), inv = invitation(id, Object.assign({}, ev, { photo: false }));
+    inv.querySelectorAll(".go,.cd,.note,.gift").forEach(function (x) { x.remove(); });
+    host.append(inv); document.body.append(host);
+    var W = 390, H = 400, svg, bg = getComputedStyle(inv).backgroundColor;
+    try { var xml = new XMLSerializer().serializeToString(inlineClone(inv)); svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '"><foreignObject width="' + W + '" height="' + H + '" style="overflow:hidden">' + xml + "</foreignObject></svg>"; } finally { host.remove(); }
+    return new Promise(function (ok, no) {
+      var im = new Image(); im.onload = function () { try { var cv = document.createElement("canvas"); cv.width = 1200; cv.height = 630; var g = cv.getContext("2d"); var sc = 630 / H, w = W * sc; var x0 = (1200 - w) / 2; g.fillStyle = "#fff"; g.fillRect(0, 0, 1200, 630); g.drawImage(im, x0, 0, w, 630); var px = g.getImageData(Math.round(x0) + 6, 315, 1, 1).data; g.fillStyle = "rgb(" + px[0] + "," + px[1] + "," + px[2] + ")"; g.fillRect(0, 0, 1200, 630); g.drawImage(im, x0, 0, w, 630); ok(cv.toDataURL("image/jpeg", 0.82).split(",")[1]); } catch (e) { no(e); } }; im.onerror = no;
+      im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    });
+  }
+  function refreshPreview() {
+    if (!A || !A.event) return;
+    if (A.event.theme === "image") { if (A.og) api("upload", { e: ID, k: KEY, og: true, jpeg: "" }).then(function () { A.og = false; }).catch(function () {}); return; }
+    renderPreview(A.event, ID).then(function (b64) { return api("upload", { e: ID, k: KEY, og: true, jpeg: b64 }); }).then(function () { A.og = true; }).catch(function () {});
+  }
   // ---- premium (activation code per event) ----
   var CFG = { gate: false, free: [], freeGuests: 50, contact: "" }, PRECODE = "";
   fetch("/api/hz/cfg").then(function (r) { return r.json(); }).then(function (j) { if (j && typeof j.gate === "boolean") CFG = j; }).catch(function () {});
@@ -465,7 +494,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
     }
     function paintPv() {
       var o = { kind: ev.kind, theme: ev.theme, message: f.message.value }, sm = SAMPLE[ev.kind] || SAMPLE.other;
-      ["title", "hosts", "date", "time", "chuppah", "venue", "address", "dress", "gift"].forEach(function (k) { o[k] = f[k] ? f[k].value.trim() : ""; });
+      ["title", "hosts", "date", "time", "chuppah", "venue", "address", "dress", "gift", "foot", "fams"].forEach(function (k) { o[k] = f[k] ? f[k].value.trim() : ""; });
       if (!o.title) o.title = sm[0];
       if (!o.date) { var d = new Date(Date.now() + 45 * 864e5); o.date = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); o.time = o.time || "19:30"; o.venue = o.venue || "שם המקום"; }
       pv.replaceChildren(invitation("preview", o));
@@ -478,7 +507,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
     paintKinds(); paintThemes();
     var save = el("button", { class: "btn", type: "button", text: saveLabel, onclick: function () {
       var out = { kind: ev.kind, theme: ev.theme, message: f.message.value, askKids: f.askKids.checked, askDiet: f.askDiet.checked };
-      ["title", "hosts", "date", "time", "chuppah", "venue", "address", "deadline", "dress", "gift"].forEach(function (k) { out[k] = f[k].value.trim(); });
+      ["title", "hosts", "date", "time", "chuppah", "venue", "address", "deadline", "dress", "gift", "foot", "fams"].forEach(function (k) { out[k] = f[k].value.trim(); });
       if (!out.title) { toast("כותבים כותרת, למשל החתונה של נועה ודניאל"); f.title.focus(); return; }
       save.disabled = true; onSave(out).finally(function () { save.disabled = false; });
     } });
@@ -489,6 +518,8 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
       el("label", { class: "f" }, ["נוסח ההזמנה", f.message]), el("div", { class: "f", style: "display:grid;gap:6px" }, [el("small", { style: "font-weight:700;color:var(--muted)", text: "נוסחים מוכנים (לחיצה מחליפה את הנוסח, ואפשר לערוך אחר כך):" }), nus]),
       el("h3", { text: "עיצוב" }), el("p", { class: "note", text: "הראשונים ברשימה מתאימים לסוג האירוע. אפשר לבחור כל עיצוב." }), themes, el("div", { class: "pvw" }, [el("small", { text: "ככה ההזמנה נראית לאורחים (הפרטים מתעדכנים תוך כדי הקלדה)" }), pv]),
       el("div", { class: "row" }, [inp("deadline", "אישור הגעה עד", { type: "date" }), inp("dress", "קוד לבוש (לא חובה)", { maxlength: "60", placeholder: "לבן / חגיגי" })]),
+      el("div", { class: "card", style: "padding:12px;display:grid;gap:8px" }, [el("small", { style: "font-weight:800", text: "שורה תחתונה בהזמנה (לא חובה)" }), el("div", { class: "chips" }, ["נשמח לראותכם", "מצפים לראותכם", "בשמחה ובאהבה", "בברכה"].map(function (t) { return el("button", { type: "button", text: t, onclick: function () { f.foot.value = t; paintPv(); } }); })),
+        inp("foot", "כותרת", { maxlength: "60", placeholder: "נשמח לראותכם" }), inp("fams", "שמות, מופרדים בפסיק", { maxlength: "120", placeholder: "משפחת כהן, משפחת לוי" })]),
       inp("gift", "מתנה (לא חובה): קישור לביט, פייבוקס או מספר", { maxlength: "200", dir: "auto" }),
       el("label", { class: "f", style: "display:flex;gap:8px;align-items:center;color:var(--ink)" }, [f.askKids, "לשאול כמה ילדים מגיעים"]),
       el("label", { class: "f", style: "display:flex;gap:8px;align-items:center;color:var(--ink)" }, [f.askDiet, "לשאול על אוכל (צמחוני, טבעוני, ללא גלוטן)"]),
@@ -516,7 +547,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
   function adminView(id, key) {
     ID = id; KEY = key; $("app").firstElementChild.hidden = false;
     show([el("p", { class: "note", text: "טוענים…" })]);
-    api("admin", null, { e: id, k: key }).then(function (j) { A = j; remember(id, key, j.event.title); paintAdmin(); }).catch(function () { show([el("div", { class: "card" }, [el("h2", { text: "קישור הניהול לא תקין" }), el("p", { class: "note", text: "בודקים שהועתק במלואו." })])]); });
+    api("admin", null, { e: id, k: key }).then(function (j) { A = j; remember(id, key, j.event.title); paintAdmin(); if (!j.og && j.event.theme !== "image") setTimeout(refreshPreview, 900); }).catch(function () { show([el("div", { class: "card" }, [el("h2", { text: "קישור הניהול לא תקין" }), el("p", { class: "note", text: "בודקים שהועתק במלואו." })])]); });
   }
   // Path links, so WhatsApp shows a preview of the event; the older #g-/#o- links still open.
   function link(t) { return location.origin + "/i/" + ID + (t ? "/" + t : ""); }
@@ -968,7 +999,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
       : el("p", { class: "note", text: "יש לכם הזמנה מודפסת או מעוצבת? בוחרים בעיצוב ״🖼️ ההזמנה שלי״ ומעלים אותה, והיא תהיה ההזמנה עצמה." });
     return [tip, el("div", { class: "btns" }, [el("button", { class: "btn ghost", type: "button", text: A.event.theme === "image" ? (A.photo ? "🖼️ החלפת ההזמנה" : "🖼️ העלאת ההזמנה המקורית") : A.photo ? "🖼️ החלפת תמונה" : "🖼️ הוספת תמונה להזמנה", onclick: function () { file.click(); } }), A.photo ? el("button", { class: "btn ghost", type: "button", text: "הסרת התמונה", onclick: function () { api("upload", { e: ID, k: KEY, jpeg: "" }).then(function () { A.photo = false; paintAdmin(); }); } }) : null]), file,
       invitation(ID, ev),
-      eventForm(A.event, function (out) { return api("event", { e: ID, k: KEY, event: out }).then(function (j) { A.event = j.event; remember(ID, KEY, j.event.title); toast("נשמר"); paintAdmin(); }); }, "שמירת השינויים")];
+      eventForm(A.event, function (out) { return api("event", { e: ID, k: KEY, event: out }).then(function (j) { A.event = j.event; remember(ID, KEY, j.event.title); toast("נשמר"); paintAdmin(); setTimeout(refreshPreview, 300); }); }, "שמירת השינויים")];
   }
 
   // ---- hosts' push ----
