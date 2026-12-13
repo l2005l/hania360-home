@@ -194,6 +194,7 @@ input:focus,select:focus,textarea:focus{outline:3px solid color-mix(in srgb,var(
 .cf{position:absolute;top:0;left:50%;width:8px;height:12px;border-radius:2px;pointer-events:none;animation:cf 1.5s ease-out forwards}
 @keyframes cf{to{transform:translate(var(--x),var(--y)) rotate(var(--r));opacity:0}}
 .rs{position:relative;overflow:hidden}
+.qo{position:fixed;inset:0;z-index:50;background:rgba(20,16,26,.72);display:grid;place-items:center;padding:16px}.qc{background:var(--surface);border-radius:22px;padding:20px;display:grid;gap:12px;width:min(100%,420px);max-height:92vh;overflow:auto;text-align:center}.qc h2{margin:0;font-size:24px}.qtxt{white-space:pre-wrap;text-align:start;font:inherit;font-size:14.5px;background:var(--bg);border-radius:14px;padding:12px;margin:0;max-height:34vh;overflow:auto}.qbar{height:6px;border-radius:9px;background:var(--line);overflow:hidden}.qbar i{display:block;height:100%;background:var(--ok)}
 @media (prefers-reduced-motion:reduce){.cf{display:none}}
 .step{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;border:1.5px solid var(--line);border-radius:14px;background:var(--bg)}
 .step b{font-size:16px}
@@ -591,18 +592,50 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
     var G = A.guests, past = !!A.event.date && A.event.date < new Date().toLocaleDateString("en-CA"), mode = ls("hz.mode." + ID) || (past ? "thanks" : "invite");
     if (!TPL_KEY[mode]) mode = "invite";
     var reminder = mode === "remind", thanks = mode === "thanks", thx = {}; try { thx = JSON.parse(ls("hz.thx." + ID) || "{}") || {}; } catch (e) {}
-    var list = reminder ? G.filter(function (g) { return !g.status || g.status === "maybe"; }) : thanks ? G.filter(function (g) { return g.status === "yes"; }).sort(function (a, b) { return (thx[a.id] ? 1 : 0) - (thx[b.id] ? 1 : 0); }) : G.slice().sort(function (a, b) { return (a.sent ? 1 : 0) - (b.sent ? 1 : 0); });
+    var rem = {}; try { rem = JSON.parse(ls("hz.rem." + ID) || "{}") || {}; } catch (e) {}
+    var rf = ls("hz.rf." + ID) || "all", DAY3 = Date.now() - 3 * 864e5;
+    var RFS = [["all", "כל מי שלא ענה"], ["sent", "קיבלו הזמנה ולא ענו"], ["unsent", "עוד לא שלחתי להם"], ["maybe", "אמרו אולי"], ["cool", "בלי תזכורת ב־3 ימים"]];
+    var base = G.filter(function (g) { return !g.status || g.status === "maybe"; });
+    var list = reminder ? base.filter(function (g) { return rf === "sent" ? !g.status && g.sent : rf === "unsent" ? !g.status && !g.sent : rf === "maybe" ? g.status === "maybe" : rf === "cool" ? !(rem[g.id] > DAY3) : true; }) : thanks ? G.filter(function (g) { return g.status === "yes"; }).sort(function (a, b) { return (thx[a.id] ? 1 : 0) - (thx[b.id] ? 1 : 0); }) : G.slice().sort(function (a, b) { return (a.sent ? 1 : 0) - (b.sent ? 1 : 0); });
+    function markFor(g) { if (thanks) { thx[g.id] = Date.now(); ls("hz.thx." + ID, JSON.stringify(thx)); } else if (reminder) { rem[g.id] = Date.now(); ls("hz.rem." + ID, JSON.stringify(rem)); if (!g.sent) markSent(g); } else markSent(g); }
     var tArea = el("textarea", {}); tArea.value = tplFor(mode);
     tArea.addEventListener("input", function () { ls(TPL_KEY[mode] + ID, tArea.value); });
     tArea.addEventListener("change", function () { paintAdmin(); });
     var rows = el("div", { class: "gl" }, list.length ? list.map(function (g) {
-      var sentNow = thanks ? !!thx[g.id] : !!g.sent, mark = function () { if (thanks) { thx[g.id] = Date.now(); ls("hz.thx." + ID, JSON.stringify(thx)); } else markSent(g); };
-      return el("div", { class: "g", style: "cursor:default" }, [el("b", { text: g.name }), g.phone ? el("a", { class: "btn sm wa", href: wa(g, inviteText(g, mode)), target: "_blank", rel: "noopener", text: sentNow && !reminder ? "✓ שוב" : "שליחה", onclick: function (e) { mark(); e.currentTarget.textContent = "✓ נשלח"; } }) : el("button", { class: "btn sm ghost", type: "button", text: "העתקה", onclick: function () { navigator.clipboard.writeText(inviteText(g, mode)).then(function () { mark(); toast(thanks ? "הודעת התודה הועתקה" : "ההודעה עם הקישור האישי הועתקה"); }); } }),
-        el("small", { text: [g.phone || "אין טלפון: מעתיקים ושולחים ידנית", g.sent ? "נשלח " + new Date(g.sent).toLocaleDateString("he-IL") : ""].filter(Boolean).join(" · ") }), pill(g)]);
+      var sentNow = thanks ? !!thx[g.id] : !!g.sent, mark = function () { markFor(g); };
+      return el("div", { class: "g", style: "cursor:default" }, [el("b", { text: g.name }), g.phone ? el("a", { class: "btn sm wa", href: wa(g, inviteText(g, mode)), target: "_blank", rel: "noopener", text: reminder ? (rem[g.id] ? "✓ שוב" : "שליחה") : sentNow ? "✓ שוב" : "שליחה", onclick: function (e) { mark(); e.currentTarget.textContent = "✓ נשלח"; } }) : el("button", { class: "btn sm ghost", type: "button", text: "העתקה", onclick: function () { navigator.clipboard.writeText(inviteText(g, mode)).then(function () { mark(); toast(thanks ? "הודעת התודה הועתקה" : "ההודעה עם הקישור האישי הועתקה"); }); } }),
+        el("small", { text: [g.phone || "אין טלפון: מעתיקים ושולחים ידנית", g.sent ? "הזמנה נשלחה " + new Date(g.sent).toLocaleDateString("he-IL") : "", reminder && rem[g.id] ? "תזכורת נשלחה " + new Date(rem[g.id]).toLocaleDateString("he-IL") : ""].filter(Boolean).join(" · ") }), pill(g)]);
     }) : [el("p", { class: "note", style: "padding:14px", text: reminder ? "כולם ענו! 🎉" : thanks ? "עוד אף אחד לא אישר הגעה." : "מוסיפים מוזמנים בלשונית אורחים." })]);
+    var sendable = list.filter(function (g) { return g.phone; });
+    var bulk = list.length ? el("div", { class: "card" }, [el("button", { class: "btn", type: "button", text: "▶ שליחה לכולם ברצף (" + sendable.length + ")", disabled: sendable.length ? null : "", onclick: function () { queue(sendable, mode, markFor); } }), el("p", { class: "note", text: "וואטסאפ מאפשר לשלוח רק באישור שלכם. כאן עוברים מאורח לאורח בלחיצה אחת לכל אחד, בלי לחפש בשום רשימה." + (list.length > sendable.length ? " " + (list.length - sendable.length) + " בלי טלפון ידלגו." : "") })]) : null;
+    var filt = reminder ? el("div", { class: "chips" }, RFS.map(function (o) { return el("button", { type: "button", "aria-pressed": String(rf === o[0]), onclick: function () { ls("hz.rf." + ID, o[0]); paintAdmin(); } }, [o[1]]); })) : null;
+    var auto = reminder ? remindCard() : null;
     return [el("div", { class: "chips" }, [["invite", "💌 הזמנה"], ["remind", "🔔 תזכורת למי שלא ענה"], ["thanks", "🙏 תודה שבאתם"]].map(function (o) { return el("button", { type: "button", "aria-pressed": String(mode === o[0]), onclick: function () { ls("hz.mode." + ID, o[0]); paintAdmin(); } }, [o[1]]); })),
       el("div", { class: "card" }, [el("h3", { text: reminder ? "נוסח התזכורת" : thanks ? "נוסח התודה" : "נוסח ההודעה" }), tArea, el("p", { class: "note", text: "{שם} מתחלף בשם הפרטי, ו־{קישור} בקישור האישי של כל אורח. כל לחיצה על \"שליחה\" פותחת את הצ׳אט בוואטסאפ עם ההודעה מוכנה, ושולחים." })]),
-      el("p", { class: "note", text: reminder ? list.length + " עוד לא ענו או אמרו אולי." : thanks ? list.length + " אישרו הגעה · " + list.filter(function (g) { return !thx[g.id]; }).length + " עוד לא קיבלו תודה." : G.filter(function (g) { return !g.sent; }).length + " עוד לא נשלחו." }), rows];
+      auto, filt, bulk,
+      el("p", { class: "note", text: reminder ? list.length + " ברשימה (מתוך " + base.length + " שעוד לא ענו או אמרו אולי)." : thanks ? list.length + " אישרו הגעה · " + list.filter(function (g) { return !thx[g.id]; }).length + " עוד לא קיבלו תודה." : G.filter(function (g) { return !g.sent; }).length + " עוד לא נשלחו." }), rows];
+  }
+
+  // Reminder days: on the day the hosts' phones get a nudge; sending itself stays a tap per guest.
+  function remindCard() {
+    var cur = A.event.remind || [], OPTS = [[14, "שבועיים לפני"], [7, "שבוע לפני"], [3, "3 ימים לפני"], [1, "יום לפני"]];
+    return el("div", { class: "card" }, [el("h3", { text: "⏰ תזכורות אוטומטיות" }),
+      el("p", { class: "note", text: A.event.date ? "בימים שתבחרו תגיע אליכם התראה בטלפון: \"N אורחים עוד לא ענו\". לוחצים עליה ושולחים לכולם ברצף." : "קודם קובעים תאריך לאירוע (בלשונית הפרטים)." }),
+      el("div", { class: "chips" }, OPTS.map(function (o) { var on = cur.indexOf(o[0]) >= 0; return el("button", { type: "button", "aria-pressed": String(on), onclick: function () { var nx = on ? cur.filter(function (d) { return d !== o[0]; }) : cur.concat([o[0]]); api("event", { e: ID, k: KEY, event: { remind: nx } }).then(function (j) { A.event = j.event; toast(nx.length ? "התזכורות נשמרו" : "התזכורות כבויות"); paintAdmin(); }); } }, [(on ? "✓ " : "") + o[1]]); })),
+      el("button", { class: "btn ghost", type: "button", text: "🔔 להפעיל התראות בטלפון הזה", onclick: hostPush })]);
+  }
+  // Walk through guests one by one: each tap opens that guest's chat with the message ready.
+  function queue(list, mode, markFor) {
+    var i = 0, sentN = 0, ov = el("div", { class: "qo", role: "dialog", "aria-label": "שליחה ברצף" });
+    function close() { ov.remove(); paintAdmin(); }
+    function paintQ() {
+      if (i >= list.length) { ov.replaceChildren(el("div", { class: "qc" }, [el("div", { style: "font-size:54px", text: "🎉" }), el("h2", { text: "סיימתם" }), el("p", { text: "נפתחו " + sentN + " הודעות." }), el("button", { class: "btn", type: "button", text: "סגירה", onclick: close })])); return; }
+      var g = list[i], txt = inviteText(g, mode);
+      ov.replaceChildren(el("div", { class: "qc" }, [el("small", { text: (i + 1) + " מתוך " + list.length }), el("div", { class: "qbar" }, [el("i", { style: "width:" + Math.round(i / list.length * 100) + "%" })]), el("h2", { text: g.name }), el("pre", { class: "qtxt", text: txt }),
+        el("a", { class: "btn", href: wa(g, txt), target: "_blank", rel: "noopener", text: "💬 פתיחה בוואטסאפ", onclick: function () { markFor(g); sentN++; i++; setTimeout(paintQ, 250); } }),
+        el("button", { class: "btn ghost", type: "button", text: "דילוג", onclick: function () { i++; paintQ(); } }), el("button", { class: "btn ghost", type: "button", text: "עצירה", onclick: close })]));
+    }
+    document.body.append(ov); paintQ();
   }
 
   // ---- tables ----
