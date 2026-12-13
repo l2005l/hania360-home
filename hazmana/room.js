@@ -219,6 +219,15 @@ async function redeemCode(env, code, eventId) {
   const r = await env.HAZMANA.get(env.HAZMANA.idFromName("c:registry")).fetch("https://e/claim", { method: "POST", body: JSON.stringify({ serial, e: eventId }) });
   return r.ok ? { ok: true } : { error: "used", status: 409 };
 }
+// ---- PayPal (optional): the whole thing is off until PAYPAL_CLIENT_ID, PAYPAL_SECRET and HZ_PRICE are set ----
+const ppOn = (env) => !!(env.PAYPAL_CLIENT_ID && env.PAYPAL_SECRET && Number(env.HZ_PRICE) > 0);
+const ppBase = (env) => env.PAYPAL_API || (env.PAYPAL_ENV === "sandbox" ? "https://api-m.sandbox.paypal.com" : "https://api-m.paypal.com");
+const ppCur = (env) => String(env.HZ_CURRENCY || "ILS").toUpperCase().slice(0, 3);
+const ppPrice = (env) => Number(env.HZ_PRICE).toFixed(2);
+async function ppToken(env) {
+  const r = await fetch(ppBase(env) + "/v1/oauth2/token", { method: "POST", headers: { authorization: "Basic " + btoa(env.PAYPAL_CLIENT_ID + ":" + env.PAYPAL_SECRET), "content-type": "application/x-www-form-urlencoded" }, body: "grant_type=client_credentials" });
+  const j = await r.json().catch(() => ({})); return r.ok ? j.access_token : null;
+}
 export async function hazmanaApi(req, env, url) {
   if (!env.HAZMANA) return json({ error: "not configured" }, 503);
   const stub = (id) => env.HAZMANA.get(env.HAZMANA.idFromName("e:" + id));
@@ -237,7 +246,27 @@ export async function hazmanaApi(req, env, url) {
     const used = await env.HAZMANA.get(env.HAZMANA.idFromName("c:registry")).fetch("https://e/claim?peek=1", { method: "POST", body: JSON.stringify({ serial, e: "peek", peek: true }) });
     return json({ ok: used.ok }, used.ok ? 200 : 409);
   }
-  if (url.pathname === "/api/hz/cfg") return json({ gate: !!env.HZ_CODE_SECRET, free: FREE_THEMES, freeGuests: FREE_GUESTS, contact: String(env.HZ_CONTACT || "").replace(/\D/g, "").slice(0, 15) });
+  if (url.pathname === "/api/hz/cfg") return json({ pp: ppOn(env) ? { id: env.PAYPAL_CLIENT_ID, cur: ppCur(env), price: ppPrice(env) } : null, gate: !!env.HZ_CODE_SECRET, free: FREE_THEMES, freeGuests: FREE_GUESTS, contact: String(env.HZ_CONTACT || "").replace(/\D/g, "").slice(0, 15) });
+  if ((url.pathname === "/api/hz/pp/create" || url.pathname === "/api/hz/pp/capture") && req.method === "POST") {
+    const b = await req.json().catch(() => ({})); if (!ppOn(env) || !okId(b.e)) return json({ error: "off" }, 503);
+    const chk = await stub(b.e).fetch("https://e/admin?e=" + b.e + "&k=" + encodeURIComponent(b.k || "")); if (!chk.ok) return json({ error: "key" }, 403);
+    const tok = await ppToken(env); if (!tok) return json({ error: "paypal" }, 502);
+    const H = { authorization: "Bearer " + tok, "content-type": "application/json" };
+    if (url.pathname.endsWith("/create")) {
+      const r = await fetch(ppBase(env) + "/v2/checkout/orders", { method: "POST", headers: H, body: JSON.stringify({ intent: "CAPTURE", purchase_units: [{ custom_id: b.e, description: "HaniaHazmana Premium", amount: { currency_code: ppCur(env), value: ppPrice(env) } }] }) });
+      const j = await r.json().catch(() => ({})); return r.ok && j.id ? json({ id: j.id }) : json({ error: "paypal" }, 502);
+    }
+    const oid = String(b.order || ""); if (!/^[A-Za-z0-9]{8,40}$/.test(oid)) return json({ error: "order" }, 400);
+    let r = await fetch(ppBase(env) + "/v2/checkout/orders/" + oid + "/capture", { method: "POST", headers: H, body: "{}" });
+    if (r.status === 422) r = await fetch(ppBase(env) + "/v2/checkout/orders/" + oid, { headers: H }); // already captured (double tap): read it back
+    const j = await r.json().catch(() => ({})), pu = (j.purchase_units || [])[0] || {}, cap = ((pu.payments || {}).captures || [])[0] || {};
+    const paid = j.status === "COMPLETED" && cap.status === "COMPLETED" && cap.custom_id === b.e && cap.amount && cap.amount.currency_code === ppCur(env) && Number(cap.amount.value) >= Number(ppPrice(env));
+    if (!paid) return json({ error: "unpaid" }, 402);
+    const claim = await env.HAZMANA.get(env.HAZMANA.idFromName("c:registry")).fetch("https://e/claim", { method: "POST", body: JSON.stringify({ serial: "pp" + oid, e: b.e }) });
+    if (!claim.ok) return json({ error: "used" }, 409);
+    await stub(b.e).fetch("https://e/grant", { method: "POST", body: "{}" });
+    return json({ ok: true });
+  }
   if (url.pathname === "/api/hz/redeem" && req.method === "POST") {
     const b = await req.json().catch(() => ({})); if (!okId(b.e)) return json({ error: "event" }, 400);
     const chk = await stub(b.e).fetch("https://e/admin?e=" + b.e + "&k=" + encodeURIComponent(b.k || ""));

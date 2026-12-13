@@ -463,10 +463,26 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
     renderPreview(A.event, ID).then(function (b64) { return api("upload", { e: ID, k: KEY, og: true, jpeg: b64 }); }).then(function () { A.og = true; }).catch(function () {});
   }
   // ---- premium (activation code per event) ----
-  var CFG = { gate: false, free: [], freeGuests: 50, contact: "" }, PRECODE = "";
+  var CFG = { gate: false, free: [], freeGuests: 50, contact: "", pp: null }, PRECODE = "";
   fetch("/api/hz/cfg").then(function (r) { return r.json(); }).then(function (j) { if (j && typeof j.gate === "boolean") CFG = j; }).catch(function () {});
   function isPrem() { return A ? !!A.premium : !CFG.gate; }
   function themeLocked(id, adminCtx) { var g = adminCtx ? A.gate : CFG.gate, fr = adminCtx ? A.freeThemes : CFG.free; if (!g || (fr || []).indexOf(id) >= 0) return false; return adminCtx ? !A.premium : !PRECODE; }
+  function ppBox(adminCtx, ok) {
+    var box = el("div", { style: "display:grid;gap:8px;min-height:0" });
+    if (!CFG.pp) return null;
+    if (!adminCtx) { box.append(el("p", { class: "note", text: "אפשר לשלם ב-PayPal אחרי שיוצרים את ההזמנה: נכנסים ללשונית סיכום ובוחרים פרימיום." })); return box; }
+    var price = CFG.pp.price + " " + ({ ILS: "₪", USD: "$", EUR: "€" }[CFG.pp.cur] || CFG.pp.cur);
+    box.append(el("b", { text: "פרימיום לאירוע הזה: " + price }), el("div", { id: "ppb" }));
+    function mount() {
+      if (!window.paypal || !document.getElementById("ppb")) return;
+      window.paypal.Buttons({ style: { layout: "vertical", shape: "pill", height: 42, label: "pay" },
+        createOrder: function () { return api("pp/create", { e: ID, k: KEY }).then(function (j) { return j.id; }); },
+        onApprove: function (d) { return api("pp/capture", { e: ID, k: KEY, order: d.orderID }).then(function () { return api("admin", null, { e: ID, k: KEY }); }).then(function (j) { A = j; ok(); }).catch(function () { toast("התשלום לא אושר. אם חויבתם, כתבו לנו."); }); },
+        onError: function () { toast("שגיאה בתשלום, אפשר לנסות שוב"); } }).render("#ppb");
+    }
+    if (window.paypal) setTimeout(mount, 0); else { var sc = document.createElement("script"); sc.src = "https://www.paypal.com/sdk/js?client-id=" + encodeURIComponent(CFG.pp.id) + "&currency=" + encodeURIComponent(CFG.pp.cur) + "&intent=capture&locale=he_IL"; sc.onload = mount; sc.onerror = function () { box.replaceChildren(); }; document.head.append(sc); }
+    return box;
+  }
   function premiumDialog(why, adminCtx, done) {
     var o = el("div", { class: "qo", role: "dialog" }), c = el("div", { class: "qc" }); o.append(c);
     var code = el("input", { placeholder: "XXXX-XXXX-XXXX", dir: "ltr", style: "text-align:center;letter-spacing:2px;font-size:20px;text-transform:uppercase", "aria-label": "קוד פרימיום", maxlength: "16" });
@@ -474,6 +490,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
     function close() { o.remove(); }
     c.append(el("h2", { text: "✨ פרימיום" }), el("p", { class: "note", text: why }),
       el("ul", { style: "text-align:start;margin:0;padding-inline-start:20px;line-height:1.7;font-size:14.5px" }, ["כל העיצובים", "ייבוא מקובץ אקסל, CSV או אנשי קשר", "תזכורות אוטומטיות למי שלא ענה", "הושבה חכמה וייצוא לאקסל", "יותר מ-" + (adminCtx ? A.freeGuests : CFG.freeGuests) + " מוזמנים"].map(function (t) { return el("li", { text: t }); })),
+      ppBox(adminCtx, function () { close(); toast("התשלום התקבל, הפרימיום נפתח"); if (done) done(); }),
       code,
       el("button", { class: "btn", type: "button", text: "הפעלה", onclick: function (e) {
         var btn = e.currentTarget, v = code.value.trim(); if (!v) { code.focus(); return; } btn.disabled = true;
