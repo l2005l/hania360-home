@@ -30,7 +30,7 @@ function eventOf(b, old) {
   const e = Object.assign({}, old || {});
   if (b.kind !== undefined) e.kind = KINDS.includes(b.kind) ? b.kind : "other";
   if (b.theme !== undefined) e.theme = THEMES.includes(b.theme) ? b.theme : "gold";
-  for (const [k, n] of [["title", 60], ["hosts", 120], ["venue", 80], ["address", 120], ["time", 5], ["chuppah", 5], ["gift", 200], ["dress", 60]]) if (b[k] !== undefined) e[k] = clean(b[k], n);
+  for (const [k, n] of [["title", 60], ["hosts", 120], ["venue", 80], ["address", 120], ["time", 5], ["chuppah", 5], ["gift", 200], ["dress", 60], ["foot", 60], ["fams", 120]]) if (b[k] !== undefined) e[k] = clean(b[k], n);
   if (b.date !== undefined) e.date = /^\d{4}-\d{2}-\d{2}$/.test(b.date) ? b.date : "";
   if (b.deadline !== undefined) e.deadline = /^\d{4}-\d{2}-\d{2}$/.test(b.deadline) ? b.deadline : "";
   if (b.message !== undefined) e.message = text(b.message, 900);
@@ -41,7 +41,7 @@ function eventOf(b, old) {
   if (b.remind !== undefined) e.remind = (Array.isArray(b.remind) ? b.remind : []).map(Number).filter((n, i, a) => Number.isInteger(n) && n >= 1 && n <= 60 && a.indexOf(n) === i).sort((x, y) => y - x).slice(0, 5);
   return e;
 }
-const pub = (e, hasPhoto) => ({ kind: e.kind, theme: e.theme, title: e.title, hosts: e.hosts, venue: e.venue, address: e.address, date: e.date, time: e.time, chuppah: e.chuppah, message: e.message, gift: e.gift, dress: e.dress, deadline: e.deadline, askKids: e.askKids !== false, askDiet: e.askDiet !== false, photo: !!hasPhoto });
+const pub = (e, hasPhoto) => ({ kind: e.kind, theme: e.theme, title: e.title, hosts: e.hosts, venue: e.venue, address: e.address, date: e.date, time: e.time, chuppah: e.chuppah, message: e.message, gift: e.gift, dress: e.dress, foot: e.foot, fams: e.fams, deadline: e.deadline, askKids: e.askKids !== false, askDiet: e.askDiet !== false, photo: !!hasPhoto });
 
 export class EventRoom {
   constructor(ctx, env) {
@@ -58,7 +58,7 @@ export class EventRoom {
   guest(r) { return { id: r.id, t: r.t, name: r.name, phone: r.phone, side: r.side, grp: r.grp, invited: r.invited, status: r.status, adults: r.adults, kids: r.kids, diet: r.diet, note: r.note, tbl: r.tbl, sent: r.sent, upd: r.upd, src: r.src }; }
   gate() { return !!this.env.HZ_CODE_SECRET; }
   prem() { return !this.gate() || !!this.get("premium"); }
-  all() { return { premium: this.prem(), gate: this.gate(), freeThemes: FREE_THEMES, freeGuests: FREE_GUESTS, contact: String(this.env.HZ_CONTACT || "").replace(/\D/g, "").slice(0, 15), event: this.get("event"), guests: this.rows("SELECT * FROM guests ORDER BY rowid").map((r) => this.guest(r)), tables: this.rows("SELECT * FROM tables ORDER BY ord, rowid"), photo: !!this.get("photo"), seat: this.get("seat") || {} }; }
+  all() { return { og: !!this.get("ogv"), premium: this.prem(), gate: this.gate(), freeThemes: FREE_THEMES, freeGuests: FREE_GUESTS, contact: String(this.env.HZ_CONTACT || "").replace(/\D/g, "").slice(0, 15), event: this.get("event"), guests: this.rows("SELECT * FROM guests ORDER BY rowid").map((r) => this.guest(r)), tables: this.rows("SELECT * FROM tables ORDER BY ord, rowid"), photo: !!this.get("photo"), seat: this.get("seat") || {} }; }
   count() { return this.rows("SELECT COUNT(*) AS n FROM guests")[0].n; }
 
   addGuest(g, src) {
@@ -123,8 +123,8 @@ export class EventRoom {
     const admin = b.k && b.k === this.get("admin");
 
     // ---- guests ----
-    if (p === "photo" && req.method === "GET") { const ph = this.get("photo"); if (!ph) return new Response("", { status: 404 }); return new Response(Uint8Array.from(atob(ph), (c) => c.charCodeAt(0)), { headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=300" } }); }
-    if (p === "open") return json({ event: pub(e, this.get("photo")) });
+    if (p === "photo" && req.method === "GET") { const ph = this.get(b.og ? "og" : "photo"); if (!ph) return new Response("", { status: 404 }); return new Response(Uint8Array.from(atob(ph), (c) => c.charCodeAt(0)), { headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=300" } }); }
+    if (p === "open") return json({ event: Object.assign(pub(e, this.get("photo")), { og: this.get("ogv") || 0 }) });
     if (p === "me") {
       const r = this.rows("SELECT * FROM guests WHERE t = ?", String(b.t || ""))[0]; if (!r) return json({ error: "guest" }, 404);
       const tb = e.showTable && r.tbl ? this.rows("SELECT name FROM tables WHERE id = ?", r.tbl)[0] : null;
@@ -157,6 +157,11 @@ export class EventRoom {
       if (!this.prem() && nx.remind && nx.remind.length && JSON.stringify(nx.remind) !== JSON.stringify(e.remind || [])) return json({ error: "premium", what: "remind" }, 402);
       this.put("event", nx); this.schedule(); return json({ ok: true, event: this.get("event") }); }
     if (p === "upload" && req.method === "POST") {
+      if (b.og) { // the link preview picture (made in the browser from the invitation itself)
+        if (!b.jpeg) { sql.exec("DELETE FROM meta WHERE k IN ('og', 'ogv')"); return json({ ok: true }); }
+        if (typeof b.jpeg !== "string" || b.jpeg.length > 900000 || !/^[A-Za-z0-9+/=]+$/.test(b.jpeg)) return json({ error: "photo" }, 400);
+        this.put("og", b.jpeg); this.put("ogv", Date.now() % 1e9); return json({ ok: true });
+      }
       if (!b.jpeg) { sql.exec("DELETE FROM meta WHERE k = 'photo'"); return json({ ok: true }); }
       if (typeof b.jpeg !== "string" || b.jpeg.length > 1500000 || !/^[A-Za-z0-9+/=]+$/.test(b.jpeg)) return json({ error: "photo" }, 400);
       this.put("photo", b.jpeg); return json({ ok: true });
