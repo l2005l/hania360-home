@@ -13,6 +13,17 @@ const KINDS = ["wedding", "bar", "bat", "brit", "birthday", "henna", "other"];
 const THEMES = ["gold", "bloom", "night", "kids", "sea", "stars", "emerald", "stone", "marble", "olive", "terra", "water", "minimal", "tallit", "wine", "royal", "garden", "blush", "sand", "pomegranate", "confetti", "balloons", "baby", "lavender", "deco", "sunset", "kraft", "mosaic", "lemons", "wild", "rosegold", "skyline", "peony", "celebrate", "rainbow", "moon", "kites", "lantern", "hennaart", "mandala", "archgold", "foil", "image"];
 const STATUS = ["", "yes", "no", "maybe"];
 const MAX_GUESTS = 1500, MAX_TABLES = 200;
+// Premium is opened per event with a one-time activation code. Until the owner sets HZ_CODE_SECRET everything stays free.
+const FREE_THEMES = THEMES.slice(0, 15).concat("image"), FREE_GUESTS = 50;
+const B32 = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+async function macOf(secret, serial) {
+  const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const d = new Uint8Array(await crypto.subtle.sign("HMAC", k, new TextEncoder().encode("hz1:" + serial)));
+  let o = ""; for (let i = 0; i < 8; i++) o += B32[d[i] % 32]; return o;
+}
+const normCode = (c) => String(c || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+async function checkCode(secret, code) { const c = normCode(code); if (!secret || !/^[A-Z2-9]{12}$/.test(c)) return null; const serial = c.slice(0, 4); return (await macOf(secret, serial)) === c.slice(4) ? serial : null; }
+function safeEq(a, b) { a = String(a || ""); b = String(b || ""); let r = a.length ^ b.length; for (let i = 0; i < Math.max(a.length, b.length); i++) r |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0); return r === 0; }
 const json = (o, s = 200) => Response.json(o, { status: s, headers: { "cache-control": "no-store" } });
 
 function eventOf(b, old) {
@@ -33,8 +44,8 @@ function eventOf(b, old) {
 const pub = (e, hasPhoto) => ({ kind: e.kind, theme: e.theme, title: e.title, hosts: e.hosts, venue: e.venue, address: e.address, date: e.date, time: e.time, chuppah: e.chuppah, message: e.message, gift: e.gift, dress: e.dress, deadline: e.deadline, askKids: e.askKids !== false, askDiet: e.askDiet !== false, photo: !!hasPhoto });
 
 export class EventRoom {
-  constructor(ctx) {
-    this.ctx = ctx;
+  constructor(ctx, env) {
+    this.ctx = ctx; this.env = env || {};
     const sql = ctx.storage.sql;
     sql.exec("CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)");
     sql.exec("CREATE TABLE IF NOT EXISTS guests (id TEXT PRIMARY KEY, t TEXT UNIQUE, name TEXT, phone TEXT, side TEXT, grp TEXT, invited INTEGER, status TEXT, adults INTEGER, kids INTEGER, diet TEXT, note TEXT, tbl TEXT, sent INTEGER, upd INTEGER, src TEXT)");
@@ -45,11 +56,13 @@ export class EventRoom {
   get(k) { const r = this.rows("SELECT v FROM meta WHERE k = ?", k)[0]; return r ? JSON.parse(r.v) : null; }
   put(k, v) { this.ctx.storage.sql.exec("INSERT INTO meta (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v", k, JSON.stringify(v)); }
   guest(r) { return { id: r.id, t: r.t, name: r.name, phone: r.phone, side: r.side, grp: r.grp, invited: r.invited, status: r.status, adults: r.adults, kids: r.kids, diet: r.diet, note: r.note, tbl: r.tbl, sent: r.sent, upd: r.upd, src: r.src }; }
-  all() { return { event: this.get("event"), guests: this.rows("SELECT * FROM guests ORDER BY rowid").map((r) => this.guest(r)), tables: this.rows("SELECT * FROM tables ORDER BY ord, rowid"), photo: !!this.get("photo"), seat: this.get("seat") || {} }; }
+  gate() { return !!this.env.HZ_CODE_SECRET; }
+  prem() { return !this.gate() || !!this.get("premium"); }
+  all() { return { premium: this.prem(), gate: this.gate(), freeThemes: FREE_THEMES, freeGuests: FREE_GUESTS, contact: String(this.env.HZ_CONTACT || "").replace(/\D/g, "").slice(0, 15), event: this.get("event"), guests: this.rows("SELECT * FROM guests ORDER BY rowid").map((r) => this.guest(r)), tables: this.rows("SELECT * FROM tables ORDER BY ord, rowid"), photo: !!this.get("photo"), seat: this.get("seat") || {} }; }
   count() { return this.rows("SELECT COUNT(*) AS n FROM guests")[0].n; }
 
   addGuest(g, src) {
-    if (this.count() >= MAX_GUESTS) return null;
+    if (this.count() >= (this.prem() ? MAX_GUESTS : FREE_GUESTS)) return null;
     const id = "g" + token(8), t = token(10);
     this.ctx.storage.sql.exec("INSERT INTO guests (id, t, name, phone, side, grp, invited, status, adults, kids, diet, note, tbl, sent, upd, src) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', 0, ?, ?)",
       id, t, clean(g.name, 40), phone(g.phone), clean(g.side, 20), clean(g.grp, 30), int(g.invited, 1, 30, 2), STATUS.includes(g.status) ? g.status : "", int(g.adults, 0, 30, 0), int(g.kids, 0, 30, 0), clean(g.diet, 40), text(g.note, 300), Date.now(), src || "list");
@@ -93,10 +106,20 @@ export class EventRoom {
     const sql = this.ctx.storage.sql;
     if (p === "init") {
       if (this.get("event")) return json({ error: "exists" }, 409);
-      this.put("event", eventOf(Object.assign({ theme: "gold", kind: "other", askKids: true, askDiet: true, showTable: false }, b), {})); this.put("admin", b.admin); this.put("id", b.id); this.put("created", Date.now());
+      const ev0 = eventOf(Object.assign({ theme: "gold", kind: "other", askKids: true, askDiet: true, showTable: false }, b), {});
+      if (this.gate() && !FREE_THEMES.includes(ev0.theme) && !b.pre) ev0.theme = "gold";
+      if (this.gate() && !b.pre) delete ev0.remind;
+      this.put("event", ev0); if (b.pre) this.put("premium", true); this.put("admin", b.admin); this.put("id", b.id); this.put("created", Date.now());
       return json({ ok: true });
     }
+    if (p === "claim") { // the registry instance: a code works for one event only
+      const k = "code:" + String(b.serial || ""), u = this.get(k);
+      if (u && u !== b.e) return json({ error: "used" }, 409);
+      if (b.peek) return json({ ok: true });
+      this.put(k, b.e); return json({ ok: true });
+    }
     const e = this.get("event"); if (!e) return json({ error: "event" }, 404);
+    if (p === "grant") { this.put("premium", true); return json({ ok: true }); }
     const admin = b.k && b.k === this.get("admin");
 
     // ---- guests ----
@@ -128,7 +151,11 @@ export class EventRoom {
     // ---- hosts ----
     if (!admin) return json({ error: "key" }, 403);
     if (p === "admin") return json(this.all());
-    if (p === "event" && req.method === "POST") { this.put("event", eventOf(b.event || {}, e)); this.schedule(); return json({ ok: true, event: this.get("event") }); }
+    if (p === "event" && req.method === "POST") {
+      const nx = eventOf(b.event || {}, e);
+      if (!this.prem() && nx.theme !== e.theme && !FREE_THEMES.includes(nx.theme)) return json({ error: "premium", what: "theme" }, 402);
+      if (!this.prem() && nx.remind && nx.remind.length && JSON.stringify(nx.remind) !== JSON.stringify(e.remind || [])) return json({ error: "premium", what: "remind" }, 402);
+      this.put("event", nx); this.schedule(); return json({ ok: true, event: this.get("event") }); }
     if (p === "upload" && req.method === "POST") {
       if (!b.jpeg) { sql.exec("DELETE FROM meta WHERE k = 'photo'"); return json({ ok: true }); }
       if (typeof b.jpeg !== "string" || b.jpeg.length > 1500000 || !/^[A-Za-z0-9+/=]+$/.test(b.jpeg)) return json({ error: "photo" }, 400);
@@ -180,12 +207,44 @@ export class EventRoom {
   }
 }
 
+async function redeemCode(env, code, eventId) {
+  const serial = await checkCode(env.HZ_CODE_SECRET, code);
+  if (!serial) return { error: "code", status: 400 };
+  const r = await env.HAZMANA.get(env.HAZMANA.idFromName("c:registry")).fetch("https://e/claim", { method: "POST", body: JSON.stringify({ serial, e: eventId }) });
+  return r.ok ? { ok: true } : { error: "used", status: 409 };
+}
 export async function hazmanaApi(req, env, url) {
   if (!env.HAZMANA) return json({ error: "not configured" }, 503);
   const stub = (id) => env.HAZMANA.get(env.HAZMANA.idFromName("e:" + id));
+  // Owner only: make activation codes. The owner key is HZ_CODE_SECRET itself; it is typed into the owner page, never stored.
+  if (url.pathname === "/api/hz/mint" && req.method === "POST") {
+    const b = await req.json().catch(() => ({}));
+    if (!env.HZ_CODE_SECRET || !safeEq(b.key, env.HZ_CODE_SECRET)) return json({ error: "key" }, 403);
+    const out = [];
+    for (let i = 0; i < int(b.n, 1, 50, 1); i++) { let serial = ""; const rnd = crypto.getRandomValues(new Uint8Array(4)); for (const x of rnd) serial += B32[x % 32]; const c = serial + (await macOf(env.HZ_CODE_SECRET, serial)); out.push(c.replace(/(.{4})(?=.)/g, "$1-")); }
+    return json({ codes: out });
+  }
+  // Is this code real? (the create form, before an event exists)
+  if (url.pathname === "/api/hz/check" && req.method === "POST") {
+    const b = await req.json().catch(() => ({})); const serial = await checkCode(env.HZ_CODE_SECRET, b.code);
+    if (!serial) return json({ error: "code" }, 400);
+    const used = await env.HAZMANA.get(env.HAZMANA.idFromName("c:registry")).fetch("https://e/claim?peek=1", { method: "POST", body: JSON.stringify({ serial, e: "peek", peek: true }) });
+    return json({ ok: used.ok }, used.ok ? 200 : 409);
+  }
+  if (url.pathname === "/api/hz/cfg") return json({ gate: !!env.HZ_CODE_SECRET, free: FREE_THEMES, freeGuests: FREE_GUESTS, contact: String(env.HZ_CONTACT || "").replace(/\D/g, "").slice(0, 15) });
+  if (url.pathname === "/api/hz/redeem" && req.method === "POST") {
+    const b = await req.json().catch(() => ({})); if (!okId(b.e)) return json({ error: "event" }, 400);
+    const chk = await stub(b.e).fetch("https://e/admin?e=" + b.e + "&k=" + encodeURIComponent(b.k || ""));
+    if (!chk.ok) return json({ error: "key" }, 403);
+    const r = await redeemCode(env, b.code, b.e); if (r.error) return json({ error: r.error }, r.status);
+    await stub(b.e).fetch("https://e/grant", { method: "POST", body: "{}" });
+    return json({ ok: true });
+  }
   if (url.pathname === "/api/hz/new" && req.method === "POST") {
     const b = await req.json().catch(() => null); if (!b) return json({ error: "json" }, 400);
     const id = token(8), admin = token(16);
+    const code = b.code; delete b.code; delete b.pre;
+    if (code) { const pre = await redeemCode(env, code, id); if (pre.error) return json(pre, pre.status); b.pre = true; }
     const r = await stub(id).fetch("https://e/init", { method: "POST", body: JSON.stringify(Object.assign({}, b, { id, admin })) });
     const j = await r.json();
     return json(j.ok ? { id, admin } : j, r.status);

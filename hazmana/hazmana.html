@@ -424,7 +424,31 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
   // =====================================================================================
   // Creating an event.
   // =====================================================================================
+  // ---- premium (activation code per event) ----
+  var CFG = { gate: false, free: [], freeGuests: 50, contact: "" }, PRECODE = "";
+  fetch("/api/hz/cfg").then(function (r) { return r.json(); }).then(function (j) { if (j && typeof j.gate === "boolean") CFG = j; }).catch(function () {});
+  function isPrem() { return A ? !!A.premium : !CFG.gate; }
+  function themeLocked(id, adminCtx) { var g = adminCtx ? A.gate : CFG.gate, fr = adminCtx ? A.freeThemes : CFG.free; if (!g || (fr || []).indexOf(id) >= 0) return false; return adminCtx ? !A.premium : !PRECODE; }
+  function premiumDialog(why, adminCtx, done) {
+    var o = el("div", { class: "qo", role: "dialog" }), c = el("div", { class: "qc" }); o.append(c);
+    var code = el("input", { placeholder: "XXXX-XXXX-XXXX", dir: "ltr", style: "text-align:center;letter-spacing:2px;font-size:20px;text-transform:uppercase", "aria-label": "קוד פרימיום", maxlength: "16" });
+    var phone = adminCtx ? A.contact : CFG.contact;
+    function close() { o.remove(); }
+    c.append(el("h2", { text: "✨ פרימיום" }), el("p", { class: "note", text: why }),
+      el("ul", { style: "text-align:start;margin:0;padding-inline-start:20px;line-height:1.7;font-size:14.5px" }, ["כל העיצובים", "ייבוא מקובץ אקסל, CSV או אנשי קשר", "תזכורות אוטומטיות למי שלא ענה", "הושבה חכמה וייצוא לאקסל", "יותר מ-" + (adminCtx ? A.freeGuests : CFG.freeGuests) + " מוזמנים"].map(function (t) { return el("li", { text: t }); })),
+      code,
+      el("button", { class: "btn", type: "button", text: "הפעלה", onclick: function (e) {
+        var btn = e.currentTarget, v = code.value.trim(); if (!v) { code.focus(); return; } btn.disabled = true;
+        var pr = adminCtx ? api("redeem", { e: ID, k: KEY, code: v }).then(function () { return api("admin", null, { e: ID, k: KEY }); }).then(function (j) { A = j; }) : api("check", { code: v }).then(function () { PRECODE = v; });
+        pr.then(function () { close(); toast("הפרימיום נפתח"); if (done) done(); }).catch(function (er) { btn.disabled = false; toast(er.code === "used" ? "הקוד כבר שומש" : "הקוד לא נכון"); });
+      } }),
+      phone ? el("a", { class: "btn ghost", href: "https://wa.me/972" + phone.replace(/^0/, "").replace(/^972/, "") + "?text=" + encodeURIComponent("שלום, אשמח לקוד פרימיום להזמנה"), target: "_blank", rel: "noopener", text: "💬 לקבלת קוד בוואטסאפ" }) : null,
+      el("button", { class: "btn ghost", type: "button", text: "לא עכשיו", onclick: close }));
+    document.body.append(o);
+  }
+  function needPrem(why, adminCtx) { if (adminCtx === undefined) adminCtx = true; if (!A || A.premium || !A.gate) return false; premiumDialog(why, adminCtx, function () { paintAdmin(); }); return true; }
   function eventForm(ev, onSave, saveLabel) {
+    var adminCtx = !!ev;
     ev = Object.assign({ kind: "wedding", theme: "gold", askKids: true, askDiet: true }, ev || {});
     var f = {};
     var kinds = el("div", { class: "chips", role: "group", "aria-label": "סוג האירוע" });
@@ -436,7 +460,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
       var rec = REC[ev.kind] || [], order = THEMES.slice().sort(function (a, b) { var x = rec.indexOf(a[0]), y = rec.indexOf(b[0]); if (a[0] === "image") return 1; if (b[0] === "image") return -1; return (x < 0 ? 99 : x) - (y < 0 ? 99 : y); });
       themes.replaceChildren.apply(themes, order.map(function (t) {
         var mini = t[0] === "image" ? el("div", { class: "mini", style: "height:78px;border-radius:10px;display:grid;place-items:center;font-size:30px;background:#F1ECE6" }, ["🖼️"]) : el("div", { class: "inv mini " + t[0] }, [el("div", { class: "in" }, [el("div", { class: "orn", text: t[4] }), el("b", { text: (SAMPLE[ev.kind] || SAMPLE.other)[1] })])]);
-        return el("button", { type: "button", "aria-pressed": String(ev.theme === t[0]), "aria-label": "עיצוב " + t[1], onclick: function () { ev.theme = t[0]; paintThemes(); paintPv(); } }, [mini, el("span", { class: "pick" + (rec.indexOf(t[0]) >= 0 && rec.indexOf(t[0]) < 3 ? " rec" : ""), text: t[1] + (rec.indexOf(t[0]) >= 0 && rec.indexOf(t[0]) < 3 ? " ★" : "") })]);
+        return el("button", { type: "button", "aria-pressed": String(ev.theme === t[0]), "aria-label": "עיצוב " + t[1], onclick: function () { if (themeLocked(t[0], adminCtx)) { premiumDialog("העיצוב הזה נפתח בפרימיום. יש לכם קוד?", adminCtx, function () { ev.theme = t[0]; paintThemes(); paintPv(); }); return; } ev.theme = t[0]; paintThemes(); paintPv(); } }, [mini, el("span", { class: "pick" + (rec.indexOf(t[0]) >= 0 && rec.indexOf(t[0]) < 3 ? " rec" : ""), text: (themeLocked(t[0], adminCtx) ? "🔒 " : "") + t[1] + (rec.indexOf(t[0]) >= 0 && rec.indexOf(t[0]) < 3 ? " ★" : "") })]);
       }));
     }
     function paintPv() {
@@ -479,7 +503,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
     show([el("section", { class: "hero" }, [el("h1", { text: "הזמנה מעוצבת ואישורי הגעה, בחינם" }), el("p", { text: "לחתונה, בר ובת מצווה, ברית או יום הולדת. כל אורח מקבל קישור אישי בוואטסאפ ועונה בלחיצה, ואתם רואים מי מגיע, עם כמה אנשים ומה הם אוכלים, ומסדרים שולחנות." })]),
       mine.length ? el("div", { class: "card mine" }, [el("h3", { text: "האירועים שלי" })].concat(mine.map(function (m) { return el("a", { href: "#a-" + m.id + "-" + m.k }, [m.title || "אירוע", el("span", { text: "ניהול ←" })]); }))) : null,
       eventForm(null, function (out) {
-        return api("new", out).then(function (j) { remember(j.id, j.admin, out.title); location.hash = "a-" + j.id + "-" + j.admin; toast("האירוע נוצר! שמרו את הקישור הזה, הוא קישור הניהול שלכם"); }).catch(function () { toast("לא הצלחנו ליצור. מנסים שוב."); });
+        if (PRECODE) out.code = PRECODE; return api("new", out).then(function (j) { remember(j.id, j.admin, out.title); location.hash = "a-" + j.id + "-" + j.admin; toast("האירוע נוצר! שמרו את הקישור הזה, הוא קישור הניהול שלכם"); }).catch(function () { toast("לא הצלחנו ליצור. מנסים שוב."); });
       }, "✨ יצירת ההזמנה"),
       el("p", { class: "note", text: "בלי הרשמה ובלי תשלום. קישור הניהול נשמר בטלפון הזה; כדאי לשלוח אותו גם לבן/בת הזוג." }),
       el("p", { class: "note" }, [el("a", { href: "/premium", text: "✨ בקרוב בפרימיום: הזמנה מונפשת עם תמונה" })])]);
@@ -502,12 +526,19 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
     G.forEach(function (g) { s[g.status || "none"]++; s.heads += heads(g); if (g.status === "yes") s.kids += g.kids || 0; s.invited += g.status === "yes" ? heads(g) : g.status === "no" ? 0 : g.invited || 0; if (g.status === "yes" && g.diet) s.diet[g.diet] = (s.diet[g.diet] || 0) + (g.adults || 1); if (g.sent) s.sent++; });
     return s;
   }
-  function saveGuests(body) { return api("guests", Object.assign({ e: ID, k: KEY }, body)).then(function (j) { A.guests = j.guests; A.tables = j.tables; return j; }); }
+  function saveGuests(body) { return api("guests", Object.assign({ e: ID, k: KEY }, body)).then(function (j) { A.guests = j.guests; A.tables = j.tables; if (body.add && j.added && j.added.length < body.add.length && A.gate && !A.premium) setTimeout(function () { premiumDialog("במסלול החינמי אפשר עד " + A.freeGuests + " מוזמנים. " + (body.add.length - j.added.length) + " לא נוספו.", true, function () { paintAdmin(); }); }, 400); return j; }); }
   function paintAdmin() {
     var tabs = [["sum", "📊 סיכום"], ["guests", "👥 אורחים"], ["send", "💌 שליחה"], ["tables", "🪑 שולחנות"], ["inv", "✏️ ההזמנה"]];
     var nav = el("nav", { class: "tabs", role: "tablist" }, tabs.map(function (t) { return el("button", { type: "button", role: "tab", "aria-selected": String(TAB === t[0]), onclick: function () { TAB = t[0]; sel = null; paintAdmin(); } }, [t[1]]); }));
     var body = TAB === "sum" ? sumTab() : TAB === "guests" ? guestsTab() : TAB === "send" ? sendTab() : TAB === "tables" ? tablesTab() : invTab();
+    if (TAB === "sum") body.push(premCard());
     show([el("h2", { style: "margin:0;font-family:var(--serif);font-size:26px", text: A.event.title || "האירוע" }), nav].concat(body));
+  }
+  function premCard() {
+    if (!A.gate) return null;
+    if (A.premium) return el("div", { class: "card" }, [el("h3", { text: "✨ פרימיום פעיל" }), el("p", { class: "note", text: "כל העיצובים, ייבוא מקובץ, תזכורות אוטומטיות, הושבה חכמה ואורחים ללא הגבלה פתוחים לאירוע הזה." })]);
+    return el("div", { class: "card" }, [el("h3", { text: "✨ פרימיום" }), el("p", { class: "note", text: "במסלול החינמי: עד " + A.freeGuests + " מוזמנים, עיצובים בסיסיים, ללא ייבוא קבצים, תזכורות אוטומטיות והושבה חכמה." }),
+      el("button", { class: "btn", type: "button", text: "יש לי קוד פרימיום", onclick: function () { premiumDialog("מזינים את הקוד שקיבלתם והכול נפתח לאירוע הזה.", true, function () { paintAdmin(); }); } })]);
   }
   function sumTab() {
     var s = stats(), G = A.guests, n = G.length || 1;
@@ -635,6 +666,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
     paint(); document.body.append(o);
   }
   function pickFile(defGrp) {
+    if (needPrem("ייבוא מקובץ הוא חלק מהפרימיום. אפשר להמשיך להדביק רשימה בחינם.")) return;
     var inp = el("input", { type: "file", accept: ".csv,.tsv,.txt,.xlsx,.vcf,text/csv,text/vcard,text/x-vcard,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", style: "display:none" });
     inp.addEventListener("change", function () { var f = inp.files[0]; if (!f) return; readFile(f).then(function (L) { if (!L.length) { toast("לא מצאנו שמות בקובץ"); return; } importPreview(L, defGrp); }).catch(function (e) { toast(e && e.message === "xls" ? "קובץ xls ישן: שמרו מאקסל כ-xlsx או CSV" : "לא הצלחנו לקרוא את הקובץ"); }); });
     document.body.append(inp); inp.click(); setTimeout(function () { inp.remove(); }, 60000);
@@ -722,7 +754,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
     var cur = A.event.remind || [], OPTS = [[14, "שבועיים לפני"], [7, "שבוע לפני"], [3, "3 ימים לפני"], [1, "יום לפני"]];
     return el("div", { class: "card" }, [el("h3", { text: "⏰ תזכורות אוטומטיות" }),
       el("p", { class: "note", text: A.event.date ? "בימים שתבחרו תגיע אליכם התראה בטלפון: \"N אורחים עוד לא ענו\". לוחצים עליה ושולחים לכולם ברצף." : "קודם קובעים תאריך לאירוע (בלשונית הפרטים)." }),
-      el("div", { class: "chips" }, OPTS.map(function (o) { var on = cur.indexOf(o[0]) >= 0; return el("button", { type: "button", "aria-pressed": String(on), onclick: function () { var nx = on ? cur.filter(function (d) { return d !== o[0]; }) : cur.concat([o[0]]); api("event", { e: ID, k: KEY, event: { remind: nx } }).then(function (j) { A.event = j.event; toast(nx.length ? "התזכורות נשמרו" : "התזכורות כבויות"); paintAdmin(); }); } }, [(on ? "✓ " : "") + o[1]]); })),
+      el("div", { class: "chips" }, OPTS.map(function (o) { var on = cur.indexOf(o[0]) >= 0; return el("button", { type: "button", "aria-pressed": String(on), onclick: function () { if (needPrem("תזכורות אוטומטיות הן חלק מהפרימיום. שליחת תזכורת ידנית למי שלא ענה נשארת בחינם.")) return; var nx = on ? cur.filter(function (d) { return d !== o[0]; }) : cur.concat([o[0]]); api("event", { e: ID, k: KEY, event: { remind: nx } }).then(function (j) { A.event = j.event; toast(nx.length ? "התזכורות נשמרו" : "התזכורות כבויות"); paintAdmin(); }); } }, [(on ? "✓ " : "") + o[1]]); })),
       el("button", { class: "btn ghost", type: "button", text: "🔔 להפעיל התראות בטלפון הזה", onclick: hostPush })]);
   }
   // Walk through guests one by one: each tap opens that guest's chat with the message ready.
@@ -851,7 +883,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
     if (all) come.forEach(function (g) { if (g.tbl && byT[g.tbl] && !byT[g.tbl].lock && !tabs.some(function (t) { return t.members.indexOf(g.id) >= 0; })) moves.push({ id: g.id, tbl: "" }); });
     return { tabs: tabs, moves: moves, left: [].concat.apply([], left.map(function (u) { return u.m; })), gById: gById };
   }
-  function autoSeat() { plan = smartPlan(planAll); paintAdmin(); setTimeout(function () { var c = document.getElementById("plan"); if (c) c.scrollIntoView({ behavior: "smooth", block: "start" }); }, 50); }
+  function autoSeat() { if (needPrem("הושבה חכמה היא חלק מהפרימיום. אפשר להושיב ידנית בחינם.")) return; plan = smartPlan(planAll); paintAdmin(); setTimeout(function () { var c = document.getElementById("plan"); if (c) c.scrollIntoView({ behavior: "smooth", block: "start" }); }, 50); }
 
   function planCard() {
     if (!plan) return null;
@@ -909,7 +941,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
     var csvText = "﻿" + rows.map(function (r) { return r.map(function (c) { c = String(c == null ? "" : c); return /[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(","); }).join("\n");
     var a = el("a", { href: URL.createObjectURL(new Blob([csvText], { type: "text/csv;charset=utf-8" })), download: name }); document.body.append(a); a.click(); a.remove();
   }
-  function csv() { download("guests.csv", [["שם", "טלפון", "קבוצה", "מוזמנים", "תשובה", "מבוגרים", "ילדים", "אוכל", "שולחן", "הערה"]].concat(A.guests.map(function (g) { return [g.name, g.phone, g.grp, g.invited, { yes: "מגיע", no: "לא מגיע", maybe: "אולי" }[g.status] || "לא ענה", g.adults, g.kids, g.diet, tblName(g.tbl).replace("שולחן ", ""), g.note]; }))); }
+  function csv() { if (needPrem("ייצוא לאקסל הוא חלק מהפרימיום.")) return; download("guests.csv", [["שם", "טלפון", "קבוצה", "מוזמנים", "תשובה", "מבוגרים", "ילדים", "אוכל", "שולחן", "הערה"]].concat(A.guests.map(function (g) { return [g.name, g.phone, g.grp, g.invited, { yes: "מגיע", no: "לא מגיע", maybe: "אולי" }[g.status] || "לא ענה", g.adults, g.kids, g.diet, tblName(g.tbl).replace("שולחן ", ""), g.note]; }))); }
   function seatingCsv() { var rows = [["שולחן", "שם", "מקומות", "אוכל"]]; A.tables.forEach(function (t) { seated(t.id).forEach(function (g) { rows.push([t.name, g.name, seatsOf(g), g.diet]); }); }); download("seating.csv", rows); }
 
   // ---- invitation editing ----
@@ -951,8 +983,16 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
   }
 
   // ---- routing ----
+  function ownerView() {
+    var key = el("input", { type: "password", placeholder: "מפתח בעלים", autocomplete: "off", "aria-label": "מפתח בעלים" }), n = el("input", { type: "number", min: "1", max: "50", value: "5", "aria-label": "כמה קודים" }), out = el("textarea", { readonly: true, rows: "8", dir: "ltr", "aria-label": "קודים" });
+    show([el("h2", { style: "margin:0;font-family:var(--serif);font-size:26px", text: "קודי פרימיום (בעלים בלבד)" }),
+      el("div", { class: "card" }, [el("p", { class: "note", text: "כל קוד פותח פרימיום לאירוע אחד, ואפשר להשתמש בו פעם אחת. המפתח לא נשמר בשום מקום." }), key, el("label", { class: "f" }, ["כמה קודים", n]),
+        el("button", { class: "btn", type: "button", text: "יצירת קודים", onclick: function () { api("mint", { key: key.value, n: +n.value || 1 }).then(function (j) { out.value = j.codes.join("\n"); }).catch(function () { toast("המפתח לא נכון, או שהפרימיום עוד לא הוגדר"); }); } }), out,
+        el("button", { class: "btn ghost", type: "button", text: "העתקה", onclick: function () { navigator.clipboard.writeText(out.value).then(function () { toast("הועתק"); }); } })])]);
+  }
   function route() {
     var h = location.hash.slice(1), m, pm = location.pathname.match(/^\/i\/([A-Za-z0-9]{6,24})(?:\/([A-Za-z0-9]{6,20}))?\/?$/);
+    if (h === "owner") return ownerView();
     if (pm && !h) { if (pm[2]) return guestView(pm[1], pm[2]); var tt = ls("hz.t." + pm[1]); return guestView(pm[1], tt || ""); }
     if ((m = h.match(/^a-([A-Za-z0-9]{6,24})-([A-Za-z0-9]{10,30})$/))) return adminView(m[1], m[2]);
     if ((m = h.match(/^g-([A-Za-z0-9]{6,24})-([A-Za-z0-9]{6,20})$/))) return guestView(m[1], m[2]);
