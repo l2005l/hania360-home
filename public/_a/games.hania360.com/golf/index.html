@@ -1,0 +1,56 @@
+<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>גולף זעיר</title><meta name="description" content="גוררים, משחררים ומכניסים את הכדור לגומה ב-9 מסלולים">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;800;900&display=swap"><link rel="stylesheet" href="../kit.css"></head><body>
+<div class="bg" style="background-image:url(../img/meadow.jpg)"></div>
+<canvas id="c" tabindex="0" aria-label="גולף זעיר"></canvas>
+<div class="bar"><a class="btn icon" href="../" aria-label="כל המשחקים">☰</a><div class="pill" id="hud">גולף זעיר</div><button class="icon" id="mute" aria-label="צליל"></button></div>
+<div class="over" id="over"><div class="card"><h1 id="t">גולף זעיר</h1><p id="p">געו, גררו <b>אחורה</b> ושחררו.<br>💧 מים מחזירים אתכם.<br>🌀 מנהרות מעבירות למקום אחר.<br>9 מסלולים.</p><button class="gold" id="go">▶ שחקו</button></div></div>
+<script src="../kit.js"></script><script src="../ui.js"></script>
+<script>
+/* course units: 100 x 150. w walls, a water, b bumpers, p portals (in,out) */
+const HOLES=[
+{s:[50,130],h:[50,25],par:2},
+{s:[50,130],h:[50,22],par:2,w:[[20,70,60,6]]},
+{s:[18,132],h:[82,20],par:3,w:[[0,95,65,6],[35,52,65,6]]},
+{s:[50,132],h:[50,22],par:2,a:[[0,62,38,26],[62,62,38,26]]},
+{s:[50,132],h:[50,24],par:3,b:[[32,92,7],[68,92,7],[50,62,8],[25,42,6],[75,42,6]]},
+{s:[20,132],h:[80,20],par:3,w:[[47,40,6,110]],p:[[22,28,78,122]]},
+{s:[50,134],h:[50,75],par:3,w:[[22,52,56,5],[22,52,5,46],[73,52,5,46],[22,98,20,5],[58,98,20,5]]},
+{s:[14,134],h:[86,18],par:3,a:[[30,66,40,34]],b:[[18,60,6],[82,104,6]]},
+{s:[50,136],h:[50,16],par:4,w:[[0,108,62,5],[38,74,62,5],[0,40,62,5]],b:[[82,108,5],[18,74,5]]}];
+let n=0,L,ball,shots=0,total=0,drag=null,playing=false,S,ox,oy,sunk=0,trail=[];
+const v=UI.canvas(v=>{S=Math.min((v.W-24)/100,(v.H-110)/150);ox=(v.W-100*S)/2;oy=(v.H-150*S)/2+30});
+/* one physics step, shared by the game and its tests */
+function step(b,L){for(let k=0;k<4;k++){b.x+=b.vx/4;b.y+=b.vy/4;const R=2.6;
+  if(b.x<R){b.x=R;b.vx=Math.abs(b.vx)*.8;b.hit=1}if(b.x>100-R){b.x=100-R;b.vx=-Math.abs(b.vx)*.8;b.hit=1}if(b.y<R){b.y=R;b.vy=Math.abs(b.vy)*.8;b.hit=1}if(b.y>150-R){b.y=150-R;b.vy=-Math.abs(b.vy)*.8;b.hit=1}
+  for(const[x,y,w,h]of L.w||[]){const px=Math.max(x,Math.min(b.x,x+w)),py=Math.max(y,Math.min(b.y,y+h)),dx=b.x-px,dy=b.y-py,d=Math.hypot(dx,dy);if(d<R&&d>0){const nx=dx/d,ny=dy/d,dot=b.vx*nx+b.vy*ny;b.x=px+nx*R;b.y=py+ny*R;if(dot<0){b.vx-=1.8*dot*nx;b.vy-=1.8*dot*ny;b.hit=1}}}
+  for(const[x,y,r]of L.b||[]){const dx=b.x-x,dy=b.y-y,d=Math.hypot(dx,dy);if(d<r+R){const nx=dx/d,ny=dy/d,dot=b.vx*nx+b.vy*ny;b.x=x+nx*(r+R);b.y=y+ny*(r+R);if(dot<0){b.vx-=2*dot*nx;b.vy-=2*dot*ny;b.vx*=1.1;b.vy*=1.1;b.hit=2}}}
+  for(const[x,y,x2,y2]of L.p||[])if(Math.hypot(b.x-x,b.y-y)<5){b.x=x2;b.y=y2;b.hit=3}
+  for(const[x,y,w,h]of L.a||[])if(b.x>x&&b.x<x+w&&b.y>y&&b.y<y+h)return'water';
+  if(Math.hypot(b.x-L.h[0],b.y-L.h[1])<4.2&&Math.hypot(b.vx,b.vy)<2.6)return'in'}
+  b.vx*=.975;b.vy*=.975;const s=Math.hypot(b.vx,b.vy);if(s<.08){b.vx=b.vy=0;return'stop'}return'roll'}
+const rest=()=>!ball.vx&&!ball.vy;
+function hud(){$('#hud').textContent=`מסלול ${n+1}/9 · חבטות ${shots} · פאר ${L.par}`}
+function load(i){n=i;L=HOLES[i];ball={x:L.s[0],y:L.s[1],vx:0,vy:0};shots=0;sunk=0;trail=[];hud()}
+function shoot(vx,vy){ball.from=[ball.x,ball.y];ball.vx=vx;ball.vy=vy;shots++;total++;hud();Kit.tone(220,.12,'square',.2,0,440)}
+$('#go').onclick=()=>{Kit.audio();if(!playing){playing=true;total=0;load(0)}else load((n+1)%9);UI.hide()};
+v.cv.onpointerdown=e=>{Kit.audio();if(playing&&rest()&&!sunk){drag={x:e.clientX,y:e.clientY,dx:0,dy:0};v.cv.setPointerCapture(e.pointerId)}};
+v.cv.onpointermove=e=>{if(!drag)return;let dx=(drag.x-e.clientX)/S,dy=(drag.y-e.clientY)/S;const d=Math.hypot(dx,dy),m=45;if(d>m){dx*=m/d;dy*=m/d}drag.dx=dx;drag.dy=dy};
+v.cv.onpointerup=()=>{if(drag&&Math.hypot(drag.dx,drag.dy)>3)shoot(drag.dx*.14,drag.dy*.14);drag=null};v.cv.onpointercancel=()=>drag=null;
+const P=(x,y)=>[ox+x*S,oy+y*S];
+let acc=0;
+UI.loop((t,dt)=>{const g=v.g;g.clearRect(0,0,v.W,v.H);if(!L)L=HOLES[0],ball={x:50,y:130,vx:0,vy:0};
+  acc+=dt;while(acc>=1){acc--;if(!rest()&&!sunk){ball.hit=0;const r=step(ball,L);if(ball.hit){Kit.tone([0,300,620,900][ball.hit],.08,'triangle',.2);if(ball.hit>1)Kit.spray(...P(ball.x,ball.y),'#fff',12)}
+    if(r==='water'){Kit.spray(...P(ball.x,ball.y),'#7fd4ff',30);Kit.tone(180,.4,'sine',.25,0,60);[ball.x,ball.y]=ball.from;ball.vx=ball.vy=0}
+    if(r==='in'){sunk=1;ball.vx=ball.vy=0;Kit.spray(...P(...L.h),'#ffd24a',50,1.4);UI.win();const d=shots-L.par,word=shots===1?'בחבטה אחת! 🤩':d<0?'מתחת לפאר! 🌟':d===0?'פאר 👍':'נכנס!';setTimeout(()=>{if(n===8){const b=Kit.get('golf',999);Kit.set('golf',Math.min(b,total));playing=false;UI.show('סיימתם!',`${total} חבטות בסך הכל`+(total<b&&b<999?'<br>🏆 שיא חדש!':''),'↺ סבב חדש')}else UI.show(word,`${shots} חבטות`,'למסלול הבא ◀')},800)}}}
+  UI.rr(g,ox-7,oy-7,100*S+14,150*S+14,20,'#8a5a32');UI.rr(g,ox,oy,100*S,150*S,12,'#4fae52');for(let i=0;i<10;i+=2){g.fillStyle='#ffffff12';g.fillRect(ox,oy+i*15*S,100*S,15*S)}
+  for(const[x,y,w,h]of L.a||[]){UI.rr(g,...P(x,y),w*S,h*S,10,'#2fa8e0');for(let i=1;i<4;i++){g.strokeStyle='#fff8';g.lineWidth=2;g.beginPath();for(let k=4;k<w-3;k+=2)g.lineTo(...P(x+k,y+h*i/4+Math.sin(k/4+t/300+i)));g.stroke()}}
+  for(const[x,y,x2,y2]of L.p||[])for(const[a,b,c]of[[x,y,'#8b6bff'],[x2,y2,'#ffb020']]){for(let i=3;i;i--){g.strokeStyle=c;g.lineWidth=3;g.beginPath();g.arc(...P(a,b),i*1.7*S,t/300*i,t/300*i+4.5);g.stroke()}}
+  for(const[x,y,w,h]of L.w||[]){UI.rr(g,ox+x*S,oy+y*S+4,w*S,h*S,5,'#0004');UI.rr(g,...P(x,y),w*S,h*S,5,'#c98b4e')}
+  for(const[x,y,r]of L.b||[]){const[a,b]=P(x,y);UI.dot(g,a,b+4,r*S,'#0004');UI.dot(g,a,b,r*S,'#ff5f7e');UI.dot(g,a,b,r*S*.65,'#fff');UI.dot(g,a,b,r*S*.35,'#ff5f7e')}
+  const[hx,hy]=P(...L.h);UI.dot(g,hx,hy,4.4*S,'#1a3a1e');g.fillStyle='#eee';g.fillRect(hx-1,hy-18*S,2.5,18*S);g.fillStyle='#e23b52';g.beginPath();g.moveTo(hx+1,hy-18*S);g.lineTo(hx+10*S+Math.sin(t/200)*3,hy-15*S);g.lineTo(hx+1,hy-11*S);g.fill();
+  if(!rest()){trail.push([ball.x,ball.y]);if(trail.length>14)trail.shift()}else trail.shift();trail.forEach(([x,y],i)=>UI.dot(g,...P(x,y),2*S*i/14,'#ffffff55'));
+  if(!sunk){const[a,b]=P(ball.x,ball.y);UI.dot(g,a+2,b+3,2.6*S,'#0005');UI.dot(g,a,b,2.6*S,'#fff');UI.dot(g,a-S*.7,b-S*.7,S*.7,'#dfe8ff');
+    if(drag){const pw=Math.hypot(drag.dx,drag.dy)/45;for(let i=1;i<=9;i++)UI.dot(g,a+drag.dx*S*i/7,b+drag.dy*S*i/7,4-i*.3,`hsl(${110-pw*110},100%,65%)`)}}
+  Kit.sparks(g,dt)});
+</script></body></html>
