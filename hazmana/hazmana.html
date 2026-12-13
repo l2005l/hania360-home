@@ -185,10 +185,20 @@ input:focus,select:focus,textarea:focus{outline:3px solid color-mix(in srgb,var(
 .ans button{appearance:none;border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:16px;padding:12px 6px;font:inherit;font-weight:800;font-size:15.5px;cursor:pointer;display:grid;gap:2px;justify-items:center}
 .ans button i{font-style:normal;font-size:26px}
 .ans button[aria-pressed="true"]{border-color:var(--ink);background:var(--ink);color:#fff}
+.ans button[data-s="yes"][aria-pressed="true"]{background:var(--ok);border-color:var(--ok)}.ans button[data-s="maybe"][aria-pressed="true"]{background:var(--warn);border-color:var(--warn)}.ans button[data-s="no"][aria-pressed="true"]{background:#5B5566;border-color:#5B5566}
+.ans button{min-height:84px;transition:transform .12s}.ans button:active{transform:scale(.97)}
+.rs{border-top:4px solid var(--ra,var(--line))}
+.thx{display:grid;gap:10px;text-align:center}.thx .big{font-size:54px;line-height:1}.thx h2{font-size:24px}
+.sum{display:grid;gap:6px;text-align:start;padding:12px 14px;border-radius:16px;background:var(--bg);border:1px solid var(--line)}.sum div{display:flex;justify-content:space-between;gap:10px;font-size:15.5px}.sum b{font-weight:800}
+.left{text-align:center;font-weight:800;color:var(--warn);background:var(--warn-bg);border-radius:12px;padding:8px}
+.cf{position:absolute;top:0;left:50%;width:8px;height:12px;border-radius:2px;pointer-events:none;animation:cf 1.5s ease-out forwards}
+@keyframes cf{to{transform:translate(var(--x),var(--y)) rotate(var(--r));opacity:0}}
+.rs{position:relative;overflow:hidden}
+@media (prefers-reduced-motion:reduce){.cf{display:none}}
 .step{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;border:1.5px solid var(--line);border-radius:14px;background:var(--bg)}
 .step b{font-size:16px}
 .step div{display:flex;align-items:center;gap:10px}
-.step button{appearance:none;width:40px;height:40px;border-radius:50%;border:1.5px solid var(--line);background:var(--surface);font:inherit;font-size:22px;font-weight:700;cursor:pointer;color:var(--ink)}
+.step button{appearance:none;width:46px;height:46px;border-radius:50%;border:1.5px solid var(--line);background:var(--surface);font:inherit;font-size:22px;font-weight:700;cursor:pointer;color:var(--ink)}
 .step output{min-width:28px;text-align:center;font-size:20px;font-weight:800}
 .done{text-align:center;padding:18px;border-radius:18px;background:var(--ok-bg);color:var(--ok);font-weight:800;font-size:18px}
 .tablebig{text-align:center;padding:14px;border-radius:18px;background:var(--ink);color:#fff}.tablebig b{display:block;font-size:34px}
@@ -350,14 +360,27 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
   }
   function answerForm(id, ev, guest, t) {
     var st = guest && guest.status || "", adults = guest && guest.adults || (guest ? Math.max(1, Math.min(guest.invited || 2, 2)) : 1), kidsN = guest && guest.kids || 0;
-    var box = el("section", { class: "rs" }), past = ev.deadline && new Date().toISOString().slice(0, 10) > ev.deadline;
+    var box = el("section", { class: "rs", style: "--ra:" + (ev.theme === "image" ? "#B8893B" : themeOf(ev.theme)[3]) }), past = ev.deadline && new Date().toISOString().slice(0, 10) > ev.deadline;
     function paint(saved) {
+      if (saved) {
+        var n = adults + (ev.askKids ? kidsN : 0), maps = ev.address || ev.venue, thx = [el("div", { class: "big", text: st === "yes" ? "🎉" : st === "no" ? "💛" : "🤔" }), el("h2", { text: st === "yes" ? "תודה, מחכים לכם!" : st === "no" ? "תודה שעדכנתם, נתגעגע" : "תודה, עדכנו כשתדעו" })];
+        if (st === "yes") {
+          var rows = [["מגיעים", n + (ev.askKids && kidsN ? " (" + adults + " מבוגרים, " + kidsN + " ילדים)" : "")]];
+          if (guest && guest.diet) rows.push(["אוכל", guest.diet]);
+          if (ev.date) rows.push(["מתי", dateLine(ev.date) + (ev.time ? " · " + ev.time : "")]);
+          thx.push(el("div", { class: "sum" }, rows.map(function (r) { return el("div", {}, [el("span", { text: r[0] }), el("b", { text: r[1] })]); })));
+          if (guest && guest.table) thx.push(el("div", { class: "tablebig" }, [el("small", { text: "השולחן שלכם" }), el("b", { text: guest.table })]));
+          thx.push(el("div", { class: "btns" }, [ev.date ? el("button", { class: "btn ghost", type: "button", text: "📅 להוסיף ליומן", onclick: function () { ics(ev); } }) : null, maps ? el("a", { class: "btn ghost", href: "https://waze.com/ul?q=" + encodeURIComponent(maps) + "&navigate=yes", target: "_blank", rel: "noopener", text: "🚗 ניווט ב-Waze" }) : null]));
+        }
+        thx.push(el("button", { class: "btn ghost", type: "button", text: "שינוי התשובה", onclick: function () { paint(false); } }));
+        box.replaceChildren.apply(box, [el("div", { class: "thx" }, thx)]);
+        return;
+      }
       var kids = [el("h2", { text: guest && guest.name ? "היי " + guest.name + ", מגיעים?" : "אישור הגעה" })];
-      if (saved) kids.push(el("div", { class: "done", text: st === "yes" ? "🎉 תודה! מחכים לראותכם" : st === "no" ? "תודה שעדכנתם. נתגעגע 💛" : "תודה! עדכנו כשתדעו" }));
       if (guest && guest.table) kids.push(el("div", { class: "tablebig" }, [el("small", { text: "השולחן שלכם" }), el("b", { text: guest.table })]));
       var nameIn = null, phoneIn = null;
       if (!t) { nameIn = el("input", { id: "rsName", maxlength: "40", placeholder: "שם מלא", "aria-label": "שם מלא", value: ls("hz.name") || "" }); phoneIn = el("input", { id: "rsPhone", inputmode: "tel", maxlength: "14", placeholder: "טלפון (לא חובה)", "aria-label": "טלפון", value: ls("hz.phone") || "" }); kids.push(el("div", { class: "row" }, [nameIn, phoneIn])); }
-      kids.push(el("div", { class: "ans", role: "group", "aria-label": "התשובה שלי" }, [["yes", "🎉", "מגיעים"], ["maybe", "🤔", "אולי"], ["no", "😢", "לא נוכל"]].map(function (o) { return el("button", { type: "button", "aria-pressed": String(st === o[0]), onclick: function () { st = o[0]; paint(false); } }, [el("i", { text: o[1] }), o[2]]); })));
+      kids.push(el("div", { class: "ans", role: "group", "aria-label": "התשובה שלי" }, [["yes", "🎉", "מגיעים"], ["maybe", "🤔", "אולי"], ["no", "😢", "לא נוכל"]].map(function (o) { return el("button", { type: "button", "data-s": o[0], "aria-pressed": String(st === o[0]), onclick: function () { st = o[0]; paint(false); } }, [el("i", { text: o[1] }), o[2]]); })));
       var diet = el("select", { "aria-label": "העדפת אוכל" }, [["", "אוכל רגיל"], ["צמחוני", "צמחוני"], ["טבעוני", "טבעוני"], ["ללא גלוטן", "ללא גלוטן"], ["אחר", "אחר (בהערה)"]].map(function (o) { return el("option", { value: o[0], text: o[1] }); }));
       diet.value = guest && guest.diet || "";
       var noteIn = el("textarea", { placeholder: "ברכה או הערה (לא חובה)", "aria-label": "הערה", style: "min-height:70px" }); noteIn.value = guest && guest.note || "";
@@ -367,8 +390,9 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
         var body = { e: id, t: t || "", status: st, adults: adults, kids: ev.askKids ? kidsN : 0, diet: diet.value, note: noteIn.value };
         if (!t) { body.name = nameIn.value.trim(); body.phone = phoneIn.value; if (!body.name) { toast("כותבים שם"); nameIn.focus(); return; } ls("hz.name", body.name); ls("hz.phone", body.phone); }
         e.currentTarget.disabled = true;
-        api("rsvp", body).then(function (j) { if (!t && j.t) { ls("hz.t." + id, j.t); } if (guest) { guest.status = st; guest.adults = adults; guest.kids = kidsN; guest.diet = diet.value; guest.note = noteIn.value; } paint(true); }).catch(function () { toast("לא נשלח. בודקים אינטרנט ומנסים שוב."); paint(false); });
+        api("rsvp", body).then(function (j) { if (!t && j.t) { ls("hz.t." + id, j.t); } if (guest) { guest.status = st; guest.adults = adults; guest.kids = kidsN; guest.diet = diet.value; guest.note = noteIn.value; } else { guest = { status: st, diet: diet.value }; } guest.diet = diet.value; paint(true); if (st === "yes") burst(box); }).catch(function () { toast("לא נשלח. בודקים אינטרנט ומנסים שוב."); paint(false); });
       } }));
+      if (ev.deadline && !past) { var dl = Math.round((new Date(ev.deadline + "T12:00:00") - Date.now()) / 864e5); if (dl <= 10) kids.push(el("div", { class: "left", text: dl <= 0 ? "היום היום האחרון לאישור הגעה" : "נשארו " + dl + " ימים לאישור הגעה" })); }
       if (ev.deadline) kids.push(el("p", { class: "note", style: "text-align:center", text: (past ? "מועד אישור ההגעה עבר, אבל עדיין אפשר לעדכן." : "נשמח לתשובה עד " + dateLine(ev.deadline).replace(/^יום \S+, /, "")) }));
       box.replaceChildren.apply(box, kids);
     }
@@ -376,6 +400,11 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
     return box;
   }
 
+  function burst(box) {
+    try { if (matchMedia("(prefers-reduced-motion: reduce)").matches) return; } catch (e) {}
+    var cols = ["#F2B35E", "#E8708A", "#7FB3D5", "#8FC49A", "#B79BD6", "#F7D23E"];
+    for (var i = 0; i < 28; i++) { var c = el("span", { class: "cf", style: "background:" + cols[i % cols.length] + ";--x:" + Math.round((Math.random() - .5) * 320) + "px;--y:" + Math.round(120 + Math.random() * 260) + "px;--r:" + Math.round(Math.random() * 720) + "deg;animation-delay:" + Math.round(Math.random() * 150) + "ms" }); box.append(c); setTimeout(function (x) { return function () { x.remove(); }; }(c), 2000); }
+  }
   function guestView(id, t) {
     show([el("p", { class: "note", text: "טוענים את ההזמנה…" })]);
     api(t ? "me" : "open", null, t ? { e: id, t: t } : { e: id }).then(function (j) {
