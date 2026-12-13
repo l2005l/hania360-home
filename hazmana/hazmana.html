@@ -194,7 +194,7 @@ input:focus,select:focus,textarea:focus{outline:3px solid color-mix(in srgb,var(
 .cf{position:absolute;top:0;left:50%;width:8px;height:12px;border-radius:2px;pointer-events:none;animation:cf 1.5s ease-out forwards}
 @keyframes cf{to{transform:translate(var(--x),var(--y)) rotate(var(--r));opacity:0}}
 .rs{position:relative;overflow:hidden}
-.inv .ft{position:relative;background:#121A2B;color:#EBD9A6;text-align:center;padding:22px 14px 16px;display:grid;gap:6px;font-family:var(--serif)}.inv .ft::before{content:"";position:absolute;inset:0 0 auto 0;height:14px;background:#C9A44C;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='14' viewBox='0 0 28 14'%3E%3Cpath d='M1 13V1h22v9H8V5h10' fill='none' stroke='black' stroke-width='2' stroke-linecap='square'/%3E%3C/svg%3E") repeat-x;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='14' viewBox='0 0 28 14'%3E%3Cpath d='M1 13V1h22v9H8V5h10' fill='none' stroke='black' stroke-width='2' stroke-linecap='square'/%3E%3C/svg%3E") repeat-x}.inv .ft .fh{font-size:24px;font-weight:800}.inv .ft .fn{display:flex;gap:6px 28px;justify-content:center;flex-wrap:wrap;font-size:19px;font-weight:700}
+.inv .ft{position:relative;color:var(--t-ink,inherit);text-align:center;padding:22px 4px 2px;margin-top:8px;display:grid;gap:6px;font-family:var(--serif)}.inv .ft::before{content:"";position:absolute;inset:0 0 auto 0;height:14px;background:var(--t-acc,#C9A44C);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='14' viewBox='0 0 28 14'%3E%3Cpath d='M1 13V1h22v9H8V5h10' fill='none' stroke='black' stroke-width='2' stroke-linecap='square'/%3E%3C/svg%3E") repeat-x;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='14' viewBox='0 0 28 14'%3E%3Cpath d='M1 13V1h22v9H8V5h10' fill='none' stroke='black' stroke-width='2' stroke-linecap='square'/%3E%3C/svg%3E") repeat-x}.inv .ft .fh{font-size:24px;font-weight:800}.inv .ft .fn{display:flex;gap:4px 26px;justify-content:center;flex-wrap:wrap;font-size:18px;font-weight:700;opacity:.92}
 .qo{position:fixed;inset:0;z-index:50;background:rgba(20,16,26,.72);display:grid;place-items:center;padding:16px}.qc{background:var(--surface);border-radius:22px;padding:20px;display:grid;gap:12px;width:min(100%,420px);max-height:92vh;overflow:auto;text-align:center}.qc h2{margin:0;font-size:24px}.qtxt{white-space:pre-wrap;text-align:start;font:inherit;font-size:14.5px;background:var(--bg);border-radius:14px;padding:12px;margin:0;max-height:34vh;overflow:auto}.qbar{height:6px;border-radius:9px;background:var(--line);overflow:hidden}.qbar i{display:block;height:100%;background:var(--ok)}
 @media (prefers-reduced-motion:reduce){.cf{display:none}}
 .step{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;border:1.5px solid var(--line);border-radius:14px;background:var(--bg)}
@@ -329,7 +329,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
         el("div", { class: "in" }, [
           el("div", { class: "go" }, [maps ? el("a", { href: "https://waze.com/ul?q=" + encodeURIComponent(maps) + "&navigate=yes", target: "_blank", rel: "noopener", text: "🚗 Waze" }) : null, maps ? el("a", { href: "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(maps), target: "_blank", rel: "noopener", text: "📍 מפה" }) : null, ev.date ? el("button", { type: "button", text: "📅 ליומן", onclick: function () { ics(ev); } }) : null]),
           ev.dress ? el("div", { class: "note", style: "color:inherit;opacity:.85", text: "קוד לבוש: " + ev.dress }) : null,
-          ev.gift ? giftEl(ev.gift) : null]), footEl(ev)]);
+          ev.gift ? giftEl(ev.gift) : null, footEl(ev)])]);
     }
     if (ev.photo) kids.push(el("img", { class: "ph", src: src, alt: "" }));
     var inner = [el("div", { class: "kind", text: K[0] + " " + K[1] }), el("h1", { text: ev.title || "האירוע שלנו" }), ev.hosts ? el("div", { class: "hosts", text: ev.hosts }) : null, el("div", { class: "orn", text: themeOf(ev.theme)[4] }),
@@ -339,8 +339,8 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
       ev.venue || ev.address ? el("div", { class: "where" }, [ev.venue ? el("b", { text: ev.venue }) : null, ev.address ? el("span", { text: ev.address }) : null]) : null,
       el("div", { class: "go" }, [maps ? el("a", { href: "https://waze.com/ul?q=" + encodeURIComponent(maps) + "&navigate=yes", target: "_blank", rel: "noopener", text: "🚗 Waze" }) : null, maps ? el("a", { href: "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(maps), target: "_blank", rel: "noopener", text: "📍 מפה" }) : null, ev.date ? el("button", { type: "button", text: "📅 ליומן", onclick: function () { ics(ev); } }) : null]),
       ev.dress ? el("div", { class: "note", style: "color:inherit;opacity:.85", text: "קוד לבוש: " + ev.dress }) : null,
-      ev.gift ? giftEl(ev.gift) : null];
-    kids.push(el("div", { class: "in" }, inner)); kids.push(footEl(ev));
+      ev.gift ? giftEl(ev.gift) : null, footEl(ev)];
+    kids.push(el("div", { class: "in" }, inner));
     return el("article", { class: "inv " + (ev.theme === "image" ? "gold" : ev.theme || "gold") }, kids);
   }
   function countdown(d) {
