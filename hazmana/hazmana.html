@@ -539,6 +539,106 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
       return name ? { name: name.slice(0, 40), phone: ph, invited: cnt ? +cnt : 2 } : null;
     }).filter(Boolean);
   }
+  // ---- import from file (CSV / Excel .xlsx / vCard .vcf) ----
+  function normPh(s) { var d = String(s || "").replace(/\D/g, ""); if (d.indexOf("972") === 0) d = "0" + d.slice(3); else if (/^5\d{8}$/.test(d)) d = "0" + d; return /^0\d{8,9}$/.test(d) ? d : ""; }
+  function csvRows(t) {
+    var first = t.split("\n")[0] || "", d = [",", ";", "\t"].reduce(function (b, c) { return first.split(c).length > first.split(b).length ? c : b; }, ",");
+    var rows = [], r = [], c = "", q = false, i;
+    for (i = 0; i < t.length; i++) { var ch = t[i];
+      if (q) { if (ch === '"') { if (t[i + 1] === '"') { c += '"'; i++; } else q = false; } else c += ch; }
+      else if (ch === '"') q = true; else if (ch === d) { r.push(c); c = ""; } else if (ch === "\n" || ch === "\r") { if (ch === "\r" && t[i + 1] === "\n") i++; r.push(c); c = ""; rows.push(r); r = []; } else c += ch; }
+    if (c || r.length) { r.push(c); rows.push(r); }
+    return rows;
+  }
+  function vcfRows(t) {
+    var out = [];
+    t.replace(/\r/g, "").replace(/\n[ \t]/g, "").split(/BEGIN:VCARD/i).slice(1).forEach(function (b) {
+      var fn = (b.match(/^FN[^:\n]*:(.*)$/mi) || [])[1], n = (b.match(/^N[^:\n]*:(.*)$/mi) || [])[1], tel = (b.match(/^(?:item\d+\.)?TEL[^:\n]*:(.*)$/mi) || [])[1];
+      if (!fn && n) fn = n.split(";").reverse().join(" ");
+      if (fn) out.push([fn.trim(), (tel || "").trim()]);
+    });
+    return out;
+  }
+  function inflate(u8) { var s = new Blob([u8]).stream().pipeThrough(new DecompressionStream("deflate-raw")); return new Response(s).arrayBuffer().then(function (b) { return new Uint8Array(b); }); }
+  function unzip(buf) {
+    var u = new Uint8Array(buf), v = new DataView(buf), files = {}, e = u.length - 22;
+    while (e > 0 && v.getUint32(e, true) !== 0x06054b50) e--;
+    var n = v.getUint16(e + 10, true), p = v.getUint32(e + 16, true), jobs = [], dec = new TextDecoder();
+    for (var i = 0; i < n; i++) {
+      var meth = v.getUint16(p + 10, true), csz = v.getUint32(p + 20, true), nl = v.getUint16(p + 28, true), xl = v.getUint16(p + 30, true), cl = v.getUint16(p + 32, true), off = v.getUint32(p + 42, true), name = dec.decode(u.subarray(p + 46, p + 46 + nl));
+      p += 46 + nl + xl + cl;
+      if (!/^xl\/(sharedStrings|worksheets\/sheet1)\.xml$/.test(name)) continue;
+      (function (name, meth, csz, off) { var lo = off + 30 + v.getUint16(off + 26, true) + v.getUint16(off + 28, true), data = u.subarray(lo, lo + csz); jobs.push((meth === 0 ? Promise.resolve(data) : inflate(data)).then(function (d) { files[name] = dec.decode(d); })); })(name, meth, csz, off);
+    }
+    return Promise.all(jobs).then(function () { return files; });
+  }
+  function xlsxRows(buf) {
+    return unzip(buf).then(function (f) {
+      var P = new DOMParser(), ss = [], sx = f["xl/sharedStrings.xml"], sh = f["xl/worksheets/sheet1.xml"]; if (!sh) return [];
+      if (sx) Array.prototype.forEach.call(P.parseFromString(sx, "text/xml").getElementsByTagName("si"), function (si) { ss.push(Array.prototype.map.call(si.getElementsByTagName("t"), function (t) { return t.textContent; }).join("")); });
+      var rows = [];
+      Array.prototype.forEach.call(P.parseFromString(sh, "text/xml").getElementsByTagName("row"), function (r) {
+        var row = [];
+        Array.prototype.forEach.call(r.getElementsByTagName("c"), function (c) {
+          var ref = c.getAttribute("r") || "", col = 0; ref.replace(/[A-Z]/g, function (L) { col = col * 26 + L.charCodeAt(0) - 64; }); col--;
+          var vEl = c.getElementsByTagName("v")[0], isEl = c.getElementsByTagName("t")[0], val = c.getAttribute("t") === "s" && vEl ? ss[+vEl.textContent] : vEl ? vEl.textContent : isEl ? isEl.textContent : "";
+          row[col < 0 ? row.length : col] = String(val == null ? "" : val);
+        });
+        rows.push(row);
+      });
+      return rows;
+    });
+  }
+  function rowsToGuests(rows) {
+    rows = rows.map(function (r) { return Array.from(r, function (x) { return String(x == null ? "" : x).trim(); }); }).filter(function (r) { return r.some(Boolean); });
+    if (!rows.length) return [];
+    var H = { name: /^(שם|שם מלא|שם האורח|name|full name|display name|first name)$/i, phone: /(טלפון|נייד|פלאפון|סלולרי|phone|mobile|tel)/i, cnt: /(כמות|מספר|מוזמנים|אורחים|אנשים|count|guests|qty|invited)/i, grp: /(קבוצה|צד|group|side|label|קטגוריה)/i };
+    var map = {}, hd = rows[0], isHead = hd.some(function (x) { return H.name.test(x) || H.phone.test(x); }) && !hd.some(function (x) { return normPh(x); });
+    if (isHead) { hd.forEach(function (x, i) { Object.keys(H).forEach(function (k) { if (map[k] == null && H[k].test(x)) map[k] = i; }); }); rows = rows.slice(1); }
+    else { var w = rows.slice(0, 20), maxc = Math.max.apply(null, w.map(function (r) { return r.length; }));
+      for (var c = 0; c < maxc; c++) { var ph = w.filter(function (r) { return normPh(r[c]); }).length; if (ph >= w.length / 2 && map.phone == null) map.phone = c; }
+      for (c = 0; c < maxc; c++) { if (c === map.phone) continue; var tx = w.filter(function (r) { return r[c] && !/^\d+$/.test(r[c]); }).length; if (tx >= w.length / 2 && map.name == null) map.name = c; else { var sm = w.filter(function (r) { return /^\d{1,2}$/.test(r[c] || ""); }).length; if (sm >= w.length / 2 && map.cnt == null) map.cnt = c; } } }
+    if (map.name == null) { var cand = (rows[0] || []).findIndex(function (x, i) { return i !== map.phone && x && !/^\d+$/.test(x); }); map.name = cand < 0 ? 0 : cand; }
+    var firstNameCol = isHead ? hd.findIndex(function (x) { return /^(first name|שם פרטי)$/i.test(x); }) : -1, lastCol = isHead ? hd.findIndex(function (x) { return /^(last name|שם משפחה)$/i.test(x); }) : -1;
+    return rows.map(function (r) {
+      var nm = firstNameCol >= 0 && lastCol >= 0 ? (r[firstNameCol] + " " + r[lastCol]).trim() : (r[map.name] || "");
+      var ph = r[map.phone] || ""; if (map.phone == null) ph = (r.join(" ").match(/(\+?972[- ]?\d{1,2}[- ]?\d{3}[- ]?\d{4}|0\d{1,2}[- ]?\d{3}[- ]?\d{4})/) || [""])[0];
+      var cn = parseInt(r[map.cnt], 10);
+      return nm ? { name: nm.replace(/\s+/g, " ").slice(0, 40), phone: ph, invited: cn >= 1 && cn <= 30 ? cn : 2, grp: (r[map.grp] || "").slice(0, 30) } : null;
+    }).filter(Boolean);
+  }
+  function readFile(file) {
+    var n = file.name.toLowerCase();
+    if (/\.xlsx$/.test(n)) return file.arrayBuffer().then(xlsxRows).then(rowsToGuests);
+    if (/\.xls$/.test(n)) return Promise.reject(new Error("xls"));
+    return file.arrayBuffer().then(function (b) { var t = new TextDecoder("utf-8").decode(b); if (t.indexOf("�") >= 0) t = new TextDecoder("windows-1255").decode(b); t = t.replace(/^﻿/, ""); return /\.vcf$/.test(n) || /BEGIN:VCARD/i.test(t) ? rowsToGuests(vcfRows(t)) : rowsToGuests(csvRows(t)); });
+  }
+  function importPreview(list, defGrp) {
+    var have = {}; A.guests.forEach(function (g) { if (g.phone) have[g.phone] = 1; });
+    var seen = {}, rows = list.map(function (g) {
+      var p = normPh(g.phone), warn = "";
+      if (!g.phone) warn = "אין טלפון"; else if (!p) warn = "טלפון לא תקין"; else if (have[p] || seen[p]) warn = "כבר ברשימה";
+      if (p) seen[p] = 1; return { g: g, warn: warn, on: warn !== "כבר ברשימה" };
+    });
+    var o = el("div", { class: "qo", role: "dialog" }), c = el("div", { class: "qc" }); o.append(c);
+    function close() { o.remove(); }
+    function paint() {
+      var n = rows.filter(function (r) { return r.on; }).length, bad = rows.filter(function (r) { return r.warn && r.warn !== "כבר ברשימה"; }).length;
+      c.replaceChildren(el("h2", { text: "נמצאו " + rows.length + " אנשים" }), el("p", { class: "note", text: bad ? bad + " בלי טלפון תקין: אפשר להוסיף אותם, רק לא יהיה אפשר לשלוח להם בוואטסאפ" : "הכול נראה תקין" }),
+        el("div", { style: "text-align:start;display:grid;gap:6px;max-height:44vh;overflow:auto" }, rows.map(function (r) {
+          var cb = el("input", { type: "checkbox", style: "width:auto" }); cb.checked = r.on; cb.addEventListener("change", function () { r.on = cb.checked; paint(); });
+          return el("label", { style: "display:flex;gap:8px;align-items:center;font-size:14px;" + (r.on ? "" : "opacity:.5") }, [cb, el("span", { style: "flex:1", text: r.g.name + " · " + (r.g.phone || "—") + " · " + r.g.invited }), r.warn ? el("span", { class: "pill " + (r.warn === "כבר ברשימה" ? "maybe" : "no"), text: r.warn }) : null]);
+        })),
+        el("button", { class: "btn", type: "button", text: "➕ הוספת " + n, disabled: n ? null : "true", onclick: function () { var L = rows.filter(function (r) { return r.on; }).map(function (r) { var g = r.g; if (!g.grp && defGrp) g.grp = defGrp; return g; }); saveGuests({ add: L }).then(function () { close(); toast(L.length + " מוזמנים נוספו"); paintAdmin(); }); } }),
+        el("button", { class: "btn ghost", type: "button", text: "ביטול", onclick: close }));
+    }
+    paint(); document.body.append(o);
+  }
+  function pickFile(defGrp) {
+    var inp = el("input", { type: "file", accept: ".csv,.tsv,.txt,.xlsx,.vcf,text/csv,text/vcard,text/x-vcard,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", style: "display:none" });
+    inp.addEventListener("change", function () { var f = inp.files[0]; if (!f) return; readFile(f).then(function (L) { if (!L.length) { toast("לא מצאנו שמות בקובץ"); return; } importPreview(L, defGrp); }).catch(function (e) { toast(e && e.message === "xls" ? "קובץ xls ישן: שמרו מאקסל כ-xlsx או CSV" : "לא הצלחנו לקרוא את הקובץ"); }); });
+    document.body.append(inp); inp.click(); setTimeout(function () { inp.remove(); }, 60000);
+  }
   function guestsTab() {
     var G = A.guests, s = stats();
     var name = el("input", { placeholder: "שם", maxlength: "40", "aria-label": "שם" }), ph = el("input", { placeholder: "טלפון", inputmode: "tel", "aria-label": "טלפון" }), cnt = el("input", { type: "number", min: "1", max: "30", value: "2", "aria-label": "כמה מוזמנים" }), side = el("input", { placeholder: "צד / קבוצה (משפחה, עבודה…)", maxlength: "30", "aria-label": "קבוצה", list: "grps" });
@@ -546,8 +646,9 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
     var paste = el("textarea", { placeholder: "הדבקת רשימה: שורה לכל מוזמן, למשל\nדוד כהן 0521234567 4\nמשפחת לוי 2", "aria-label": "רשימת מוזמנים" });
     var add = el("div", { class: "card" }, [el("h3", { text: "הוספת מוזמנים" }), el("div", { class: "row" }, [name, ph]), el("div", { class: "row" }, [el("label", { class: "f" }, ["כמה מוזמנים", cnt]), el("label", { class: "f" }, ["קבוצה", side])]), el("datalist", { id: "grps" }, groups.map(function (g) { return el("option", { value: g }); })),
       el("button", { class: "btn", type: "button", text: "➕ הוספה", onclick: function () { if (!name.value.trim()) { name.focus(); return; } saveGuests({ add: [{ name: name.value, phone: ph.value, invited: cnt.value, grp: side.value }] }).then(function () { toast(name.value + " נוסף/ה"); paintAdmin(); }); } }),
+      el("button", { class: "btn ghost", type: "button", text: "📁 העלאת קובץ (אקסל, CSV, אנשי קשר)", onclick: function () { pickFile(side.value); } }),
       el("details", {}, [el("summary", { text: "📋 הדבקת רשימה שלמה (מוואטסאפ, אקסל או פתקים)", style: "cursor:pointer;font-weight:700" }), paste, el("button", { class: "btn ink", type: "button", style: "margin-top:8px", text: "הוספת כל הרשימה", onclick: function () { var L = parseList(paste.value); if (!L.length) { toast("לא מצאנו שמות"); return; } L.forEach(function (g) { g.grp = side.value; }); saveGuests({ add: L }).then(function () { toast(L.length + " מוזמנים נוספו"); paintAdmin(); }); } })]),
-      "contacts" in navigator && "ContactsManager" in window ? el("button", { class: "btn ghost", type: "button", text: "📇 מאנשי הקשר בטלפון", onclick: function () { navigator.contacts.select(["name", "tel"], { multiple: true }).then(function (cs) { var L = cs.map(function (c) { return { name: (c.name && c.name[0]) || "", phone: (c.tel && c.tel[0]) || "", invited: 2, grp: side.value }; }).filter(function (g) { return g.name; }); if (L.length) saveGuests({ add: L }).then(function () { toast(L.length + " נוספו"); paintAdmin(); }); }).catch(function () {}); } }) : null]);
+      "contacts" in navigator && "ContactsManager" in window ? el("button", { class: "btn ghost", type: "button", text: "📇 מאנשי הקשר בטלפון", onclick: function () { navigator.contacts.select(["name", "tel"], { multiple: true }).then(function (cs) { var L = cs.map(function (c) { return { name: (c.name && c.name[0]) || "", phone: (c.tel && c.tel[0]) || "", invited: 2, grp: side.value }; }).filter(function (g) { return g.name; }); if (L.length) importPreview(L, side.value); }).catch(function () {}); } }) : null]);
     var search = el("input", { type: "search", placeholder: "חיפוש שם", value: q, "aria-label": "חיפוש", oninput: function (e) { q = e.target.value; paintList(); } });
     var fl = el("div", { class: "chips" }, [["all", "הכל " + G.length], ["yes", "מגיעים " + s.yes], ["none", "לא ענו " + s.none], ["maybe", "אולי " + s.maybe], ["no", "לא " + s.no]].map(function (o) { return el("button", { type: "button", "aria-pressed": String(filt === o[0]), onclick: function () { filt = o[0]; paintAdmin(); } }, [o[1]]); }));
     var list = el("div", { class: "gl" });
