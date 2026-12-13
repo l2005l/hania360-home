@@ -332,7 +332,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
           ev.gift ? giftEl(ev.gift) : null, footEl(ev)])]);
     }
     if (ev.photo) kids.push(el("img", { class: "ph", src: src, alt: "" }));
-    var inner = [el("div", { class: "kind", text: K[0] + " " + K[1] }), el("h1", { text: ev.title || "האירוע שלנו" }), ev.hosts ? el("div", { class: "hosts", text: ev.hosts }) : null, el("div", { class: "orn", text: themeOf(ev.theme)[4] }),
+    var hideKind = ev.nokind !== undefined ? ev.nokind : /^(mandala|archgold|foil)$/.test(ev.theme), inner = [hideKind ? null : el("div", { class: "kind", text: K[0] + " " + K[1] }), el("h1", { text: ev.title || "האירוע שלנו" }), ev.hosts ? el("div", { class: "hosts", text: ev.hosts }) : null, el("div", { class: "orn", text: themeOf(ev.theme)[4] }),
       ev.message ? el("div", { class: "msg", text: ev.message }) : null,
       ev.date ? el("div", { class: "when" }, [el("b", { text: dateLine(ev.date) }), el("span", { text: [hebDate(ev.date), ev.time ? "קבלת פנים " + ev.time : "", ev.chuppah ? (ev.kind === "wedding" ? "חופה " : "טקס ") + ev.chuppah : ""].filter(Boolean).join(" · ") })]) : null,
       countdown(ev.date),
@@ -493,7 +493,8 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
       }));
     }
     function paintPv() {
-      var o = { kind: ev.kind, theme: ev.theme, message: f.message.value }, sm = SAMPLE[ev.kind] || SAMPLE.other;
+      if (ev.nokind === undefined) f.nokind.checked = /^(mandala|archgold|foil)$/.test(ev.theme);
+      var o = { kind: ev.kind, theme: ev.theme, nokind: ev.nokind, message: f.message.value }, sm = SAMPLE[ev.kind] || SAMPLE.other;
       ["title", "hosts", "date", "time", "chuppah", "venue", "address", "dress", "gift", "foot", "fams"].forEach(function (k) { o[k] = f[k] ? f[k].value.trim() : ""; });
       if (!o.title) o.title = sm[0];
       if (!o.date) { var d = new Date(Date.now() + 45 * 864e5); o.date = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); o.time = o.time || "19:30"; o.venue = o.venue || "שם המקום"; }
@@ -502,11 +503,12 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
     var inp = function (k, label, attrs) { f[k] = el("input", Object.assign({ value: ev[k] || "" }, attrs || {})); return el("label", { class: "f" }, [label, f[k]]); };
     f.message = el("textarea", {}); f.message.value = ev.message || MSG[ev.kind];
     f.chupLab = inp("chuppah", ev.kind === "wedding" ? "שעת חופה" : "שעת הטקס", { type: "time" });
+    f.nokind = el("input", { type: "checkbox", style: "width:auto" }); f.nokind.checked = ev.nokind !== undefined ? !!ev.nokind : /^(mandala|archgold|foil)$/.test(ev.theme); f.nokind.addEventListener("change", function () { ev.nokind = f.nokind.checked; paintPv(); });
     f.askKids = el("input", { type: "checkbox", style: "width:auto" }); f.askKids.checked = ev.askKids !== false;
     f.askDiet = el("input", { type: "checkbox", style: "width:auto" }); f.askDiet.checked = ev.askDiet !== false;
     paintKinds(); paintThemes();
     var save = el("button", { class: "btn", type: "button", text: saveLabel, onclick: function () {
-      var out = { kind: ev.kind, theme: ev.theme, message: f.message.value, askKids: f.askKids.checked, askDiet: f.askDiet.checked };
+      var out = { kind: ev.kind, theme: ev.theme, message: f.message.value, askKids: f.askKids.checked, nokind: f.nokind.checked, askDiet: f.askDiet.checked };
       ["title", "hosts", "date", "time", "chuppah", "venue", "address", "deadline", "dress", "gift", "foot", "fams"].forEach(function (k) { out[k] = f[k].value.trim(); });
       if (!out.title) { toast("כותבים כותרת, למשל החתונה של נועה ודניאל"); f.title.focus(); return; }
       save.disabled = true; onSave(out).finally(function () { save.disabled = false; });
@@ -521,6 +523,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
       el("div", { class: "card", style: "padding:12px;display:grid;gap:8px" }, [el("small", { style: "font-weight:800", text: "שורה תחתונה בהזמנה (לא חובה)" }), el("div", { class: "chips" }, ["נשמח לראותכם", "מצפים לראותכם", "בשמחה ובאהבה", "בברכה"].map(function (t) { return el("button", { type: "button", text: t, onclick: function () { f.foot.value = t; paintPv(); } }); })),
         inp("foot", "כותרת", { maxlength: "60", placeholder: "נשמח לראותכם" }), inp("fams", "שמות, מופרדים בפסיק", { maxlength: "120", placeholder: "משפחת כהן, משפחת לוי" })]),
       inp("gift", "מתנה (לא חובה): קישור לביט, פייבוקס או מספר", { maxlength: "200", dir: "auto" }),
+      el("label", { class: "f", style: "display:flex;gap:8px;align-items:center;color:var(--ink)" }, [f.nokind, "להסתיר את סוג האירוע מעל הכותרת (למשל ״חינה״)"]),
       el("label", { class: "f", style: "display:flex;gap:8px;align-items:center;color:var(--ink)" }, [f.askKids, "לשאול כמה ילדים מגיעים"]),
       el("label", { class: "f", style: "display:flex;gap:8px;align-items:center;color:var(--ink)" }, [f.askDiet, "לשאול על אוכל (צמחוני, טבעוני, ללא גלוטן)"]),
       save]);
