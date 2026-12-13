@@ -566,6 +566,16 @@ function bill(url) {
 // Hosts that serve another host's static files.
 const STATIC_HOST = { "shabbat.hania360.com": "dat.hania360.com", "www.hania360.com": "hania360.com", "chagim.hania360.com": "yahadut.hania360.com" };
 
+// The games are plain files; on hania360.com they sit under /games/, on their own subdomain at the root.
+async function gamesSite(request, env, url) {
+  if (request.method !== "GET" && request.method !== "HEAD") return new Response("Method not allowed", { status: 405 });
+  if (url.pathname === "/games") return Response.redirect(url.origin + "/games/", 301);
+  const path = url.hostname === "hania360.com" ? url.pathname.slice("/games".length) : url.pathname;
+  if (/^\/(karney-or|island|kite|crystals|tower)$/.test(path)) return Response.redirect(url.origin + url.pathname + "/", 301);
+  const r = await env.ASSETS.fetch(new Request("https://static.invalid/_a/games.hania360.com" + path, { method: request.method }));
+  return new Response(r.body, r);
+}
+
 export default {
   async fetch(request, env, ctx) {
     let response = await this.route(request, env, ctx);
@@ -598,6 +608,8 @@ export default {
     if (url.pathname === "/widget/connect") return widgetConnect(request, env || {});
     if (url.hostname === "hania360.com" && request.method === "GET" && !url.pathname.startsWith("/api/")) widgetRefresh(request, env || {}, ctx);
     if (url.hostname === "hania360.com" && url.pathname === "/app") return Response.redirect("https://github.com/l2005l/hania360-home/releases/download/android-latest/Hania360.apk", 302);
+    // Browser games (static, in public/_a/games.hania360.com/): on games.hania360.com, and on hania360.com/games/.
+    if (env && env.ASSETS && (url.hostname === "games.hania360.com" || url.hostname === "hania360.com" && /^\/games(\/|$)/.test(url.pathname))) return gamesSite(request, env, url);
     // Static files (pictures, icons, link previews and big fixed scripts) live in Workers Static Assets, under
     // public/_a/<host>/, so the Worker itself stays small. Anything not found there goes on to the apps as before.
     if (env && env.ASSETS && (request.method === "GET" || request.method === "HEAD") && /\.(png|jpe?g|webp|gif|svg|ico|m?js|css|json|woff2?|mp3|webmanifest|glb|gz)$/i.test(url.pathname) && !url.pathname.startsWith("/api/")) {

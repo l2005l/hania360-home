@@ -1,0 +1,45 @@
+<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>עפיפון לילה</title><meta name="description" content="משחק זריזות באצבע אחת: עפיפון זוהר בשמי הלילה">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;800;900&display=swap"><link rel="stylesheet" href="../kit.css"></head><body>
+<div class="bg" style="background-image:url(../img/night.jpg)"></div>
+<canvas id="c" tabindex="0" aria-label="שמי הלילה"></canvas>
+<div class="bar"><a class="btn icon" href="../" aria-label="כל המשחקים">☰</a><div class="pill" id="score">⭐ 0</div><button class="icon" id="mute" aria-label="צליל"></button></div>
+<div class="over" id="over"><div class="card"><h1 id="t">עפיפון<br>לילה</h1><p id="p">לחצו והחזיקו כדי לעלות, שחררו כדי לרדת.<br>התחמקו מהפנסים ואספו כוכבים!<br>במחשב: מקש הרווח.</p><button class="gold" id="go">▶ להמריא</button></div></div>
+<script src="../kit.js"></script>
+<script>
+const $=s=>document.querySelector(s),cv=$('#c'),g=cv.getContext('2d');
+let W,H,y,v,obs,stars,dist,score,state='menu',hold=false,trail=[],last=0,overAt=0,spawn,clock=0;
+function size(){const d=Math.min(devicePixelRatio||1,3);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0)}
+const KX=()=>Math.min(W*.24,220);
+function reset(){y=H*.45;v=0;obs=[];stars=[];dist=0;score=0;trail=[];spawn=60;state='play';$('#over').hidden=true;$('#score').textContent='⭐ 0'}
+function crash(){state='over';overAt=performance.now();hold=false;Kit.spray(KX(),y,'#ffd24a',50,1.6);Kit.tone(300,.6,'sawtooth',.25,0,60);const best=Kit.get('kite',0),total=score;Kit.set('kite',Math.max(best,total));
+  setTimeout(()=>{$('#t').textContent='⭐ '+total;$('#p').innerHTML=total>best?'🏆 שיא חדש!':'השיא שלך: '+best;$('#go').textContent='↺ שוב';$('#over').hidden=false},800)}
+function press(on){if(on){Kit.audio();if(state==='play'&&!hold)Kit.tone(260,.15,'sine',.12,0,420)}hold=on}
+$('#go').onclick=()=>{if(overAt&&performance.now()-overAt<500)return;Kit.audio();reset();cv.focus()};Kit.muteBtn($('#mute'));
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);press(true)};cv.onpointerup=cv.onpointercancel=()=>press(false);
+addEventListener('keydown',e=>{if(e.code==='KeyM')$('#mute').click();if((e.code==='Space'||e.code==='ArrowUp')&&state==='play'){e.preventDefault();if(!e.repeat)press(true)}});
+addEventListener('keyup',e=>{if(e.code==='Space'||e.code==='ArrowUp')press(false)});addEventListener('blur',()=>hold=false);
+const dot=(x,y,r,c)=>{g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,7);g.fill()};
+function glow(x,y,r,c){const q=g.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,c);q.addColorStop(1,'#0000');dot(x,y,r,q)}
+function lantern(o,t){const sw=Math.sin(t/500+o.p)*4,x=o.x+sw,cy=o.y;g.strokeStyle='#ffffff55';g.lineWidth=1.5;g.beginPath();g.moveTo(x,cy+o.r);g.quadraticCurveTo(x-sw*3,cy+o.r+18,x,cy+o.r+34);g.stroke();glow(x,cy,o.r*2.6,'#ff8a2a88');
+  const q=g.createLinearGradient(0,cy-o.r,0,cy+o.r);q.addColorStop(0,'#ff5a3c');q.addColorStop(.55,'#ff9b33');q.addColorStop(1,'#ffe58a');g.fillStyle=q;g.beginPath();g.ellipse(x,cy,o.r*.82,o.r,0,0,7);g.fill();g.strokeStyle='#8a2a1a88';for(const k of[.3,.62]){g.beginPath();g.ellipse(x,cy,o.r*k,o.r,0,0,7);g.stroke()}g.fillStyle='#5a2a20';g.fillRect(x-o.r*.35,cy-o.r-5,o.r*.7,7);g.fillRect(x-o.r*.35,cy+o.r-2,o.r*.7,7)}
+function star(x,y,r,a){g.save();g.translate(x,y);g.rotate(a);glow(0,0,r*3,'#ffe27a77');g.fillStyle='#ffe98a';g.beginPath();for(let i=0;i<10;i++){const q=i%2?r*.45:r,an=i*Math.PI/5-Math.PI/2;g.lineTo(Math.cos(an)*q,Math.sin(an)*q)}g.closePath();g.fill();g.restore()}
+function kite(x,y,t){g.strokeStyle='#7ff6ffaa';g.lineWidth=3;g.beginPath();trail.forEach((p,i)=>{const px=x-(trail.length-i)*5,py=p+Math.sin(t/120+i*.5)*(trail.length-i)*.25;i?g.lineTo(px,py):g.moveTo(px,py)});g.stroke();for(let i=2;i<trail.length;i+=6){const px=x-(trail.length-i)*5,py=trail[i]+Math.sin(t/120+i*.5)*(trail.length-i)*.25;dot(px,py,4,['#ff7ad9','#ffe27a','#7ff6ff'][i%3])}
+  g.save();g.translate(x,y);g.rotate(Math.max(-.5,Math.min(.5,v*.07)));glow(0,0,60,'#7ff6ff66');const P=[[30,0],[0,-23],[-20,0],[0,23]];[['#ff5fb0',0,1],['#ffd24a',1,2],['#35d6f5',2,3],['#7d8bff',3,0]].forEach(([c,a,b])=>{g.fillStyle=c;g.beginPath();g.moveTo(3,0);g.lineTo(...P[a]);g.lineTo(...P[b]);g.closePath();g.fill()});g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();P.forEach((p,i)=>i?g.lineTo(...p):g.moveTo(...p));g.closePath();g.moveTo(-20,0);g.lineTo(30,0);g.moveTo(0,-23);g.lineTo(0,23);g.stroke();g.restore()}
+const bgStars=Array.from({length:60},()=>[Math.random(),Math.random()*.7,Math.random()*1.8+.4,Math.random()*7]);
+function loop(t){const dt=Math.min(3,(t-last)/16.7)||1;last=t;g.clearRect(0,0,W,H);const sp=3.2+Math.min(4,dist/2500);if(state==='play')clock+=sp*dt;
+  for(const [a,b,r,p] of bgStars){g.globalAlpha=.5+Math.sin(t/500+p)*.4;dot((a*W-clock*r*.08%W+W)%W,b*H,r,'#fff')}g.globalAlpha=1;
+  if(state==='menu'){y=H*.3+Math.sin(t/600)*14;v=Math.cos(t/600)*2}
+  if(state==='play'){v+=(hold?-.42:.34)*dt;v=Math.max(-7,Math.min(7.5,v));y+=v*dt;dist+=sp*dt;spawn-=sp*dt;
+    if(y<14){y=14;v=0}if(y>H-24)crash();
+    if(spawn<=0){const gap=Math.max(190,300-dist/60),mid=90+gap/2+Math.random()*Math.max(1,H-180-gap),x=W+60,r=()=>22+Math.random()*12;
+      if(dist<600||Math.random()<.45)obs.push({x,y:60+Math.random()*(H-120),r:r()+5,p:Math.random()*7});else obs.push({x,y:mid-gap/2-20,r:r(),p:1},{x,y:mid+gap/2+20,r:r(),p:3});
+      const sy=80+Math.random()*(H-160);for(let i=0;i<3;i++)stars.push({x:x+120+i*38,y:sy+Math.sin(i)*22});spawn=Math.max(230,340-dist/80)}
+    for(const o of obs){o.x-=sp*dt;if(Math.hypot((o.x-KX())/.95,o.y-y)<o.r+13){crash();break}}
+    for(const s of stars){s.x-=sp*dt;if(!s.got&&Math.hypot(s.x-KX(),s.y-y)<32){s.got=true;score++;$('#score').textContent='⭐ '+score;Kit.tone([784,880,988,1175,1319][score%5],.25,'sine',.25);Kit.spray(s.x,s.y,'#ffe98a',12)}}
+    obs=obs.filter(o=>o.x>-80);stars=stars.filter(s=>s.x>-40&&!s.got);if(hold&&Math.random()<.4)Kit.spray(KX()-18,y,'#7ff6ff',1,.4)}
+  trail.push(y);if(trail.length>26)trail.shift();
+  if(obs){obs.forEach(o=>lantern(o,t));stars.forEach(s=>star(s.x,s.y,11,t/600))}
+  if(state!=='over')kite(KX(),y,t);Kit.sparks(g,dt);requestAnimationFrame(loop)}
+addEventListener('resize',size);size();y=H*.3;requestAnimationFrame(loop);
+</script></body></html>
