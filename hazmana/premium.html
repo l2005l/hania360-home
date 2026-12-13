@@ -29,7 +29,13 @@ li{background:#fff;border:1px solid var(--line);border-radius:14px;padding:13px 
 li b{display:block}
 .price{background:#fff;border:2px solid var(--acc);border-radius:18px;padding:20px;margin-top:30px}
 .price strong{font-family:var(--serif);font-size:46px;display:block}
-button,.btn{display:block;width:100%;border:0;border-radius:14px;background:var(--acc);color:#fff;font-family:inherit;font-size:18px;font-weight:600;line-height:1;padding:17px;cursor:pointer;text-decoration:none;margin-top:14px}
+button{display:block;width:100%;border:0;border-radius:14px;background:var(--acc);color:#fff;font-family:inherit;font-size:18px;font-weight:600;line-height:1;padding:17px;cursor:pointer;text-decoration:none;margin-top:14px}
+button:disabled{opacity:.65;cursor:wait}
+#waitlist label{display:block;margin-top:12px;text-align:right;font-weight:600}
+#waitlist input[type=email]{width:100%;padding:11px;border:1px solid var(--muted);border-radius:10px;font:inherit}
+#waitlist .hp{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#waitlist-error,#waitlist-done{margin-top:12px}
+#waitlist-error{color:#982e27}
 #next{margin-top:16px;border-top:1px solid var(--line);padding-top:14px}
 a.free{color:var(--acc)}
 [hidden]{display:none!important}
@@ -62,11 +68,18 @@ a.free{color:var(--acc)}
     <span class="sub">מחיר השקה מתוכנן</span>
     <strong>49 ₪</strong>
     <span class="sub">תשלום חד־פעמי לאירוע</span>
-    <button id="want">אני רוצה את זה</button>
+    <button type="button" id="want">אני רוצה את זה</button>
     <div id="next" hidden>
       <b>תודה! הפרימיום עוד בבנייה, ולא גובים עכשיו כלום.</b>
-      <p class="sub">כדי שנעדכן אתכם: בטופס בחרו "רעיון לשיפור", כתבו "פרימיום" והשאירו פרטים לחזרה.</p>
-      <a class="btn" id="join" href="https://hania360.com/feedback?app=hazmana" target="_blank" rel="noopener">להצטרפות לרשימת המתנה</a>
+      <form id="waitlist" method="post" action="/api/hz/premium-waitlist">
+        <label for="waitlist-email">כתובת אימייל לעדכון בהשקה</label>
+        <input id="waitlist-email" type="email" name="email" dir="ltr" autocomplete="email" maxlength="200" required aria-describedby="waitlist-consent">
+        <div class="hp" aria-hidden="true"><label for="waitlist-site">אתר</label><input id="waitlist-site" type="text" name="site" tabindex="-1" autocomplete="off"></div>
+        <p class="note" id="waitlist-consent">בלחיצה אתם מבקשים לקבל עדכון על השקת HaniaHazmana פרימיום בלבד. אין תשלום או התחייבות. <a class="free" href="https://hania360.com/privacy#feedback">פרטיות</a></p>
+        <button type="submit" id="join">להצטרף לרשימת ההמתנה</button>
+      </form>
+      <p id="waitlist-error" role="alert" hidden></p>
+      <p id="waitlist-done" role="status" tabindex="-1" hidden>תודה! נעדכן במייל כשהפרימיום יושק. לא בוצע חיוב.</p>
     </div>
   </div>
 
@@ -79,8 +92,26 @@ var queue=[],timer=0;
 function flush(){if(!window.gtag)return;while(queue.length)gtag('event',queue.shift());clearInterval(timer);timer=0}
 function track(n){queue.push(n);flush();if(queue.length&&!timer)timer=setInterval(flush,500)}
 track('premium_view');
-document.getElementById('want').onclick=function(){this.hidden=true;document.getElementById('next').hidden=false;track('premium_interest')};
-document.getElementById('join').onclick=function(){track('premium_join')};
+var $=function(id){return document.getElementById(id)}, form=$('waitlist'), email=$('waitlist-email'), button=$('join'), error=$('waitlist-error'), done=$('waitlist-done');
+$('want').onclick=function(){this.hidden=true;$('next').hidden=false;email.focus();track('premium_interest')};
+// Keep the address out of analytics. The owner dashboard counts persisted signups, not HTTP responses or clicks.
+form.addEventListener('submit',async function(e){
+  e.preventDefault();
+  if(button.disabled)return;
+  button.disabled=true;error.hidden=true;
+  try {
+    var endpoint=new URL(form.action,location.href);
+    if(location.hostname.endsWith('.workers.dev')&&new URL(location.href).searchParams.get('app')==='hazmana')endpoint.searchParams.set('app','hazmana');
+    var r=await fetch(endpoint.href,{method:'POST',credentials:'omit',headers:{'content-type':'application/json'},body:JSON.stringify({email:email.value,site:$('waitlist-site').value})});
+    var j=await r.json();
+    if(!r.ok||j.ok!==true){
+      error.textContent=j.error==='limit'?'יותר מדי ניסיונות. נסו שוב מאוחר יותר.':j.error==='email'?'בדקו שכתובת האימייל תקינה.':'ההרשמה לא נשמרה. נסו שוב.';
+      error.hidden=false;return;
+    }
+    form.reset();form.hidden=true;done.hidden=false;done.focus();
+  }catch(e){error.textContent='לא הצלחנו לאשר את ההרשמה. נסו שוב.';error.hidden=false;}
+  finally{button.disabled=false;}
+});
 </script>
 </body>
 </html>

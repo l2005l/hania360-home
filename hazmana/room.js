@@ -1,6 +1,7 @@
 // HaniaHazmana: one Durable Object per event. The hosts keep the invitation, the guest list and the
 // seating; every guest has a private link where they answer, and the event also has an open link
 // where anyone can answer by name. The hosts' phones are woken (payload-less push) when answers come in.
+import { hazmanaWaitlistApi } from "../lib/feedback.js";
 import { okEndpoint, subId, vapidKeys, wake } from "../lib/webpush.js";
 
 const clean = (s, n) => String(s == null ? "" : s).replace(/[\u0000-\u001f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, n);
@@ -157,6 +158,7 @@ export class EventRoom {
 }
 
 export async function hazmanaApi(req, env, url) {
+  if (url.pathname === "/api/hz/premium-waitlist") return hazmanaWaitlistApi(req, env, url);
   if (!env.HAZMANA) return json({ error: "not configured" }, 503);
   const stub = (id) => env.HAZMANA.get(env.HAZMANA.idFromName("e:" + id));
   if (url.pathname === "/api/hz/new" && req.method === "POST") {
