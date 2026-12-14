@@ -37,6 +37,26 @@ input:focus,select:focus,textarea:focus{outline:3px solid color-mix(in srgb,var(
 .hero{border-radius:26px;padding:24px 20px;background:linear-gradient(135deg,#2A2230,#5B3B62 55%,#B8893B);color:#fff;display:grid;gap:8px}
 .hero h1{margin:0;font-family:var(--serif);font-size:clamp(30px,8vw,46px);line-height:1.1;font-weight:900}
 .hero p{margin:0;font-size:16.5px;opacity:.92}
+/* wow layer */
+body{background:radial-gradient(120% 40% at 50% 0%,#FFF8EC,transparent 70%),var(--bg)}
+header b{font-family:var(--serif);font-size:24px;letter-spacing:.01em}
+.card{box-shadow:0 1px 2px rgba(42,34,48,.05),0 12px 34px -14px rgba(42,34,48,.18);border-color:#EFE5DA}
+.btn{background:linear-gradient(135deg,#A97A32,#8A662C);box-shadow:0 8px 20px -8px rgba(138,102,44,.7);transition:transform .15s,box-shadow .15s}
+.btn:active{transform:scale(.98)}.btn.ink,.btn.ghost,.btn.wa{box-shadow:none}.btn.ink{background:var(--ink)}.btn.ghost{background:var(--surface)}.btn.wa{background:#1FA855}
+.hero{position:relative;overflow:hidden;padding:30px 22px 26px;background:radial-gradient(90% 120% at 100% 0%,rgba(232,194,122,.55),transparent 60%),linear-gradient(135deg,#2A2230,#4B2F55 60%,#7A5226);box-shadow:0 24px 50px -22px rgba(42,34,48,.7)}
+.hero::after{content:"✦  ✦  ✦";position:absolute;inset-inline-start:18px;top:14px;color:#E8C27A;opacity:.7;letter-spacing:.3em;font-size:14px}
+.hero h1{margin-top:14px}.hero .cta{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.hero .cta a{display:inline-flex;align-items:center;gap:6px;padding:12px 18px;border-radius:14px;background:#fff;color:#2A2230;font-weight:800;text-decoration:none}.hero .cta a.g{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.35)}
+.show{display:grid;gap:8px}.show h2{margin:0;font-size:20px;font-weight:800}.show .sub{margin:0;color:var(--muted);font-size:14.5px}
+.rail{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 2px 14px;margin-inline:-16px;padding-inline:16px;scrollbar-width:none}.rail::-webkit-scrollbar{display:none}
+.slide{flex:none;width:200px;scroll-snap-align:center;display:grid;gap:6px;text-align:center}
+.slide .fr{position:relative;width:200px;height:330px;overflow:hidden;border-radius:18px;box-shadow:0 14px 30px -12px rgba(42,34,48,.45);background:#fff}
+.slide .fr>div{position:absolute;left:50%;top:0;width:360px;margin-left:-180px;transform:scale(.555);transform-origin:top center;pointer-events:none}
+.slide .fr>div .inv{box-shadow:none;border-radius:0;min-height:595px}.slide b{font-size:14px}.slide .tg{position:absolute;top:8px;inset-inline-start:8px;z-index:2;background:rgba(255,255,255,.95);border-radius:99px;font-size:12px;font-weight:800;padding:2px 9px;color:var(--ink)}
+.steps{display:grid;gap:10px;counter-reset:s}.steps .st{display:grid;grid-template-columns:40px 1fr;gap:12px;align-items:center}.steps .st i{counter-increment:s;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:#E8C27A;font:900 18px var(--serif);font-style:normal}.steps .st i::before{content:counter(s)}.steps .st b{display:block}.steps .st span{color:var(--muted);font-size:14.5px}
+.cmp{display:grid;gap:8px}.cmp .col{border:1.5px solid var(--line);border-radius:18px;padding:12px 14px;display:grid;gap:6px}.cmp .col.p{border-color:var(--accent);background:linear-gradient(180deg,#FFF9EA,#fff)}
+.cmp h3{margin:0;font-size:17px}.cmp ul{list-style:none;margin:0;padding:0;display:grid;gap:5px;font-size:14.5px}.cmp li::before{content:"✓";color:var(--ok);font-weight:800;margin-inline-end:8px}.cmp .p li::before{content:"🔒";font-size:12px;color:inherit}
+.cmp .go{justify-self:start}
+
 .mine a{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600}
 .mine a:first-child{border-top:0}
 /* the invitation */
@@ -610,7 +630,13 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
   function landing() {
     $("app").firstElementChild.hidden = false;
     var mine = myEvents();
-    show([el("section", { class: "hero" }, [el("h1", { text: "הזמנה מעוצבת ואישורי הגעה, חינם" }), el("p", { text: "לחתונה, בר ובת מצווה, ברית או יום הולדת. כל אורח מקבל קישור אישי בוואטסאפ ועונה בלחיצה, ואתם רואים מי מגיע, עם כמה אנשים ומה הם אוכלים, ומסדרים שולחנות. חינם עד 50 מוזמנים, ופרימיום לאירועים גדולים." })]),
+    var demos = [["archgold", "wedding", 1], ["night", "bar", 0], ["peony", "bat", 1], ["confetti", "birthday", 1], ["moon", "brit", 1], ["mandala", "henna", 1], ["aurora", "wedding", 1]];
+    function slide(d) { var k = d[1], sm = SAMPLE[k], o = { kind: k, theme: d[0], title: sm[0], hosts: "", date: "2027-06-17", time: "19:30", venue: "שם המקום", message: MSG[k], nokind: /^(mandala|archgold|foil)$/.test(d[0]) }; return el("div", { class: "slide" }, [el("div", { class: "fr" }, [el("span", { class: "tg", text: d[2] ? "🔒 פרימיום" : "חינם" }), el("div", {}, [invitation("preview", o)])]), el("b", { text: themeOf(d[0])[1] })]); }
+    show([el("section", { class: "hero" }, [el("h1", { text: "הזמנה שיוצאת מהמסך, ואישורי הגעה בלחיצה" }), el("p", { text: "בוחרים עיצוב, שולחים לכל אורח קישור אישי בוואטסאפ, ורואים מי מגיע, עם כמה אנשים ומה הם אוכלים. חינם עד 50 מוזמנים." }), el("div", { class: "cta" }, [el("a", { href: "#start", onclick: function (e) { e.preventDefault(); var t = document.getElementById("startForm"); if (t) t.scrollIntoView({ behavior: "smooth" }); }, text: "✨ יוצרים הזמנה" }), el("a", { class: "g", href: "#ex", onclick: function (e) { e.preventDefault(); var t = document.getElementById("exRail"); if (t) t.scrollIntoView({ behavior: "smooth" }); }, text: "לראות דוגמאות" })])]),
+      el("section", { class: "show", id: "exRail" }, [el("h2", { text: "ככה זה נראה" }), el("p", { class: "sub", text: "דוגמאות אמיתיות. גוררים הצידה כדי לראות עוד." }), el("div", { class: "rail" }, demos.map(slide))]),
+      el("div", { class: "card steps" }, [el("h3", { text: "שלושה צעדים, בלי הרשמה" }), el("div", { class: "st" }, [el("i"), el("div", {}, [el("b", { text: "ממלאים פרטים ובוחרים עיצוב" }), el("span", { text: "תוך דקה, עם תצוגה חיה תוך כדי." })])]), el("div", { class: "st" }, [el("i"), el("div", {}, [el("b", { text: "שולחים בוואטסאפ" }), el("span", { text: "כל אורח מקבל קישור אישי, ועונה בלחיצה." })])]), el("div", { class: "st" }, [el("i"), el("div", {}, [el("b", { text: "עוקבים ומסדרים" }), el("span", { text: "מי מגיע, כמה אנשים, מה הם אוכלים, והושבה לשולחנות." })])])]),
+      el("div", { class: "card cmp" }, [el("div", { class: "col" }, [el("h3", { text: "חינם, תמיד" }), el("ul", {}, ["עד 50 מוזמנים", "15 עיצובים וההזמנה שלכם כתמונה", "אישורי הגעה, העדפות אוכל וילדים", "שליחה בוואטסאפ ותזכורת ידנית", "הושבה ידנית לשולחנות"].map(function (t) { return el("li", { text: t }); }))]), el("div", { class: "col p" }, [el("h3", { text: "✨ פרימיום, תשלום חד-פעמי" }), el("ul", {}, ["יותר מ-50 מוזמנים", "35 עיצובים נוספים", "מסך כניסה לאירוע", "קישור צפייה למשפחה", "תזכורות אוטומטיות והושבה חכמה", "ייבוא מאקסל ואנשי קשר, ייצוא", "הדפסת שרטוט הושבה וכרטיס תודה"].map(function (t) { return el("li", { text: t }); })), el("small", { class: "note", text: "אפשר להתחיל בחינם. הפרימיום ננעל כאן ונפתח באירוע שלכם כשתרצו." })])]),
+      el("span", { id: "startForm" }),
       mine.length ? el("div", { class: "card mine" }, [el("h3", { text: "האירועים שלי" })].concat(mine.map(function (m) { return el("a", { href: "#a-" + m.id + "-" + m.k }, [m.title || "אירוע", el("span", { text: "ניהול ←" })]); }))) : null,
       eventForm(null, function (out) {
         if (PRECODE) out.code = PRECODE; return api("new", out).then(function (j) { remember(j.id, j.admin, out.title); location.hash = "a-" + j.id + "-" + j.admin; toast("האירוע נוצר! שמרו את הקישור הזה, הוא קישור הניהול שלכם"); }).catch(function () { toast("לא הצלחנו ליצור. מנסים שוב."); });
