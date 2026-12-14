@@ -734,6 +734,7 @@ export default {
       if (url.pathname.startsWith("/api/hz/")) return hazmanaApi(request, env || {}, url);
       const inv = url.pathname.match(/^\/i\/([A-Za-z0-9]{6,24})(?:\/[A-Za-z0-9]{6,20})?\/?$/);
       if (inv) return invitationPage(env || {}, url, inv[1]);
+      if (url.pathname === "/admin" || url.pathname === "/admin/") return smallApp(new URL("/", url), HZAPP, HZ_FILES, HZ_IMAGES, "https://hazmana.hania360.com/");
       return smallApp(url, HZAPP, HZ_FILES, HZ_IMAGES, "https://hazmana.hania360.com/");
     }
     if (url.hostname === "tisa.hania360.com" || url.searchParams.get("app") === "tisa" && /workers\.dev$/.test(url.hostname)) {

@@ -1131,7 +1131,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
   }
   function route() {
     var h = location.hash.slice(1), m, pm = location.pathname.match(/^\/i\/([A-Za-z0-9]{6,24})(?:\/([A-Za-z0-9]{6,20}))?\/?$/);
-    if (h === "owner") return ownerView();
+    if (h === "owner" || /^\/admin\/?$/.test(location.pathname)) return ownerView();
     if (pm && !h) { if (pm[2]) return guestView(pm[1], pm[2]); var tt = ls("hz.t." + pm[1]); return guestView(pm[1], tt || ""); }
     if ((m = h.match(/^a-([A-Za-z0-9]{6,24})-([A-Za-z0-9]{10,30})$/))) return adminView(m[1], m[2]);
     if ((m = h.match(/^g-([A-Za-z0-9]{6,24})-([A-Za-z0-9]{6,20})$/))) return guestView(m[1], m[2]);
