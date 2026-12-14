@@ -505,7 +505,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
     var phone = adminCtx ? A.contact : CFG.contact;
     function close() { o.remove(); }
     c.append(el("h2", { text: "✨ פרימיום" }), el("p", { class: "note", text: why }),
-      el("ul", { style: "text-align:start;margin:0;padding-inline-start:20px;line-height:1.7;font-size:14.5px" }, ["כל העיצובים", "פתיחה מונפשת, כרטיס תודה וסרטון לסטטוס", "ייבוא מקובץ אקסל, CSV או אנשי קשר", "תזכורות אוטומטיות למי שלא ענה", "הושבה חכמה, ייצוא לאקסל והדפסת כרטיסי שולחן", "יותר מ-" + (adminCtx ? A.freeGuests : CFG.freeGuests) + " מוזמנים"].map(function (t) { return el("li", { text: t }); })),
+      el("ul", { style: "text-align:start;margin:0;padding-inline-start:20px;line-height:1.7;font-size:14.5px" }, ["כל העיצובים", "מסך כניסה לאירוע (מי הגיע)", "פתיחה מונפשת, כרטיס תודה וסרטון לסטטוס", "ייבוא מקובץ אקסל, CSV או אנשי קשר", "תזכורות אוטומטיות למי שלא ענה", "הושבה חכמה, ייצוא לאקסל והדפסת כרטיסי שולחן", "יותר מ-" + (adminCtx ? A.freeGuests : CFG.freeGuests) + " מוזמנים"].map(function (t) { return el("li", { text: t }); })),
       ppBox(adminCtx, function () { close(); toast("התשלום התקבל, הפרימיום נפתח"); if (done) done(); }),
       code,
       el("button", { class: "btn", type: "button", text: "הפעלה", onclick: function (e) {
@@ -607,7 +607,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
     var tabs = [["sum", "📊 סיכום"], ["guests", "👥 אורחים"], ["send", "💌 שליחה"], ["tables", "🪑 שולחנות"], ["inv", "✏️ ההזמנה"]];
     var nav = el("nav", { class: "tabs", role: "tablist" }, tabs.map(function (t) { return el("button", { type: "button", role: "tab", "aria-selected": String(TAB === t[0]), onclick: function () { TAB = t[0]; sel = null; paintAdmin(); } }, [t[1]]); }));
     var body = TAB === "sum" ? sumTab() : TAB === "guests" ? guestsTab() : TAB === "send" ? sendTab() : TAB === "tables" ? tablesTab() : invTab();
-    if (TAB === "sum") { body.push(premCard()); body.push(videoCard()); }
+    if (TAB === "sum") { body.push(premCard()); body.push(doorCard()); body.push(videoCard()); }
     show([el("h2", { style: "margin:0;font-family:var(--serif);font-size:26px", text: A.event.title || "האירוע" }), nav].concat(body));
   }
   // ---- status video: the invitation as a short vertical clip, drawn on a canvas and recorded in the browser ----
@@ -655,6 +655,24 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
         (function tick() { var t = performance.now() - t0; frame(Math.min(t, D)); if (onProg) onProg(Math.min(1, t / D)); if (t < D + 300) requestAnimationFrame(tick); else rec.stop(); })();
       });
     });
+  }
+  function doorCard() {
+    return el("div", { class: "card" }, [el("h3", { text: "🚪 כניסה לאירוע" }), el("p", { class: "note", text: "ביום האירוע, בשער האולם: מסמנים מי הגיע, ורואים בזמן אמת כמה אנשים כבר בפנים. אפשר לפתוח את אותו קישור ניהול בכמה טלפונים." }),
+      el("button", { class: "btn", type: "button", text: "פתיחת מסך כניסה", onclick: function () { if (needPrem("מסך כניסה לאירוע הוא חלק מהפרימיום.")) return; doorView(); } })]);
+  }
+  function doorView() {
+    var ov = el("div", { class: "calm", role: "dialog", "aria-modal": "true", "aria-label": "כניסה לאירוע" }), q = el("input", { type: "search", placeholder: "חיפוש לפי שם", style: "width:100%" }), cnt = el("p", { style: "font-weight:700;margin:6px 0" }), list = el("div", { style: "display:grid;gap:6px;overflow:auto;max-height:62vh" });
+    function paint() {
+      var f = q.value.trim(), gs = A.guests.filter(function (g) { return g.status !== "no" && (!f || (g.name || "").indexOf(f) >= 0); });
+      var all = A.guests.filter(function (g) { return g.status === "yes"; }), here = all.filter(function (g) { return g.arr; });
+      cnt.textContent = "הגיעו " + here.length + " מתוך " + all.length + " משפחות/אורחים שאישרו, " + here.reduce(function (a, g) { return a + heads(g); }, 0) + " אנשים";
+      list.replaceChildren.apply(list, gs.map(function (g) {
+        return el("button", { type: "button", class: "btn" + (g.arr ? "" : " ghost"), style: "justify-content:space-between;text-align:start", onclick: function () { g.arr = g.arr ? 0 : 1; paint(); saveGuests({ update: [{ id: g.id, arr: g.arr }] }); } }, [el("span", { text: (g.arr ? "✅ " : "") + g.name }), el("small", { text: (g.status === "yes" ? heads(g) + " אנשים" : "לא אישרו") + (g.tbl ? " · שולחן " + tblName(g.tbl).replace("שולחן ", "") : "") })]);
+      }));
+    }
+    q.addEventListener("input", paint);
+    ov.append(el("div", { class: "calc", style: "height:88vh" }, [el("h3", { text: "🚪 כניסה לאירוע" }), q, cnt, list, el("button", { class: "btn ghost", type: "button", text: "סגירה", onclick: function () { ov.remove(); paintAdmin(); } })]));
+    document.body.appendChild(ov); paint();
   }
   function videoCard() {
     var out = el("div", { style: "display:grid;gap:8px" }), btn = el("button", { class: "btn", type: "button", text: "🎬 יצירת סרטון לסטטוס" });

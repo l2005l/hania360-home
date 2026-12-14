@@ -50,13 +50,14 @@ export class EventRoom {
     const sql = ctx.storage.sql;
     sql.exec("CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)");
     sql.exec("CREATE TABLE IF NOT EXISTS guests (id TEXT PRIMARY KEY, t TEXT UNIQUE, name TEXT, phone TEXT, side TEXT, grp TEXT, invited INTEGER, status TEXT, adults INTEGER, kids INTEGER, diet TEXT, note TEXT, tbl TEXT, sent INTEGER, upd INTEGER, src TEXT)");
+    try { sql.exec("ALTER TABLE guests ADD COLUMN arr INTEGER DEFAULT 0"); } catch (e) { /* column already there */ }
     sql.exec("CREATE TABLE IF NOT EXISTS tables (id TEXT PRIMARY KEY, name TEXT, seats INTEGER, ord INTEGER)");
     sql.exec("CREATE TABLE IF NOT EXISTS subs (id TEXT PRIMARY KEY, endpoint TEXT)");
   }
   rows(q, ...b) { return [...this.ctx.storage.sql.exec(q, ...b)]; }
   get(k) { const r = this.rows("SELECT v FROM meta WHERE k = ?", k)[0]; return r ? JSON.parse(r.v) : null; }
   put(k, v) { this.ctx.storage.sql.exec("INSERT INTO meta (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v", k, JSON.stringify(v)); }
-  guest(r) { return { id: r.id, t: r.t, name: r.name, phone: r.phone, side: r.side, grp: r.grp, invited: r.invited, status: r.status, adults: r.adults, kids: r.kids, diet: r.diet, note: r.note, tbl: r.tbl, sent: r.sent, upd: r.upd, src: r.src }; }
+  guest(r) { return { id: r.id, t: r.t, name: r.name, phone: r.phone, side: r.side, grp: r.grp, invited: r.invited, status: r.status, adults: r.adults, kids: r.kids, diet: r.diet, note: r.note, tbl: r.tbl, sent: r.sent, upd: r.upd, src: r.src, arr: r.arr ? 1 : 0 }; }
   gate() { return !!this.env.HZ_CODE_SECRET; }
   prem() { return !this.gate() || !!this.get("premium"); }
   all() { return { og: !!this.get("ogv"), premium: this.prem(), gate: this.gate(), freeThemes: FREE_THEMES, freeGuests: FREE_GUESTS, contact: String(this.env.HZ_CONTACT || "").replace(/\D/g, "").slice(0, 15), event: this.get("event"), guests: this.rows("SELECT * FROM guests ORDER BY rowid").map((r) => this.guest(r)), tables: this.rows("SELECT * FROM tables ORDER BY ord, rowid"), photo: !!this.get("photo"), seat: this.get("seat") || {} }; }
@@ -174,9 +175,9 @@ export class EventRoom {
         if (!g || !/^g[A-Za-z0-9]{8}$/.test(g.id)) continue;
         const r = this.rows("SELECT * FROM guests WHERE id = ?", g.id)[0]; if (!r) continue;
         const v = (k, f) => (g[k] === undefined ? r[k] : f(g[k]));
-        sql.exec("UPDATE guests SET name = ?, phone = ?, side = ?, grp = ?, invited = ?, status = ?, adults = ?, kids = ?, diet = ?, note = ?, tbl = ?, sent = ?, upd = ? WHERE id = ?",
+        sql.exec("UPDATE guests SET name = ?, phone = ?, side = ?, grp = ?, invited = ?, status = ?, adults = ?, kids = ?, diet = ?, note = ?, tbl = ?, sent = ?, upd = ?, arr = ? WHERE id = ?",
           v("name", (x) => clean(x, 40) || r.name), v("phone", phone), v("side", (x) => clean(x, 20)), v("grp", (x) => clean(x, 30)), v("invited", (x) => int(x, 1, 30, 2)), v("status", (x) => (STATUS.includes(x) ? x : "")),
-          v("adults", (x) => int(x, 0, 30, 0)), v("kids", (x) => int(x, 0, 30, 0)), v("diet", (x) => clean(x, 40)), v("note", (x) => text(x, 300)), v("tbl", (x) => clean(x, 12)), v("sent", (x) => int(x, 0, 1e13, 0)), g.status !== undefined && g.status !== r.status ? Date.now() : r.upd, g.id);
+          v("adults", (x) => int(x, 0, 30, 0)), v("kids", (x) => int(x, 0, 30, 0)), v("diet", (x) => clean(x, 40)), v("note", (x) => text(x, 300)), v("tbl", (x) => clean(x, 12)), v("sent", (x) => int(x, 0, 1e13, 0)), g.status !== undefined && g.status !== r.status ? Date.now() : r.upd, v("arr", (x) => (x ? 1 : 0)), g.id);
       }
       for (const id of (Array.isArray(b.remove) ? b.remove : []).slice(0, 500)) sql.exec("DELETE FROM guests WHERE id = ?", String(id));
       return json(Object.assign({ ok: true, added }, this.all()));
