@@ -123,6 +123,17 @@ export class EventRoom {
     const e = this.get("event"); if (!e) return json({ error: "event" }, 404);
     if (p === "grant") { this.put("premium", true); return json({ ok: true }); }
     const admin = b.k && b.k === this.get("admin");
+    // Read-only link for family: a second key that shows who is coming and where they sit, never phones or edits.
+    if (p === "viewkey" && req.method === "POST") {
+      if (!admin) return json({ error: "key" }, 403);
+      if (!this.prem()) return json({ error: "premium", what: "view" }, 402);
+      let v = this.get("vk"); if (!v || b.reset) { v = token(16); this.put("vk", v); }
+      return json({ vk: v });
+    }
+    if (p === "view") {
+      const vk = this.get("vk"); if (!vk || !b.v || b.v !== vk) return json({ error: "key" }, 403);
+      return json({ event: { title: e.title, date: e.date, time: e.time, venue: e.venue }, guests: this.rows("SELECT * FROM guests ORDER BY rowid").map((r) => ({ name: r.name, grp: r.grp, status: r.status, adults: r.adults, kids: r.kids, invited: r.invited, tbl: r.tbl, arr: r.arr ? 1 : 0 })), tables: this.rows("SELECT * FROM tables ORDER BY ord, rowid") });
+    }
 
     // ---- guests ----
     if (p === "photo" && req.method === "GET") { const ph = this.get(b.og ? "og" : "photo"); if (!ph) return new Response("", { status: 404 }); return new Response(Uint8Array.from(atob(ph), (c) => c.charCodeAt(0)), { headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=300" } }); }
@@ -293,7 +304,7 @@ export async function hazmanaApi(req, env, url) {
     for (const id of ids) { const m = await stub(id).fetch("https://e/msg", { method: "POST", body: JSON.stringify({ endpoint: b.endpoint }) }).then((r) => r.json()).catch(() => ({})); if (m && m.title) return json(m); }
     return json({});
   }
-  const m = url.pathname.match(/^\/api\/hz\/(open|me|rsvp|photo|admin|event|upload|guests|tables|seat|key|sub)$/);
+  const m = url.pathname.match(/^\/api\/hz\/(open|me|rsvp|photo|admin|event|upload|guests|tables|seat|key|sub|viewkey|view)$/);
   let body = null, eid = url.searchParams.get("e");
   if (req.method === "POST") { body = await req.text(); if (body.length > 1600000) return json({ error: "size" }, 413); try { eid = JSON.parse(body).e; } catch { eid = null; } }
   if (!m || !okId(eid)) return json({ error: "event" }, 400);

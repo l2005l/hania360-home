@@ -505,7 +505,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
     var phone = adminCtx ? A.contact : CFG.contact;
     function close() { o.remove(); }
     c.append(el("h2", { text: "✨ פרימיום" }), el("p", { class: "note", text: why }),
-      el("ul", { style: "text-align:start;margin:0;padding-inline-start:20px;line-height:1.7;font-size:14.5px" }, ["כל העיצובים", "מסך כניסה לאירוע (מי הגיע)", "פתיחה מונפשת, כרטיס תודה וסרטון לסטטוס", "ייבוא מקובץ אקסל, CSV או אנשי קשר", "תזכורות אוטומטיות למי שלא ענה", "הושבה חכמה, ייצוא לאקסל והדפסת כרטיסי שולחן", "יותר מ-" + (adminCtx ? A.freeGuests : CFG.freeGuests) + " מוזמנים"].map(function (t) { return el("li", { text: t }); })),
+      el("ul", { style: "text-align:start;margin:0;padding-inline-start:20px;line-height:1.7;font-size:14.5px" }, ["כל העיצובים", "מסך כניסה לאירוע (מי הגיע)", "קישור צפייה למשפחה ותזכורת מחר באירוע", "פתיחה מונפשת, כרטיס תודה וסרטון לסטטוס", "ייבוא מקובץ אקסל, CSV או אנשי קשר", "תזכורות אוטומטיות למי שלא ענה", "הושבה חכמה, ייצוא לאקסל והדפסת כרטיסי שולחן", "יותר מ-" + (adminCtx ? A.freeGuests : CFG.freeGuests) + " מוזמנים"].map(function (t) { return el("li", { text: t }); })),
       ppBox(adminCtx, function () { close(); toast("התשלום התקבל, הפרימיום נפתח"); if (done) done(); }),
       code,
       el("button", { class: "btn", type: "button", text: "הפעלה", onclick: function (e) {
@@ -607,7 +607,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
     var tabs = [["sum", "📊 סיכום"], ["guests", "👥 אורחים"], ["send", "💌 שליחה"], ["tables", "🪑 שולחנות"], ["inv", "✏️ ההזמנה"]];
     var nav = el("nav", { class: "tabs", role: "tablist" }, tabs.map(function (t) { return el("button", { type: "button", role: "tab", "aria-selected": String(TAB === t[0]), onclick: function () { TAB = t[0]; sel = null; paintAdmin(); } }, [t[1]]); }));
     var body = TAB === "sum" ? sumTab() : TAB === "guests" ? guestsTab() : TAB === "send" ? sendTab() : TAB === "tables" ? tablesTab() : invTab();
-    if (TAB === "sum") { body.push(premCard()); body.push(doorCard()); body.push(videoCard()); }
+    if (TAB === "sum") { body.push(premCard()); body.push(doorCard()); body.push(familyViewCard()); body.push(videoCard()); }
     show([el("h2", { style: "margin:0;font-family:var(--serif);font-size:26px", text: A.event.title || "האירוע" }), nav].concat(body));
   }
   // ---- status video: the invitation as a short vertical clip, drawn on a canvas and recorded in the browser ----
@@ -655,6 +655,31 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
         (function tick() { var t = performance.now() - t0; frame(Math.min(t, D)); if (onProg) onProg(Math.min(1, t / D)); if (t < D + 300) requestAnimationFrame(tick); else rec.stop(); })();
       });
     });
+  }
+  function familyViewCard() {
+    var out = el("div", { style: "display:grid;gap:8px" });
+    function show(vk) {
+      var url = location.origin + "/#v-" + ID + "-" + vk;
+      out.replaceChildren(el("input", { value: url, readonly: "", style: "width:100%", onclick: function (e) { e.target.select(); } }),
+        el("div", { class: "btns" }, [el("a", { class: "btn", target: "_blank", rel: "noopener", href: "https://wa.me/?text=" + encodeURIComponent("קישור לצפייה ברשימת האורחים של " + (A.event.title || "האירוע") + " (בלי אפשרות לשנות):\n" + url), text: "שליחה בוואטסאפ" }), el("button", { class: "btn ghost", type: "button", text: "העתקה", onclick: function () { navigator.clipboard.writeText(url).then(function () { toast("הקישור הועתק"); }); } }),
+          el("button", { class: "btn ghost", type: "button", text: "יצירת קישור חדש (מבטל את הקודם)", onclick: function () { make(true); } })]));
+    }
+    function make(reset) { api("viewkey", { e: ID, k: KEY, reset: reset ? 1 : 0 }).then(function (j) { show(j.vk); }).catch(function () { toast("לא הצלחנו ליצור קישור. נסו שוב."); }); }
+    return el("div", { class: "card" }, [el("h3", { text: "👨‍👩‍👧 קישור צפייה לבני משפחה" }), el("p", { class: "note", text: "קישור שמראה מי מגיע ואיפה יושבים, בלי מספרי טלפון ובלי אפשרות לשנות. מתאים להורים, לאחים ולמארגנים." }), out,
+      el("button", { class: "btn", type: "button", text: "יצירת קישור צפייה", onclick: function () { if (needPrem("קישור צפייה לבני משפחה הוא חלק מהפרימיום.")) return; make(false); } })]);
+  }
+  function familyView(id, vk) {
+    $("app").firstElementChild.hidden = false; show([el("p", { class: "note", text: "טוענים…" })]);
+    api("view", null, { e: id, v: vk }).then(function (j) {
+      var G = j.guests, T = j.tables, yes = G.filter(function (g) { return g.status === "yes"; }), people = yes.reduce(function (a, g) { return a + (g.adults || 0) + (g.kids || 0); }, 0), here = yes.filter(function (g) { return g.arr; }).reduce(function (a, g) { return a + (g.adults || 0) + (g.kids || 0); }, 0);
+      var q = el("input", { type: "search", placeholder: "חיפוש לפי שם", style: "width:100%" }), list = el("div", { class: "gl" });
+      function tn(t) { var x = T.filter(function (y) { return y.id === t; })[0]; return x ? "שולחן " + x.name : ""; }
+      function paint() { var f = q.value.trim(); list.replaceChildren.apply(list, G.filter(function (g) { return !f || (g.name || "").indexOf(f) >= 0; }).map(function (g) { var st = { yes: "מגיע", no: "לא מגיע", maybe: "אולי" }[g.status] || "לא ענה"; return el("div", { class: "g", style: "cursor:default" }, [el("b", { text: (g.arr ? "✅ " : "") + g.name }), el("small", { text: [st, g.status === "yes" ? ((g.adults || 0) + (g.kids || 0)) + " אנשים" : "", tn(g.tbl)].filter(Boolean).join(" · ") })]); })); }
+      q.addEventListener("input", paint);
+      show([el("section", { class: "hero" }, [el("h1", { text: j.event.title || "האירוע" }), el("p", { text: "תצוגה לצפייה בלבד" })]),
+        el("div", { class: "card" }, [el("h3", { text: "מי מגיע" }), el("p", { text: yes.length + " אישרו, " + people + " אנשים. " + G.filter(function (g) { return !g.status; }).length + " עוד לא ענו." + (here ? " כבר הגיעו " + here + "." : "") })]),
+        el("div", { class: "card" }, [q, list])]); paint();
+    }).catch(function () { show([el("div", { class: "card" }, [el("h2", { text: "הקישור לא תקף" }), el("p", { class: "note", text: "ייתכן שנוצר קישור חדש. כדאי לבקש מבעלי האירוע קישור עדכני." })])]); });
   }
   function doorCard() {
     return el("div", { class: "card" }, [el("h3", { text: "🚪 כניסה לאירוע" }), el("p", { class: "note", text: "ביום האירוע, בשער האולם: מסמנים מי הגיע, ורואים בזמן אמת כמה אנשים כבר בפנים. אפשר לפתוח את אותו קישור ניהול בכמה טלפונים." }),
@@ -865,29 +890,30 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
 
   // ---- sending over WhatsApp ----
   // three messages: the invitation, a reminder to who has not answered, and a thank-you after the event to who came
-  var TPL_KEY = { invite: "hz.tpl.", remind: "hz.rtpl.", thanks: "hz.ttpl." };
+  var TPL_KEY = { invite: "hz.tpl.", remind: "hz.rtpl.", thanks: "hz.ttpl.", eve: "hz.etpl." };
   function tplFor(reminder) {
     var ev = A.event;
+    if (reminder === "eve") return ls("hz.etpl." + ID) || "היי {שם} 💛\nמחכים לך מחר ל{אירוע}!" + (ev.time ? "\nהשעה {שעה}" : "") + (ev.venue ? " ב{מקום}" : "") + ".\nניווט: {ניווט}\nהקישור האישי שלך להזמנה:\n{קישור}";
     if (reminder === "thanks") return ls("hz.ttpl." + ID) || "היי {שם} 💛\nתודה שבאת לחגוג איתנו את {אירוע}!\nהיה לנו שמח במיוחד שהיית איתנו." + (ev.hosts ? "\nבאהבה, " + ev.hosts : "");
     if (reminder === "invite") reminder = false; if (reminder === "remind") reminder = true;
     return (reminder ? ls("hz.rtpl." + ID) : ls("hz.tpl." + ID)) || (reminder ? "היי {שם}, מזכירים בחיבה 💛\nעוד לא קיבלנו ממך תשובה ל{אירוע} ב־{תאריך}.\nאפשר לאשר כאן בלחיצה:\n{קישור}" : "היי {שם} 💌\nאנחנו שמחים להזמין אותך ל{אירוע} ב־{תאריך}" + (ev.venue ? " ב{מקום}" : "") + ".\nלפרטים ואישור הגעה:\n{קישור}");
   }
   function inviteText(g, reminder) {
     var ev = A.event;
-    return tplFor(reminder).replace(/\{שם\}/g, g.name.split(" ")[0]).replace(/\{אירוע\}/g, ev.title || "אירוע").replace(/\{תאריך\}/g, dateLine(ev.date).replace(/^יום /, "")).replace(/\{מקום\}/g, ev.venue || "").replace(/\{קישור\}/g, link(g.t));
+    return tplFor(reminder).replace(/\{שם\}/g, g.name.split(" ")[0]).replace(/\{אירוע\}/g, ev.title || "אירוע").replace(/\{תאריך\}/g, dateLine(ev.date).replace(/^יום /, "")).replace(/\{מקום\}/g, ev.venue || "").replace(/\{שעה\}/g, ev.time || "").replace(/\{ניווט\}/g, "https://waze.com/ul?q=" + encodeURIComponent(ev.address || ev.venue || ev.title || "") + "&navigate=yes").replace(/\{קישור\}/g, link(g.t));
   }
   function wa(g, txt) { var p = (g.phone || "").replace(/\D/g, ""); if (p.charAt(0) === "0") p = "972" + p.slice(1); return "https://wa.me/" + p + "?text=" + encodeURIComponent(txt); }
   function markSent(g) { g.sent = Date.now(); saveGuests({ update: [{ id: g.id, sent: g.sent }] }).catch(function () {}); }
   function sendTab() {
     var G = A.guests, past = !!A.event.date && A.event.date < new Date().toLocaleDateString("en-CA"), mode = ls("hz.mode." + ID) || (past ? "thanks" : "invite");
     if (!TPL_KEY[mode]) mode = "invite";
-    var reminder = mode === "remind", thanks = mode === "thanks", thx = {}; try { thx = JSON.parse(ls("hz.thx." + ID) || "{}") || {}; } catch (e) {}
+    var reminder = mode === "remind", eve = mode === "eve", thanks = mode === "thanks" || eve, THX = eve ? "hz.eve." : "hz.thx.", thx = {}; try { thx = JSON.parse(ls(THX + ID) || "{}") || {}; } catch (e) {}
     var rem = {}; try { rem = JSON.parse(ls("hz.rem." + ID) || "{}") || {}; } catch (e) {}
     var rf = ls("hz.rf." + ID) || "all", DAY3 = Date.now() - 3 * 864e5;
     var RFS = [["all", "כל מי שלא ענה"], ["sent", "קיבלו הזמנה ולא ענו"], ["unsent", "עוד לא שלחתי להם"], ["maybe", "אמרו אולי"], ["cool", "בלי תזכורת ב־3 ימים"]];
     var base = G.filter(function (g) { return !g.status || g.status === "maybe"; });
     var list = reminder ? base.filter(function (g) { return rf === "sent" ? !g.status && g.sent : rf === "unsent" ? !g.status && !g.sent : rf === "maybe" ? g.status === "maybe" : rf === "cool" ? !(rem[g.id] > DAY3) : true; }) : thanks ? G.filter(function (g) { return g.status === "yes"; }).sort(function (a, b) { return (thx[a.id] ? 1 : 0) - (thx[b.id] ? 1 : 0); }) : G.slice().sort(function (a, b) { return (a.sent ? 1 : 0) - (b.sent ? 1 : 0); });
-    function markFor(g) { if (thanks) { thx[g.id] = Date.now(); ls("hz.thx." + ID, JSON.stringify(thx)); } else if (reminder) { rem[g.id] = Date.now(); ls("hz.rem." + ID, JSON.stringify(rem)); if (!g.sent) markSent(g); } else markSent(g); }
+    function markFor(g) { if (thanks) { thx[g.id] = Date.now(); ls(THX + ID, JSON.stringify(thx)); } else if (reminder) { rem[g.id] = Date.now(); ls("hz.rem." + ID, JSON.stringify(rem)); if (!g.sent) markSent(g); } else markSent(g); }
     var tArea = el("textarea", {}); tArea.value = tplFor(mode);
     tArea.addEventListener("input", function () { ls(TPL_KEY[mode] + ID, tArea.value); });
     tArea.addEventListener("change", function () { paintAdmin(); });
@@ -900,10 +926,10 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
     var bulk = list.length ? el("div", { class: "card" }, [el("button", { class: "btn", type: "button", text: "▶ שליחה לכולם ברצף (" + sendable.length + ")", disabled: sendable.length ? null : "", onclick: function () { queue(sendable, mode, markFor); } }), el("p", { class: "note", text: "וואטסאפ מאפשר לשלוח רק באישור שלכם. כאן עוברים מאורח לאורח בלחיצה אחת לכל אחד, בלי לחפש בשום רשימה." + (list.length > sendable.length ? " " + (list.length - sendable.length) + " בלי טלפון ידלגו." : "") })]) : null;
     var filt = reminder ? el("div", { class: "chips" }, RFS.map(function (o) { return el("button", { type: "button", "aria-pressed": String(rf === o[0]), onclick: function () { ls("hz.rf." + ID, o[0]); paintAdmin(); } }, [o[1]]); })) : null;
     var auto = reminder ? remindCard() : null;
-    return [el("div", { class: "chips" }, [["invite", "💌 הזמנה"], ["remind", "🔔 תזכורת למי שלא ענה"], ["thanks", "🙏 תודה שבאתם"]].map(function (o) { return el("button", { type: "button", "aria-pressed": String(mode === o[0]), onclick: function () { if (o[0] === "thanks" && needPrem("כרטיס תודה לאורחים הוא חלק מהפרימיום.")) return; ls("hz.mode." + ID, o[0]); paintAdmin(); } }, [o[1]]); })),
-      el("div", { class: "card" }, [el("h3", { text: reminder ? "נוסח התזכורת" : thanks ? "נוסח התודה" : "נוסח ההודעה" }), tArea, el("p", { class: "note", text: "{שם} מתחלף בשם הפרטי, ו־{קישור} בקישור האישי של כל אורח. כל לחיצה על \"שליחה\" פותחת את הצ׳אט בוואטסאפ עם ההודעה מוכנה, ושולחים." })]),
+    return [el("div", { class: "chips" }, [["invite", "💌 הזמנה"], ["remind", "🔔 תזכורת למי שלא ענה"], ["eve", "📍 מחר באירוע"], ["thanks", "🙏 תודה שבאתם"]].map(function (o) { return el("button", { type: "button", "aria-pressed": String(mode === o[0]), onclick: function () { if (o[0] === "thanks" && needPrem("כרטיס תודה לאורחים הוא חלק מהפרימיום.")) return; if (o[0] === "eve" && needPrem("תזכורת ליום לפני האירוע, עם ניווט, היא חלק מהפרימיום.")) return; ls("hz.mode." + ID, o[0]); paintAdmin(); } }, [o[1]]); })),
+      el("div", { class: "card" }, [el("h3", { text: reminder ? "נוסח התזכורת" : eve ? "נוסח התזכורת ליום לפני" : thanks ? "נוסח התודה" : "נוסח ההודעה" }), tArea, el("p", { class: "note", text: "{שם} מתחלף בשם הפרטי, ו־{קישור} בקישור האישי של כל אורח" + (eve ? ", {ניווט} בקישור Waze ו־{שעה} בשעת האירוע" : "") + ". כל לחיצה על \"שליחה\" פותחת את הצ׳אט בוואטסאפ עם ההודעה מוכנה, ושולחים." })]),
       auto, filt, bulk,
-      el("p", { class: "note", text: reminder ? list.length + " ברשימה (מתוך " + base.length + " שעוד לא ענו או אמרו אולי)." : thanks ? list.length + " אישרו הגעה · " + list.filter(function (g) { return !thx[g.id]; }).length + " עוד לא קיבלו תודה." : G.filter(function (g) { return !g.sent; }).length + " עוד לא נשלחו." }), rows];
+      el("p", { class: "note", text: reminder ? list.length + " ברשימה (מתוך " + base.length + " שעוד לא ענו או אמרו אולי)." : thanks ? list.length + " אישרו הגעה · " + list.filter(function (g) { return !thx[g.id]; }).length + (eve ? " עוד לא קיבלו תזכורת." : " עוד לא קיבלו תודה.") : G.filter(function (g) { return !g.sent; }).length + " עוד לא נשלחו." }), rows];
   }
 
   // Reminder days: on the day the hosts' phones get a nudge; sending itself stays a tap per guest.
@@ -1159,6 +1185,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
   }
   function route() {
     var h = location.hash.slice(1), m, pm = location.pathname.match(/^\/i\/([A-Za-z0-9]{6,24})(?:\/([A-Za-z0-9]{6,20}))?\/?$/);
+    if ((m = h.match(/^v-([A-Za-z0-9]{6,24})-([A-Za-z0-9]{10,30})$/))) return familyView(m[1], m[2]);
     if (h === "owner" || /^\/admin\/?$/.test(location.pathname)) return ownerView();
     if (pm && !h) { if (pm[2]) return guestView(pm[1], pm[2]); var tt = ls("hz.t." + pm[1]); return guestView(pm[1], tt || ""); }
     if ((m = h.match(/^a-([A-Za-z0-9]{6,24})-([A-Za-z0-9]{10,30})$/))) return adminView(m[1], m[2]);
