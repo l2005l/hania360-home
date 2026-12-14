@@ -259,6 +259,13 @@ header b{font-family:var(--serif);font-size:24px;letter-spacing:.01em}
 /* managing */
 .tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:5px;position:sticky;top:6px;z-index:5}
 .tabs::-webkit-scrollbar{display:none}
+.nums .num{position:relative;overflow:hidden;border-top:4px solid var(--line)}.nums .num.ok{border-top-color:var(--ok)}.nums .num.warn{border-top-color:var(--warn)}.nums .num.bad{border-top-color:var(--bad)}
+.nums .num b{font-family:var(--serif);font-size:40px;line-height:1}
+.tabs{box-shadow:0 8px 24px -12px rgba(42,34,48,.3)}.tabs button[aria-selected="true"],.tabs button[aria-pressed="true"]{box-shadow:0 6px 14px -6px rgba(42,34,48,.6)}
+.card h3{display:flex;align-items:center;gap:8px}
+.evhead{border-radius:22px;padding:18px 18px 16px;color:#fff;background:radial-gradient(90% 140% at 100% 0%,rgba(232,194,122,.5),transparent 60%),linear-gradient(135deg,#2A2230,#4B2F55 60%,#7A5226);display:grid;gap:2px;box-shadow:0 18px 36px -20px rgba(42,34,48,.8)}
+.evhead small{opacity:.8;font-weight:600}.evhead b{font-family:var(--serif);font-size:26px;line-height:1.15}
+
 .tabs button{flex:1 0 auto;appearance:none;border:0;background:transparent;color:var(--ink);font:inherit;font-weight:700;font-size:15px;padding:9px 12px;border-radius:12px;cursor:pointer;white-space:nowrap}
 .tabs button[aria-selected="true"]{background:var(--ink);color:#fff}
 .nums{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -458,7 +465,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
         e.currentTarget.disabled = true;
         api("rsvp", body).then(function (j) { if (!t && j.t) { ls("hz.t." + id, j.t); } if (guest) { guest.status = st; guest.adults = adults; guest.kids = kidsN; guest.diet = diet.value; guest.note = noteIn.value; } else { guest = { status: st, diet: diet.value }; } guest.diet = diet.value; paint(true); if (st === "yes") burst(box); }).catch(function () { toast("לא נשלח. בודקים אינטרנט ומנסים שוב."); paint(false); });
       } }));
-      if (ev.deadline && !past) { var dl = Math.round((new Date(ev.deadline + "T12:00:00") - Date.now()) / 864e5); if (dl <= 10) kids.push(el("div", { class: "left", text: dl <= 0 ? "היום היום האחרון לאישור הגעה" : "נשארו " + dl + " ימים לאישור הגעה" })); }
+      if (ev.deadline && !past) { var dl = Math.round((new Date(ev.deadline + "T12:00:00") - Date.now()) / 864e5); if (dl <= 10) kids.push(el("div", { class: "left", text: dl <= 0 ? "היום הוא היום האחרון לאישור הגעה" : (dl === 1 ? "נשאר יום אחד לאישור הגעה" : "נשארו " + dl + " ימים לאישור הגעה") })); }
       if (ev.deadline) kids.push(el("p", { class: "note", style: "text-align:center", text: (past ? "מועד אישור ההגעה עבר, אבל עדיין אפשר לעדכן." : "נשמח לתשובה עד " + dateLine(ev.deadline).replace(/^יום \S+, /, "")) }));
       box.replaceChildren.apply(box, kids);
     }
@@ -563,6 +570,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
       el("button", { class: "btn ghost", type: "button", text: "לא עכשיו", onclick: close }));
     document.body.append(o);
   }
+  function LK() { return A && A.gate && !A.premium ? "🔒 " : ""; }
   function needPrem(why, adminCtx) { if (adminCtx === undefined) adminCtx = true; if (!A || A.premium || !A.gate) return false; premiumDialog(why, adminCtx, function () { paintAdmin(); }); return true; }
   function eventForm(ev, onSave, saveLabel) {
     var adminCtx = !!ev;
@@ -668,7 +676,8 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
     var nav = el("nav", { class: "tabs", role: "tablist" }, tabs.map(function (t) { return el("button", { type: "button", role: "tab", "aria-selected": String(TAB === t[0]), onclick: function () { TAB = t[0]; sel = null; paintAdmin(); } }, [t[1]]); }));
     var body = TAB === "sum" ? sumTab() : TAB === "guests" ? guestsTab() : TAB === "send" ? sendTab() : TAB === "tables" ? tablesTab() : invTab();
     if (TAB === "sum") { body.push(premCard()); body.push(doorCard()); body.push(familyViewCard()); body.push(videoCard()); }
-    show([el("h2", { style: "margin:0;font-family:var(--serif);font-size:26px", text: A.event.title || "האירוע" }), nav].concat(body));
+    var e0 = A.event, dd = e0.date ? Math.ceil((new Date(e0.date + "T12:00:00") - Date.now()) / 864e5) : null;
+    show([el("div", { class: "evhead" }, [el("small", { text: (KINDS[e0.kind] || KINDS.other)[0] + " " + (KINDS[e0.kind] || KINDS.other)[1] + (A.premium ? " · ✨ פרימיום" : "") }), el("b", { text: e0.title || "האירוע" }), el("small", { text: dd === null ? "עוד לא נקבע תאריך" : dd > 0 ? "עוד " + dd + " ימים" : dd === 0 ? "היום!" : "האירוע עבר" })]), nav].concat(body));
   }
   // ---- status video: the invitation as a short vertical clip, drawn on a canvas and recorded in the browser ----
   function wrapLines(g, text, max) {
@@ -726,7 +735,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
     }
     function make(reset) { api("viewkey", { e: ID, k: KEY, reset: reset ? 1 : 0 }).then(function (j) { show(j.vk); }).catch(function () { toast("לא הצלחנו ליצור קישור. נסו שוב."); }); }
     return el("div", { class: "card" }, [el("h3", { text: "👨‍👩‍👧 קישור צפייה לבני משפחה" }), el("p", { class: "note", text: "קישור שמראה מי מגיע ואיפה יושבים, בלי מספרי טלפון ובלי אפשרות לשנות. מתאים להורים, לאחים ולמארגנים." }), out,
-      el("button", { class: "btn", type: "button", text: "יצירת קישור צפייה", onclick: function () { if (needPrem("קישור צפייה לבני משפחה הוא חלק מהפרימיום.")) return; make(false); } })]);
+      el("button", { class: "btn", type: "button", text: LK() + "יצירת קישור צפייה", onclick: function () { if (needPrem("קישור צפייה לבני משפחה הוא חלק מהפרימיום.")) return; make(false); } })]);
   }
   function familyView(id, vk) {
     $("app").firstElementChild.hidden = false; show([el("p", { class: "note", text: "טוענים…" })]);
@@ -743,7 +752,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
   }
   function doorCard() {
     return el("div", { class: "card" }, [el("h3", { text: "🚪 כניסה לאירוע" }), el("p", { class: "note", text: "ביום האירוע, בשער האולם: מסמנים מי הגיע, ורואים בזמן אמת כמה אנשים כבר בפנים. אפשר לפתוח את אותו קישור ניהול בכמה טלפונים." }),
-      el("button", { class: "btn", type: "button", text: "פתיחת מסך כניסה", onclick: function () { if (needPrem("מסך כניסה לאירוע הוא חלק מהפרימיום.")) return; doorView(); } })]);
+      el("button", { class: "btn", type: "button", text: LK() + "פתיחת מסך כניסה", onclick: function () { if (needPrem("מסך כניסה לאירוע הוא חלק מהפרימיום.")) return; doorView(); } })]);
   }
   function doorView() {
     var ov = el("div", { class: "calm", role: "dialog", "aria-modal": "true", "aria-label": "כניסה לאירוע" }), q = el("input", { type: "search", placeholder: "חיפוש לפי שם", style: "width:100%" }), cnt = el("p", { style: "font-weight:700;margin:6px 0" }), list = el("div", { style: "display:grid;gap:6px;overflow:auto;max-height:62vh" });
@@ -760,7 +769,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
     document.body.appendChild(ov); paint();
   }
   function videoCard() {
-    var out = el("div", { style: "display:grid;gap:8px" }), btn = el("button", { class: "btn", type: "button", text: "🎬 יצירת סרטון לסטטוס" });
+    var out = el("div", { style: "display:grid;gap:8px" }), btn = el("button", { class: "btn", type: "button", text: LK() + "🎬 יצירת סרטון לסטטוס" });
     btn.addEventListener("click", function () {
       if (needPrem("סרטון לסטטוס הוא חלק מהפרימיום.")) return;
       btn.disabled = true; out.replaceChildren(el("p", { class: "note", text: "מכינים את הסרטון, כ-10 שניות. נא להשאיר את המסך פתוח." }));
@@ -793,7 +802,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
         Object.keys(s.diet).length ? el("p", { style: "margin:0", text: "🥗 " + Object.keys(s.diet).map(function (k) { return k + ": " + s.diet[k]; }).join(" · ") }) : null]),
       latest.length ? el("div", { class: "card" }, [el("h3", { text: "תשובות אחרונות" })].concat(latest.map(function (g) { return el("div", { style: "display:flex;justify-content:space-between;gap:8px" }, [el("span", { text: g.name + (heads(g) > 1 ? " (" + heads(g) + ")" : "") }), pill(g)]); }))) : null,
       el("div", { class: "card" }, [el("h3", { text: "קישור כללי" }), el("p", { class: "note", text: "לקבוצות וואטסאפ: כל אחד כותב את השם שלו ועונה." }), linkBox(link("")),
-        el("div", { class: "btns" }, [el("button", { class: "btn ghost", type: "button", text: "⬇ ייצוא לאקסל (CSV)", onclick: csv }), el("button", { class: "btn ghost", type: "button", text: "🔔 התראה על כל תשובה", onclick: hostPush }), el("a", { class: "btn ghost", href: link(""), target: "_blank", rel: "noopener", text: "👀 איך האורחים רואים" })])]),
+        el("div", { class: "btns" }, [el("button", { class: "btn ghost", type: "button", text: LK() + "⬇ ייצוא לאקסל (CSV)", onclick: csv }), el("button", { class: "btn ghost", type: "button", text: "🔔 התראה על כל תשובה", onclick: hostPush }), el("a", { class: "btn ghost", href: link(""), target: "_blank", rel: "noopener", text: "👀 איך האורחים רואים" })])]),
       el("div", { class: "card" }, [el("h3", { text: "קישור הניהול שלכם" }), el("p", { class: "note", text: "מי שיש לו את הקישור הזה יכול לנהל את האירוע. שולחים רק לשותפים לתכנון." }), linkBox(location.origin + "/#a-" + ID + "-" + KEY)]),
       el("div", { class: "card" }, [el("h3", { text: "🎲 משחק לאורחים" }), el("p", { class: "note", text: "רצח מסתורין, חדר בריחה או חידון על החוגגים, שנכתבים בשביל האירוע שלכם. אפשר לנסות משחק ראשון בחינם." }),
         el("div", { class: "btns" }, [el("a", { class: "btn ghost", href: "https://play.hania360.com/?ref=hazmana", target: "_blank", rel: "noopener", text: "למועדון הערב" })])])];
@@ -920,7 +929,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
     var paste = el("textarea", { placeholder: "הדבקת רשימה: שורה לכל מוזמן, למשל\nדוד כהן 0521234567 4\nמשפחת לוי 2", "aria-label": "רשימת מוזמנים" });
     var add = el("div", { class: "card" }, [el("h3", { text: "הוספת מוזמנים" }), el("div", { class: "row" }, [name, ph]), el("div", { class: "row" }, [el("label", { class: "f" }, ["כמה מוזמנים", cnt]), el("label", { class: "f" }, ["קבוצה", side])]), el("datalist", { id: "grps" }, groups.map(function (g) { return el("option", { value: g }); })),
       el("button", { class: "btn", type: "button", text: "➕ הוספה", onclick: function () { if (!name.value.trim()) { name.focus(); return; } saveGuests({ add: [{ name: name.value, phone: ph.value, invited: cnt.value, grp: side.value }] }).then(function () { toast(name.value + " נוסף/ה"); paintAdmin(); }); } }),
-      el("button", { class: "btn ghost", type: "button", text: "📁 העלאת קובץ (אקסל, CSV, אנשי קשר)", onclick: function () { pickFile(side.value); } }),
+      el("button", { class: "btn ghost", type: "button", text: LK() + "📁 העלאת קובץ (אקסל, CSV, אנשי קשר)", onclick: function () { pickFile(side.value); } }),
       el("details", {}, [el("summary", { text: "📋 הדבקת רשימה שלמה (מוואטסאפ, אקסל או פתקים)", style: "cursor:pointer;font-weight:700" }), paste, el("button", { class: "btn ink", type: "button", style: "margin-top:8px", text: "הוספת כל הרשימה", onclick: function () { var L = parseList(paste.value); if (!L.length) { toast("לא מצאנו שמות"); return; } L.forEach(function (g) { g.grp = side.value; }); saveGuests({ add: L }).then(function () { toast(L.length + " מוזמנים נוספו"); paintAdmin(); }); } })]),
       "contacts" in navigator && "ContactsManager" in window ? el("button", { class: "btn ghost", type: "button", text: "📇 מאנשי הקשר בטלפון", onclick: function () { navigator.contacts.select(["name", "tel"], { multiple: true }).then(function (cs) { var L = cs.map(function (c) { return { name: (c.name && c.name[0]) || "", phone: (c.tel && c.tel[0]) || "", invited: 2, grp: side.value }; }).filter(function (g) { return g.name; }); if (L.length) importPreview(L, side.value); }).catch(function () {}); } }) : null]);
     var search = el("input", { type: "search", placeholder: "חיפוש שם", value: q, "aria-label": "חיפוש", oninput: function (e) { q = e.target.value; paintList(); } });
@@ -986,7 +995,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
     var bulk = list.length ? el("div", { class: "card" }, [el("button", { class: "btn", type: "button", text: "▶ שליחה לכולם ברצף (" + sendable.length + ")", disabled: sendable.length ? null : "", onclick: function () { queue(sendable, mode, markFor); } }), el("p", { class: "note", text: "וואטסאפ מאפשר לשלוח רק באישור שלכם. כאן עוברים מאורח לאורח בלחיצה אחת לכל אחד, בלי לחפש בשום רשימה." + (list.length > sendable.length ? " " + (list.length - sendable.length) + " בלי טלפון ידלגו." : "") })]) : null;
     var filt = reminder ? el("div", { class: "chips" }, RFS.map(function (o) { return el("button", { type: "button", "aria-pressed": String(rf === o[0]), onclick: function () { ls("hz.rf." + ID, o[0]); paintAdmin(); } }, [o[1]]); })) : null;
     var auto = reminder ? remindCard() : null;
-    return [el("div", { class: "chips" }, [["invite", "💌 הזמנה"], ["remind", "🔔 תזכורת למי שלא ענה"], ["eve", "📍 מחר באירוע"], ["thanks", "🙏 תודה שבאתם"]].map(function (o) { return el("button", { type: "button", "aria-pressed": String(mode === o[0]), onclick: function () { if (o[0] === "thanks" && needPrem("כרטיס תודה לאורחים הוא חלק מהפרימיום.")) return; if (o[0] === "eve" && needPrem("תזכורת ליום לפני האירוע, עם ניווט, היא חלק מהפרימיום.")) return; ls("hz.mode." + ID, o[0]); paintAdmin(); } }, [o[1]]); })),
+    return [el("div", { class: "chips" }, [["invite", "💌 הזמנה"], ["remind", "🔔 תזכורת למי שלא ענה"], ["eve", "📍 מחר באירוע"], ["thanks", LK() + "🙏 תודה שבאתם"]].map(function (o) { return el("button", { type: "button", "aria-pressed": String(mode === o[0]), onclick: function () { if (o[0] === "thanks" && needPrem("כרטיס תודה לאורחים הוא חלק מהפרימיום.")) return; if (o[0] === "eve" && needPrem("תזכורת ליום לפני האירוע, עם ניווט, היא חלק מהפרימיום.")) return; ls("hz.mode." + ID, o[0]); paintAdmin(); } }, [o[1]]); })),
       el("div", { class: "card" }, [el("h3", { text: reminder ? "נוסח התזכורת" : eve ? "נוסח התזכורת ליום לפני" : thanks ? "נוסח התודה" : "נוסח ההודעה" }), tArea, el("p", { class: "note", text: "{שם} מתחלף בשם הפרטי, ו־{קישור} בקישור האישי של כל אורח" + (eve ? ", {ניווט} בקישור Waze ו־{שעה} בשעת האירוע" : "") + ". כל לחיצה על \"שליחה\" פותחת את הצ׳אט בוואטסאפ עם ההודעה מוכנה, ושולחים." })]),
       auto, filt, bulk,
       el("p", { class: "note", text: reminder ? list.length + " ברשימה (מתוך " + base.length + " שעוד לא ענו או אמרו אולי)." : thanks ? list.length + " אישרו הגעה · " + list.filter(function (g) { return !thx[g.id]; }).length + (eve ? " עוד לא קיבלו תזכורת." : " עוד לא קיבלו תודה.") : G.filter(function (g) { return !g.sent; }).length + " עוד לא נשלחו." }), rows];
@@ -1024,9 +1033,9 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
     var waiting = A.guests.filter(function (g) { return !g.tbl && g.status !== "no"; }).sort(function (a, b) { return (b.status === "yes") - (a.status === "yes") || (a.grp || "").localeCompare(b.grp || ""); });
     var out = [el("div", { class: "card" }, [el("h3", { text: T.length ? "הוספת שולחנות" : "כמה שולחנות יש באולם?" }), el("div", { class: "row" }, [el("label", { class: "f" }, ["שולחנות", cntIn]), el("label", { class: "f" }, ["מקומות בכל שולחן", seatIn])]),
       el("div", { class: "btns" }, [el("button", { class: "btn", type: "button", text: "➕ הוספה", onclick: function () { var n = +cntIn.value || 1, base = T.length; saveTables(T.concat(Array.from({ length: n }, function (_, i) { return { name: String(base + i + 1), seats: +seatIn.value || 10 }; }))); } }),
-        T.length ? el("button", { class: "btn ghost", type: "button", text: "✨ הושבה חכמה", onclick: autoSeat }) : null,
+        T.length ? el("button", { class: "btn ghost", type: "button", text: LK() + "✨ הושבה חכמה", onclick: autoSeat }) : null,
         T.length ? el("button", { class: "btn ghost", type: "button", text: "⬇ ייצוא הושבה", onclick: seatingCsv }) : null,
-        T.length ? el("button", { class: "btn ghost", type: "button", text: "🖨️ הדפסה: שרטוט וכרטיסי שולחן", onclick: printSeating }) : null])])];
+        T.length ? el("button", { class: "btn ghost", type: "button", text: LK() + "🖨️ הדפסה: שרטוט וכרטיסי שולחן", onclick: printSeating }) : null])])];
     if (plan) out.push(planCard());
     out.push(seatSettings());
     if (T.length) {
