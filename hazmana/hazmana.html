@@ -607,8 +607,69 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
     var tabs = [["sum", "📊 סיכום"], ["guests", "👥 אורחים"], ["send", "💌 שליחה"], ["tables", "🪑 שולחנות"], ["inv", "✏️ ההזמנה"]];
     var nav = el("nav", { class: "tabs", role: "tablist" }, tabs.map(function (t) { return el("button", { type: "button", role: "tab", "aria-selected": String(TAB === t[0]), onclick: function () { TAB = t[0]; sel = null; paintAdmin(); } }, [t[1]]); }));
     var body = TAB === "sum" ? sumTab() : TAB === "guests" ? guestsTab() : TAB === "send" ? sendTab() : TAB === "tables" ? tablesTab() : invTab();
-    if (TAB === "sum") body.push(premCard());
+    if (TAB === "sum") { body.push(premCard()); body.push(videoCard()); }
     show([el("h2", { style: "margin:0;font-family:var(--serif);font-size:26px", text: A.event.title || "האירוע" }), nav].concat(body));
+  }
+  // ---- status video: the invitation as a short vertical clip, drawn on a canvas and recorded in the browser ----
+  function wrapLines(g, text, max) {
+    var words = String(text || "").split(/\s+/), lines = [], cur = "";
+    words.forEach(function (w) { var t = cur ? cur + " " + w : w; if (cur && g.measureText(t).width > max) { lines.push(cur); cur = w; } else cur = t; });
+    if (cur) lines.push(cur); return lines.slice(0, 3);
+  }
+  function loadImg(src) { return new Promise(function (ok) { var im = new Image(); im.onload = function () { ok(im); }; im.onerror = function () { ok(null); }; im.src = src; }); }
+  function pickMime() {
+    var L = ["video/mp4;codecs=avc1.42E01E", "video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"];
+    for (var i = 0; i < L.length; i++) if (window.MediaRecorder && MediaRecorder.isTypeSupported(L[i])) return L[i];
+    return "";
+  }
+  function makeVideo(ev, id, onProg) {
+    var mime = pickMime(); if (!mime) return Promise.reject(new Error("nosupport"));
+    var th = themeOf(ev.theme), names = splitTitle(ev.title || "האירוע שלנו"), D = 10000, W = 720, H = 1280;
+    return Promise.all([ev.photo ? loadImg("/api/hz/photo?e=" + id) : Promise.resolve(null), document.fonts && document.fonts.load ? document.fonts.load('900 60px "Frank Ruhl Libre"').catch(function () {}) : null]).then(function (r) {
+      var img = r[0], cv = document.createElement("canvas"); cv.width = W; cv.height = H; var g = cv.getContext("2d"), serif = '"Frank Ruhl Libre","David",Georgia,serif', sans = 'Rubik,system-ui,sans-serif';
+      var when = [ev.date ? dateLine(ev.date) : "", ev.time ? "בשעה " + ev.time : ""].filter(Boolean).join(" · "), where = [ev.venue, ev.address].filter(Boolean).join(", ");
+      var ease = function (x) { x = x < 0 ? 0 : x > 1 ? 1 : x; return 1 - Math.pow(1 - x, 3); }, seg = function (t, a) { return ease((t - a) / 900); };
+      function line(txt, y, size, color, font, a, rise) { if (a <= 0) return; g.globalAlpha = a; g.fillStyle = color; g.font = size + "px " + font; g.fillText(txt, W / 2, y + (1 - a) * (rise || 22)); g.globalAlpha = 1; }
+      function frame(t) {
+        var bg = g.createRadialGradient(W / 2, 0, 80, W / 2, H * .45, H); bg.addColorStop(0, "#2B2450"); bg.addColorStop(1, "#101629"); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+        g.direction = "rtl"; g.textAlign = "center"; g.textBaseline = "middle";
+        g.strokeStyle = "rgba(233,196,106," + (.35 * seg(t, 0)) + ")"; g.lineWidth = 3; g.strokeRect(36, 36, W - 72, H - 72); g.strokeRect(50, 50, W - 100, H - 100);
+        var a = seg(t, 300); g.globalAlpha = a; g.save(); g.translate(W / 2, 330 + (1 - a) * 24); g.beginPath(); g.arc(0, 0, 118, 0, 7); g.closePath(); g.fillStyle = "rgba(255,255,255,.08)"; g.fill();
+        if (img) { g.save(); g.clip(); var s = Math.max(236 / img.width, 236 / img.height); g.drawImage(img, -img.width * s / 2, -img.height * s / 2, img.width * s, img.height * s); g.restore(); } else { g.font = "110px " + sans; g.fillStyle = "#F4EEDC"; g.fillText((th[4] || "✦").split(" ")[0], 0, 6); }
+        g.beginPath(); g.arc(0, 0, 118, 0, 7); g.lineWidth = 6; g.strokeStyle = "#E9C46A"; g.stroke(); g.restore(); g.globalAlpha = 1;
+        line("אתם מוזמנים", 540, 44, "#F4EEDC", serif, seg(t, 1500));
+        var y = 640; g.font = "900 96px " + serif; wrapLines(g, names[0], 600).forEach(function (l) { g.font = "900 96px " + serif; line(l, y, 96, "#E9C46A", serif, seg(t, 2600)); y += 104; });
+        if (names[1]) line(names[1], y + 10, 50, "#F4EEDC", serif, seg(t, 3600)), y += 70;
+        line(when, y + 60, 36, "#E7DFC8", serif, seg(t, 4800));
+        g.font = "34px " + sans; wrapLines(g, where, 560).forEach(function (l, i) { line(l, y + 124 + i * 52, 34, "#CFC7B0", sans, seg(t, 5800)); });
+        var pulse = .75 + .25 * Math.sin(t / 260);
+        g.globalAlpha = seg(t, 7200) * pulse; g.fillStyle = "#E9C46A"; var bw = 420, bh = 92, bx = (W - bw) / 2, by = H - 270; g.beginPath(); if (g.roundRect) g.roundRect(bx, by, bw, bh, 46); else g.rect(bx, by, bw, bh); g.fill();
+        g.fillStyle = "#1a1530"; g.font = "800 40px " + sans; g.fillText("לאישור הגעה", W / 2, by + bh / 2 + 2); g.globalAlpha = 1;
+        line("הקישור בכיתוב", H - 120, 30, "#CFC7B0", sans, seg(t, 8000));
+      }
+      var rec = new MediaRecorder(cv.captureStream(30), { mimeType: mime, videoBitsPerSecond: 3500000 }), chunks = [];
+      rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+      return new Promise(function (ok, no) {
+        rec.onstop = function () { ok({ blob: new Blob(chunks, { type: mime.split(";")[0] }), ext: /mp4/.test(mime) ? "mp4" : "webm" }); }; rec.onerror = no;
+        var t0 = performance.now(); frame(0); rec.start(250);
+        (function tick() { var t = performance.now() - t0; frame(Math.min(t, D)); if (onProg) onProg(Math.min(1, t / D)); if (t < D + 300) requestAnimationFrame(tick); else rec.stop(); })();
+      });
+    });
+  }
+  function videoCard() {
+    var out = el("div", { style: "display:grid;gap:8px" }), btn = el("button", { class: "btn", type: "button", text: "🎬 יצירת סרטון לסטטוס" });
+    btn.addEventListener("click", function () {
+      if (needPrem("סרטון לסטטוס הוא חלק מהפרימיום.")) return;
+      btn.disabled = true; out.replaceChildren(el("p", { class: "note", text: "מכינים את הסרטון, כ-10 שניות. נא להשאיר את המסך פתוח." }));
+      makeVideo(A.event, ID, null).then(function (r) {
+        var file = new File([r.blob], "הזמנה." + r.ext, { type: r.blob.type }), url = URL.createObjectURL(r.blob), v = el("video", { src: url, controls: "", playsinline: "", style: "width:100%;max-width:260px;margin:0 auto;border-radius:14px;background:#000" });
+        var acts = [el("a", { class: "btn", href: url, download: "הזמנה." + r.ext, text: "⬇ הורדה" })];
+        if (navigator.canShare && navigator.canShare({ files: [file] })) acts.unshift(el("button", { class: "btn", type: "button", text: "📤 שיתוף (לסטטוס בוואטסאפ)", onclick: function () { navigator.share({ files: [file] }).catch(function () {}); } }));
+        out.replaceChildren(v, el("div", { style: "display:grid;gap:8px" }, acts), r.ext === "webm" ? el("p", { class: "note", text: "הדפדפן הזה יוצר WebM. אם וואטסאפ לא מקבל אותו, נסו בכרום עדכני באנדרואיד או במחשב." }) : null, el("p", { class: "note", text: "בכיתוב הסטטוס הדביקו את קישור ההזמנה, כי בתוך הסרטון אי אפשר ללחוץ." }), el("button", { class: "btn ghost", type: "button", text: "📋 העתקת קישור ההזמנה", onclick: function () { navigator.clipboard.writeText(link()).then(function () { toast("הקישור הועתק"); }); } }));
+        btn.disabled = false; btn.textContent = "🎬 יצירה מחדש";
+      }).catch(function (e) { btn.disabled = false; out.replaceChildren(el("p", { class: "note", text: e && e.message === "nosupport" ? "הדפדפן הזה לא תומך ביצירת סרטון. נסו בכרום." : "לא הצלחנו ליצור את הסרטון. נסו שוב." })); });
+    });
+    return el("div", { class: "card" }, [el("h3", { text: "🎬 סרטון לסטטוס" }), el("p", { class: "note", text: "ההזמנה כסרטון קצר אנכי, עם התמונה, השם והתאריך. אפשר להעלות לסטטוס בוואטסאפ." }), btn, out]);
   }
   function premCard() {
     if (!A.gate) return null;
