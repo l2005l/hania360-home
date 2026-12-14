@@ -150,6 +150,32 @@ input:focus,select:focus,textarea:focus{outline:3px solid color-mix(in srgb,var(
 .inv .cd{justify-self:center;font-weight:800;font-size:14.5px;color:var(--t-acc);display:flex;gap:6px;align-items:center}
 .inv .cd::before,.inv .cd::after{content:"";width:22px;height:1.5px;background:var(--t-acc);opacity:.5}
 .pvw{display:grid;gap:6px;padding:14px;border-radius:18px;background:var(--bg);border:1px dashed var(--line)}.pvw small{color:var(--muted);font-weight:700;text-align:center}.pvw .inv{box-shadow:0 10px 26px rgba(42,34,48,.14)}
+/* premium designs, drawn with CSS only */
+.inv.aurora{--t-bg:#0B1F2E;--t-ink:#EAFBF6;--t-acc:#7FE3C8;--t-soft:rgba(127,227,200,.14);background:radial-gradient(90% 55% at 20% 0%,rgba(127,227,200,.45),transparent 70%),radial-gradient(80% 50% at 85% 8%,rgba(150,130,255,.4),transparent 70%),linear-gradient(180deg,#0B1F2E,#071420)}
+.inv.aurora .in::before{inset:12px;border:1px solid rgba(127,227,200,.6);border-radius:18px;opacity:1}
+.inv.champagne{--t-bg:#F7EBD3;--t-ink:#5B3F16;--t-acc:#A9792F;--t-soft:rgba(169,121,47,.14);background:linear-gradient(135deg,#FBF1DB,#EBD5A8 48%,#FBF1DB 70%,#E2C690)}
+.inv.champagne .in::before{inset:12px;border:2px solid transparent;border-radius:6px;background:linear-gradient(135deg,#F3DDA2,#B8863A 45%,#F3DDA2 70%,#A9792F) border-box;-webkit-mask:linear-gradient(#000 0 0) padding-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) padding-box exclude,linear-gradient(#000 0 0);opacity:1}
+.inv.champagne h1{background:linear-gradient(135deg,#8A5E1B,#C99A4A 50%,#8A5E1B);-webkit-background-clip:text;background-clip:text;color:transparent}
+.inv.velvet{--t-bg:#14090F;--t-ink:#F8EBD3;--t-acc:#E6C07B;--t-soft:rgba(230,192,123,.14);background:radial-gradient(120% 70% at 50% 0%,#3A1424,#14090F 70%)}
+.inv.velvet .in::before{inset:10px;border:1px solid var(--t-acc);border-radius:2px;opacity:.9}.inv.velvet .in::after{content:"";position:absolute;inset:16px;border:1px solid var(--t-acc);opacity:.35;pointer-events:none}
+.inv.sakura{--t-bg:#FFF0F3;--t-ink:#6B2A3D;--t-acc:#C9577A;--t-soft:rgba(201,87,122,.12);background:radial-gradient(60% 40% at 0% 0%,#FFD3DE,transparent 70%),radial-gradient(60% 40% at 100% 100%,#FFD3DE,transparent 70%),#FFF7F8}
+.inv.sakura .in::before{inset:12px;border:1.5px solid var(--t-acc);border-radius:28px;opacity:.55}
+.inv.pearl{--t-bg:#F4F1F6;--t-ink:#3F3350;--t-acc:#7D6A8E;--t-soft:rgba(125,106,142,.14);background:linear-gradient(145deg,#FBF9FC,#E8E1EE 50%,#F7F4FA)}
+.inv.pearl .in::before{inset:12px;border:1px solid var(--t-acc);border-radius:999px 999px 14px 14px;opacity:.6}
+.inv.sunrise{--t-bg:#FFE9D6;--t-ink:#5C2B14;--t-acc:#C4622D;--t-soft:rgba(196,98,45,.14);background:linear-gradient(180deg,#FFF4E6,#FFD9B8 55%,#FFC49A)}
+.inv.sunrise .in::before{inset:12px;border:1.5px solid var(--t-acc);border-radius:14px;opacity:.5}
+.inv.indigo{--t-bg:#16264F;--t-ink:#F7F0DE;--t-acc:#F3EBD8;--t-soft:rgba(243,235,216,.14);background:radial-gradient(100% 60% at 50% 0%,#24407F,#101C3E 75%)}
+.inv.indigo .in::before{inset:12px;border:1.5px dashed rgba(243,235,216,.7);border-radius:16px;opacity:1}
+.inv.copper{--t-bg:#2A1A14;--t-ink:#FBE9DC;--t-acc:#E39A6B;--t-soft:rgba(227,154,107,.14);background:linear-gradient(145deg,#3A241B,#1E120D)}
+.inv.copper .in::before{inset:12px;border:2px solid transparent;border-radius:4px;background:linear-gradient(135deg,#F5BE97,#B8693B 45%,#F5BE97 70%,#A55A2F) border-box;-webkit-mask:linear-gradient(#000 0 0) padding-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) padding-box exclude,linear-gradient(#000 0 0);opacity:1}
+.inv.copper h1{background:linear-gradient(135deg,#F8CBA6,#D98C5B 50%,#F8CBA6);-webkit-background-clip:text;background-clip:text;color:transparent}
+/* design picker */
+.dpick{display:grid;gap:12px}.dcur{display:flex;align-items:center;gap:12px;border:2px solid var(--line);border-radius:16px;padding:8px 10px;background:var(--surface)}
+.dcur .mini{width:76px;flex:none;height:64px;border-radius:10px;overflow:hidden;pointer-events:none}.dcur .mini .in{padding:6px 2px!important;margin:0!important;min-height:64px;align-content:center;box-shadow:none!important}.dcur .mini .in::before{inset:3px!important;border-width:1px!important}.dcur .mini .in::after{display:none!important}.dcur .mini .orn{font-size:9px;letter-spacing:0!important}.dcur .mini b{font-family:var(--t-font);font-size:12px}
+.dcur .nm{flex:1;display:grid;gap:2px}.dcur .nm b{font-size:16px}.dcur .nm small{color:var(--muted)}
+.dsec{display:grid;gap:8px}.dsec h4{margin:4px 0 0;font-size:15px}.dsec .sub{color:var(--muted);font-size:13.5px;margin:0}
+.themes .lockd{position:relative}.themes .lockd::after{content:"🔒";position:absolute;top:8px;inset-inline-start:8px;font-size:14px;background:rgba(255,255,255,.92);border-radius:99px;padding:1px 5px;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+.dprem{border:1.5px dashed var(--accent);border-radius:16px;padding:12px;background:linear-gradient(180deg,#FFF9EA,#fff)}
 .themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
 .themes button{appearance:none;border:2px solid var(--line);border-radius:14px;cursor:pointer;font:inherit;padding:5px 5px 7px;background:var(--surface);display:grid;gap:5px;color:var(--ink);text-align:center}
 .themes .mini{height:78px;border-radius:10px;box-shadow:none;pointer-events:none}
@@ -269,7 +295,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
     ["mosaic", "פסיפס", "#0F5E63", "#E4BE67", "✦ ❖ ✦", 1], ["lemons", "לימונים", "#FFFBE8", "#B88A00", "❦ ● ❦"], ["wild", "פרחי בר", "#FFFAF2", "#B05A7A", "✿ ❀ ✿"], ["rosegold", "רוז גולד", "#2B2428", "#E8B4A0", "◇ ◆ ◇", 1],
     ["skyline", "ירושלים", "#FBEFDC", "#A97F48", "✦"], ["peony", "אדמוניות", "#FFF1EC", "#D2566B", "❀ ❁ ❀"], ["celebrate", "זיקוקין", "#0F1A3C", "#F2D27A", "✧ ✦ ✧", 1], ["rainbow", "קשת", "#FFF8EE", "#D9825F", "● ● ●"],
     ["moon", "ירח וכוכבים", "#2B3A6B", "#F6E7A8", "☾ ✦ ☾", 1], ["kites", "עפיפונים", "#EAF5FF", "#E0695C", "◆ ◆ ◆"], ["lantern", "פנסים", "#2A1635", "#F0B65B", "✦ ❖ ✦", 1], ["hennaart", "ציורי חינה", "#FBEBD6", "#A8431F", "❦ ✿ ❦"],
-    ["mandala", "מנדלה זהב", "#FBF6EC", "#B98A3E", "❖"], ["archgold", "שער זהב", "#E8DCCD", "#B98A3E", "✦"], ["foil", "פויל זהב", "#FFFDF8", "#B98A3E", "❦ ❖ ❦"],
+    ["mandala", "מנדלה זהב", "#FBF6EC", "#B98A3E", "❖"], ["archgold", "שער זהב", "#E8DCCD", "#B98A3E", "✦"], ["foil", "פויל זהב", "#FFFDF8", "#B98A3E", "❦ ❖ ❦"], ["aurora", "זוהר צפוני", "#0B1F2E", "#7FE3C8", "✧ ✦ ✧", 1], ["champagne", "שמפניה", "#F7EBD3", "#A9792F", "◇ ❖ ◇"], ["velvet", "קטיפה", "#14090F", "#E6C07B", "❦ ✦ ❦", 1], ["sakura", "פריחת דובדבן", "#FFF0F3", "#C9577A", "❀ ✿ ❀"], ["pearl", "פנינה", "#F4F1F6", "#7D6A8E", "◦ ◌ ◦"], ["sunrise", "זריחה", "#FFE9D6", "#C4622D", "☼ ✦ ☼"], ["indigo", "אינדיגו", "#16264F", "#F3EBD8", "〰 ✦ 〰", 1], ["copper", "נחושת", "#2A1A14", "#E39A6B", "◆ ❖ ◆", 1],
     ["image", "🖼️ ההזמנה שלי", "#F1ECE6", "#8C8C8C", ""]];
   // The looks that suit each kind of event come first in the picker.
   var REC = { wedding: ["archgold", "mandala", "royal", "rosegold", "peony", "skyline", "gold", "emerald", "blush", "garden", "stone", "deco", "marble"], bar: ["foil", "tallit", "skyline", "mosaic", "stone", "royal", "sea", "minimal", "wine"], bat: ["archgold", "peony", "wild", "blush", "lavender", "garden", "water", "bloom", "terra"], brit: ["moon", "kites", "baby", "rainbow", "sea", "lavender", "olive", "minimal"], birthday: ["confetti", "rainbow", "balloons", "celebrate", "kids", "sunset", "kraft", "stars"], henna: ["mandala", "archgold", "foil", "hennaart", "lantern", "pomegranate", "mosaic", "lemons", "terra", "wine", "sunset", "emerald"], other: ["gold", "minimal", "kraft", "marble", "sunset"] };
@@ -524,15 +550,23 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
     var f = {};
     var kinds = el("div", { class: "chips", role: "group", "aria-label": "סוג האירוע" });
     function paintKinds() { kinds.replaceChildren.apply(kinds, Object.keys(KINDS).map(function (k) { return el("button", { type: "button", "aria-pressed": String(ev.kind === k), onclick: function () { var auto = !f.message.value || Object.keys(MSG).some(function (x) { return MSG[x] === f.message.value; }); ev.kind = k; if (auto) f.message.value = MSG[k]; f.chupLab.firstChild.textContent = k === "wedding" ? "שעת חופה" : "שעת הטקס"; paintKinds(); paintThemes(); paintNus(); paintPv(); } }, [KINDS[k][0] + " " + KINDS[k][1]]); })); }
-    var themes = el("div", { class: "themes", role: "group", "aria-label": "עיצוב" });
+    var themes = el("div", { class: "dpick" }), dopen = false;
     var pv = el("div", {}), nus = el("div", { class: "chips", role: "group", "aria-label": "נוסחים מוכנים" });
     function paintNus() { nus.replaceChildren.apply(nus, (NUS[ev.kind] || NUS.other).map(function (n) { return el("button", { type: "button", "aria-pressed": String(f.message.value === n[1]), text: n[0], onclick: function () { f.message.value = n[1]; paintNus(); paintPv(); } }); })); }
     function paintThemes() {
-      var rec = REC[ev.kind] || [], order = THEMES.slice().sort(function (a, b) { var x = rec.indexOf(a[0]), y = rec.indexOf(b[0]); if (a[0] === "image") return 1; if (b[0] === "image") return -1; return (x < 0 ? 99 : x) - (y < 0 ? 99 : y); });
-      themes.replaceChildren.apply(themes, order.map(function (t) {
-        var mini = t[0] === "image" ? el("div", { class: "mini", style: "height:78px;border-radius:10px;display:grid;place-items:center;font-size:30px;background:#F1ECE6" }, ["🖼️"]) : el("div", { class: "inv mini " + t[0] }, [el("div", { class: "in" }, [el("div", { class: "orn", text: t[4] }), el("b", { text: (SAMPLE[ev.kind] || SAMPLE.other)[1] })])]);
-        return el("button", { type: "button", "aria-pressed": String(ev.theme === t[0]), "aria-label": "עיצוב " + t[1], onclick: function () { if (themeLocked(t[0], adminCtx)) { premiumDialog("העיצוב הזה נפתח בפרימיום. יש לכם קוד?", adminCtx, function () { ev.theme = t[0]; paintThemes(); paintPv(); }); return; } ev.theme = t[0]; paintThemes(); paintPv(); } }, [mini, el("span", { class: "pick" + (rec.indexOf(t[0]) >= 0 && rec.indexOf(t[0]) < 3 ? " rec" : ""), text: (themeLocked(t[0], adminCtx) ? "🔒 " : "") + t[1] + (rec.indexOf(t[0]) >= 0 && rec.indexOf(t[0]) < 3 ? " ★" : "") })]);
-      }));
+      var rec = REC[ev.kind] || [], sm = (SAMPLE[ev.kind] || SAMPLE.other)[1];
+      var order = THEMES.slice().sort(function (a, b) { var x = rec.indexOf(a[0]), y = rec.indexOf(b[0]); if (a[0] === "image") return 1; if (b[0] === "image") return -1; return (x < 0 ? 99 : x) - (y < 0 ? 99 : y); });
+      function mini(t) { return t[0] === "image" ? el("div", { class: "mini", style: "height:78px;border-radius:10px;display:grid;place-items:center;font-size:30px;background:#F1ECE6" }, ["🖼️"]) : el("div", { class: "inv mini " + t[0] }, [el("div", { class: "in" }, [el("div", { class: "orn", text: t[4] }), el("b", { text: sm })])]); }
+      function pickT(t) { if (themeLocked(t[0], adminCtx)) { premiumDialog("העיצוב הזה הוא חלק מהפרימיום. אפשר לראות אותו כאן, ולהפעיל אותו אחרי פתיחת פרימיום.", adminCtx, function () { ev.theme = t[0]; dopen = false; paintThemes(); paintPv(); }); return; } ev.theme = t[0]; dopen = false; paintThemes(); paintPv(); }
+      function grid(list) { return el("div", { class: "themes" }, list.map(function (t) { var lk = themeLocked(t[0], adminCtx), star = rec.indexOf(t[0]) >= 0 && rec.indexOf(t[0]) < 3; return el("button", { type: "button", class: lk ? "lockd" : "", "aria-pressed": String(ev.theme === t[0]), "aria-label": "עיצוב " + t[1] + (lk ? " (פרימיום)" : ""), onclick: function () { pickT(t); } }, [mini(t), el("span", { class: "pick" + (star ? " rec" : ""), text: t[1] + (star ? " ★" : "") })]); })); }
+      var cur = themeOf(ev.theme), kids = [];
+      kids.push(el("div", { class: "dcur" }, [el("div", { class: "mini inv " + (cur[0] === "image" ? "" : cur[0]) }, [el("div", { class: "in" }, [el("div", { class: "orn", text: cur[4] }), el("b", { text: sm })])]), el("div", { class: "nm" }, [el("small", { text: "העיצוב שנבחר" }), el("b", { text: cur[1] }), el("small", { text: themeLocked(cur[0], adminCtx) ? "פרימיום" : "חינם" })]), el("button", { type: "button", class: "btn ghost", style: "width:auto;min-height:0;padding:9px 14px;font-size:14px;white-space:nowrap", "aria-expanded": String(dopen), text: dopen ? "סגירה ▴" : "החלפת עיצוב ▾", onclick: function () { dopen = !dopen; paintThemes(); } })]));
+      if (dopen) {
+        var free = order.filter(function (t) { return !themeLocked(t[0], adminCtx); }), prem = order.filter(function (t) { return themeLocked(t[0], adminCtx); });
+        kids.push(el("div", { class: "dsec" }, [el("h4", { text: "חינם" }), el("p", { class: "sub", text: "הראשונים מתאימים לסוג האירוע שבחרתם (★)." }), grid(free)]));
+        if (prem.length) kids.push(el("div", { class: "dsec dprem" }, [el("h4", { text: "✨ פרימיום: " + prem.length + " עיצובים נוספים" }), el("p", { class: "sub", text: "אפשר להסתכל על כל עיצוב כאן. ההפעלה נפתחת אחרי תשלום חד-פעמי, בלי מנוי." }), grid(prem)]));
+      }
+      themes.replaceChildren.apply(themes, kids);
     }
     function paintPv() {
       if (ev.nokind === undefined) f.nokind.checked = /^(mandala|archgold|foil)$/.test(ev.theme);
@@ -560,7 +594,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
       el("div", { class: "row" }, [inp("date", "תאריך", { type: "date" }), inp("time", "קבלת פנים", { type: "time" }), f.chupLab]),
       el("div", { class: "row" }, [inp("venue", "מקום", { placeholder: "אולמי הגן", maxlength: "80" }), inp("address", "כתובת", { placeholder: "רחוב, מספר ועיר", maxlength: "120" })]),
       el("label", { class: "f" }, ["נוסח ההזמנה", f.message]), el("div", { class: "f", style: "display:grid;gap:6px" }, [el("small", { style: "font-weight:700;color:var(--muted)", text: "נוסחים מוכנים (לחיצה מחליפה את הנוסח, ואפשר לערוך אחר כך):" }), nus]),
-      el("h3", { text: "עיצוב" }), el("p", { class: "note", text: "הראשונים ברשימה מתאימים לסוג האירוע. אפשר לבחור כל עיצוב." }), themes, el("div", { class: "pvw" }, [el("small", { text: "ככה ההזמנה נראית לאורחים (הפרטים מתעדכנים תוך כדי הקלדה)" }), pv]),
+      el("h3", { text: "עיצוב" }), themes, el("div", { class: "pvw" }, [el("small", { text: "ככה ההזמנה נראית לאורחים (הפרטים מתעדכנים תוך כדי הקלדה)" }), pv]),
       el("div", { class: "row" }, [inp("deadline", "אישור הגעה עד", { type: "date" }), inp("dress", "קוד לבוש (לא חובה)", { maxlength: "60", placeholder: "לבן / חגיגי" })]),
       el("div", { class: "card", style: "padding:12px;display:grid;gap:8px" }, [el("small", { style: "font-weight:800", text: "שורה תחתונה בהזמנה (לא חובה)" }), el("div", { class: "chips" }, ["נשמח לראותכם", "מצפים לראותכם", "בשמחה ובאהבה", "בברכה"].map(function (t) { return el("button", { type: "button", text: t, onclick: function () { f.foot.value = t; paintPv(); } }); })),
         inp("foot", "כותרת", { maxlength: "60", placeholder: "נשמח לראותכם" }), inp("fams", "שמות, מופרדים בפסיק", { maxlength: "120", placeholder: "משפחת כהן, משפחת לוי" })]),
