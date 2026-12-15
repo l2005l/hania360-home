@@ -54,6 +54,10 @@ input:focus,select:focus,textarea:focus{outline:3px solid color-mix(in srgb,var(
 .inv.bunting .in{margin:84px 16px 18px;background:#fff;border-radius:18px 18px 50px 50px;box-shadow:0 8px 0 rgba(122,70,85,.18)}
 .inv.bunting .in::before{inset:8px;border:2px dashed #E3A1B0;border-radius:12px 12px 44px 44px;opacity:.9}
 /* wizard */
+.stx{font-weight:800;font-size:15px}.premlink{display:none;width:100%;border:1.5px dashed var(--accent);background:#FFF9EA;color:var(--ink);border-radius:16px;padding:14px;font-weight:800;font-size:16px;font-family:inherit;cursor:pointer}
+.wiz-on .premlink{display:block}.wiz-on .extras{display:none}.wiz-on.show-ex .extras{display:grid;gap:14px}.extras{display:grid;gap:14px}.wiz-on .hero{display:none}.wiz-on #faq{display:none}
+.slide.pr .fr,.cmp .col.p li{cursor:pointer}
+
 .trail{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x proximity;padding:6px 2px 12px;scrollbar-width:none}.trail::-webkit-scrollbar{display:none}
 .trail button{flex:none;width:92px;display:grid;gap:6px;justify-items:center;background:none;border:2px solid transparent;border-radius:16px;padding:6px;position:relative;scroll-snap-align:center;font:inherit;color:var(--ink);cursor:pointer}
 .trail button.on{border-color:var(--accent);background:#FFF8E8}.trail button .mini{width:76px;height:84px;border-radius:12px;overflow:hidden;pointer-events:none;display:block}.trail .mini .in{padding:8px 2px!important;margin:0!important;min-height:84px;align-content:center;box-shadow:none!important}.trail .mini .in::before{inset:4px!important;border-width:1px!important}.trail .mini .in::after{display:none!important}.trail .mini .orn{font-size:10px;letter-spacing:0!important}.trail .mini b{font-size:12px}
@@ -571,7 +575,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
   function ppBox(adminCtx, ok) {
     var box = el("div", { style: "display:grid;gap:8px;min-height:0" });
     if (!CFG.pp) return null;
-    if (!adminCtx) { box.append(el("p", { class: "note", text: "אפשר לשלם ב-PayPal אחרי שיוצרים את ההזמנה: נכנסים ללשונית סיכום ובוחרים פרימיום." })); return box; }
+    if (!adminCtx) { box.append(el("p", { class: "note", text: "התשלום ב-PayPal נפתח מיד אחרי שיוצרים את ההזמנה, באותו מסך. אפשר להמשיך לעצב ולבחור." })); return box; }
     var price = CFG.pp.price + " " + ({ ILS: "₪", USD: "$", EUR: "€" }[CFG.pp.cur] || CFG.pp.cur);
     box.append(el("b", { text: "פרימיום לאירוע הזה: " + price }), el("div", { id: "ppb" }));
     function mount() {
@@ -584,6 +588,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
     if (window.paypal) setTimeout(mount, 0); else { var sc = document.createElement("script"); sc.src = "https://www.paypal.com/sdk/js?client-id=" + encodeURIComponent(CFG.pp.id) + "&currency=" + encodeURIComponent(CFG.pp.cur) + "&intent=capture&locale=he_IL"; sc.onload = mount; sc.onerror = function () { box.replaceChildren(); }; document.head.append(sc); }
     return box;
   }
+  var WANT_PREM = false;
   function premiumDialog(why, adminCtx, done) {
     var o = el("div", { class: "qo", role: "dialog" }), c = el("div", { class: "qc" }); o.append(c);
     var code = el("input", { placeholder: "XXXX-XXXX-XXXX", dir: "ltr", style: "text-align:center;letter-spacing:2px;font-size:20px;text-transform:uppercase", "aria-label": "קוד פרימיום", maxlength: "16" });
@@ -600,6 +605,8 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
       } }),
       phone ? el("a", { class: "btn ghost", href: "https://wa.me/972" + phone.replace(/^0/, "").replace(/^972/, "") + "?text=" + encodeURIComponent("שלום, אשמח לקוד פרימיום להזמנה"), target: "_blank", rel: "noopener", text: "💬 לקבלת קוד בוואטסאפ" }) : null,
       el("button", { class: "btn ghost", type: "button", text: "לא עכשיו", onclick: close }));
+    Array.prototype.slice.call(c.childNodes).forEach(function (n) { if (n.nodeType === 3 && n.nodeValue === "null") n.remove(); });
+    if (!adminCtx) WANT_PREM = true;
     document.body.append(o);
   }
   function LK() { return A && A.gate && !A.premium ? "🔒 " : ""; }
@@ -679,11 +686,11 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
         ["", "עוד קצת, ואפשר לשלוח", "הכול כאן לא חובה. אפשר לדלג ולהוסיף אחר כך.", [C[11], C[12], C[13], C[14], C[15], C[16]]]
       ], cur = 0, steps = stepDefs.map(function (d) { return el("div", { class: "wstep " + d[0] }, [el("h3", { text: d[1] }), el("p", { class: "hint", text: d[2] })].concat(d[3])); });
       var bar = el("i"), labs = ["אירוע", "פרטים", "עיצוב", "נוסח", "סיום"].map(function (t) { return el("span", { text: t }); });
-      var prog = el("div", { class: "wprog" }, [el("div", { class: "bar" }, [bar]), el("div", { class: "lab" }, labs)]);
+      var stx = el("div", { class: "stx" }), prog = el("div", { class: "wprog" }, [stx, el("div", { class: "bar" }, [bar]), el("div", { class: "lab" }, labs)]);
       var back = el("button", { class: "btn ghost back", type: "button", text: "חזרה", onclick: function () { go(cur - 1); } });
       var next = el("button", { class: "btn", type: "button", text: "המשך", onclick: function () { if (cur === 1 && !f.title.value.trim()) { toast("כותבים כותרת, למשל החתונה של נועה ודניאל"); f.title.focus(); return; } go(cur + 1); } });
       var nav = el("div", { class: "wnav" }, [back, next]);
-      function go(i) { if (i < 0 || i >= steps.length) return; cur = i; steps.forEach(function (s, k) { s.hidden = k !== cur; }); bar.style.width = ((cur + 1) / steps.length * 100) + "%"; labs.forEach(function (l, k) { l.className = k <= cur ? "on" : ""; }); back.style.display = cur ? "" : "none"; next.style.display = cur === steps.length - 1 ? "none" : ""; nav.style.display = cur === steps.length - 1 && false ? "none" : ""; if (cur === 2) paintPv(); window.scrollTo({ top: 0, behavior: "smooth" }); }
+      function go(i) { if (i < 0 || i >= steps.length) return; cur = i; steps.forEach(function (s, k) { s.hidden = k !== cur; }); bar.style.width = ((cur + 1) / steps.length * 100) + "%"; stx.textContent = cur === steps.length - 1 ? "שלב אחרון, כמעט סיימנו" : "שלב " + (cur + 1) + " מתוך " + steps.length + " · נשארו עוד " + (steps.length - cur - 1) + (steps.length - cur - 1 === 1 ? " שלב אחד" : " שלבים"); document.body.classList.toggle("wiz-on", cur > 0); if (cur === 0) document.body.classList.remove("show-ex"); labs.forEach(function (l, k) { l.className = k <= cur ? "on" : ""; }); back.style.display = cur ? "" : "none"; next.style.display = cur === steps.length - 1 ? "none" : ""; nav.style.display = cur === steps.length - 1 && false ? "none" : ""; if (cur === 2) paintPv(); window.scrollTo({ top: 0, behavior: "smooth" }); }
       kinds.addEventListener("click", function (e) { if (cur === 0 && e.target.closest("button")) setTimeout(function () { go(1); }, 260); });
       root.className = "card wiz"; root.replaceChildren.apply(root, [prog].concat(steps, [nav])); go(0);
     }
@@ -695,17 +702,19 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
     $("app").firstElementChild.hidden = false;
     var mine = myEvents();
     var demos = [["eucalyptus", "brit", 1], ["clouds", "brit", 1], ["bunting", "bat", 1], ["geo", "bar", 1], ["footprints", "brit", 1], ["night", "bar", 0], ["archgold", "wedding", 1], ["peony", "bat", 1]];
-    function slide(d) { var k = d[1], sm = SAMPLE[k], o = { kind: k, theme: d[0], title: sm[0], hosts: "", date: "2027-06-17", time: "19:30", venue: "שם המקום", message: MSG[k], nokind: /^(mandala|archgold|foil)$/.test(d[0]) }; return el("div", { class: "slide" }, [el("div", { class: "fr" }, [el("span", { class: "tg", text: d[2] ? "🔒 פרימיום" : "חינם" }), el("div", {}, [invitation("preview", o)])]), el("b", { text: themeOf(d[0])[1] })]); }
+    function slide(d) { var k = d[1], sm = SAMPLE[k], o = { kind: k, theme: d[0], title: sm[0], hosts: "", date: "2027-06-17", time: "19:30", venue: "שם המקום", message: MSG[k], nokind: /^(mandala|archgold|foil)$/.test(d[0]) }; return el("div", { class: "slide" + (d[2] ? " pr" : ""), onclick: d[2] ? function () { premiumDialog("זה עיצוב פרימיום. אפשר לראות אותו כאן ולהפעיל אותו אחרי פתיחת פרימיום.", false, function () {}); } : null }, [el("div", { class: "fr" }, [el("span", { class: "tg", text: d[2] ? "🔒 פרימיום" : "חינם" }), el("div", {}, [invitation("preview", o)])]), el("b", { text: themeOf(d[0])[1] })]); }
     show([el("section", { class: "hero" }, [el("h1", { text: "הזמנה שיוצאת מהמסך, ואישורי הגעה בלחיצה" }), el("p", { text: "בוחרים עיצוב, שולחים לכל אורח קישור אישי בוואטסאפ, ורואים מי מגיע, עם כמה אנשים ומה הם אוכלים. חינם עד 50 מוזמנים." }), el("div", { class: "cta" }, [el("a", { href: "#start", onclick: function (e) { e.preventDefault(); var t = document.getElementById("startForm"); if (t) t.scrollIntoView({ behavior: "smooth" }); }, text: "✨ יוצרים הזמנה" }), el("a", { class: "g", href: "#ex", onclick: function (e) { e.preventDefault(); var t = document.getElementById("exRail"); if (t) t.scrollIntoView({ behavior: "smooth" }); }, text: "לראות דוגמאות" })])]),
       el("span", { id: "startForm" }),
       mine.length ? el("div", { class: "card mine" }, [el("h3", { text: "האירועים שלי" })].concat(mine.map(function (m) { return el("a", { href: "#a-" + m.id + "-" + m.k }, [m.title || "אירוע", el("span", { text: "ניהול ←" })]); }))) : null,
       eventForm(null, function (out) {
-        if (PRECODE) out.code = PRECODE; return api("new", out).then(function (j) { remember(j.id, j.admin, out.title); location.hash = "a-" + j.id + "-" + j.admin; toast("האירוע נוצר! שמרו את הקישור הזה, הוא קישור הניהול שלכם"); }).catch(function () { toast("לא הצלחנו ליצור. מנסים שוב."); });
+        if (PRECODE) out.code = PRECODE; return api("new", out).then(function (j) { remember(j.id, j.admin, out.title); location.hash = "a-" + j.id + "-" + j.admin; if (WANT_PREM) setTimeout(function () { if (WANT_PREM && A && A.gate && !A.premium) { WANT_PREM = false; premiumDialog("פותחים פרימיום לאירוע שלכם.", true, function () { paintAdmin(); }); } }, 1800); toast("האירוע נוצר! שמרו את הקישור הזה, הוא קישור הניהול שלכם"); }).catch(function () { toast("לא הצלחנו ליצור. מנסים שוב."); });
       }, "✨ יצירת ההזמנה"),
       el("p", { class: "note", text: "בלי הרשמה ובלי תשלום. קישור הניהול נשמר בטלפון הזה; כדאי לשלוח אותו גם לבן/בת הזוג." }),
+      el("button", { class: "premlink", type: "button", text: "✨ רוצים פרימיום? לחצו כאן", onclick: function () { document.body.classList.toggle("show-ex"); } }),
+      el("div", { class: "extras" }, [
       el("section", { class: "show", id: "exRail" }, [el("h2", { text: "ככה זה נראה" }), el("p", { class: "sub", text: "דוגמאות אמיתיות. גוררים הצידה כדי לראות עוד." }), el("div", { class: "rail" }, demos.map(slide))]),
       el("div", { class: "card steps" }, [el("h3", { text: "שלושה צעדים, בלי הרשמה" }), el("div", { class: "st" }, [el("i"), el("div", {}, [el("b", { text: "ממלאים פרטים ובוחרים עיצוב" }), el("span", { text: "תוך דקה, עם תצוגה חיה תוך כדי." })])]), el("div", { class: "st" }, [el("i"), el("div", {}, [el("b", { text: "שולחים בוואטסאפ" }), el("span", { text: "כל אורח מקבל קישור אישי, ועונה בלחיצה." })])]), el("div", { class: "st" }, [el("i"), el("div", {}, [el("b", { text: "עוקבים ומסדרים" }), el("span", { text: "מי מגיע, כמה אנשים, מה הם אוכלים, והושבה לשולחנות." })])])]),
-      el("div", { class: "card cmp" }, [el("div", { class: "col" }, [el("h3", { text: "חינם, תמיד" }), el("ul", {}, ["עד 50 מוזמנים", "15 עיצובים וההזמנה שלכם כתמונה", "אישורי הגעה, העדפות אוכל וילדים", "שליחה בוואטסאפ ותזכורת ידנית", "הושבה ידנית לשולחנות"].map(function (t) { return el("li", { text: t }); }))]), el("div", { class: "col p" }, [el("h3", { text: "✨ פרימיום, תשלום חד-פעמי" }), el("ul", {}, ["יותר מ-50 מוזמנים", "35 עיצובים נוספים", "מסך כניסה לאירוע", "קישור צפייה למשפחה", "תזכורות אוטומטיות והושבה חכמה", "ייבוא מאקסל ואנשי קשר, ייצוא", "הדפסת שרטוט הושבה וכרטיס תודה"].map(function (t) { return el("li", { text: t }); })), el("small", { class: "note", text: "אפשר להתחיל בחינם. הפרימיום ננעל כאן ונפתח באירוע שלכם כשתרצו." })])]),
+      el("div", { class: "card cmp" }, [el("div", { class: "col" }, [el("h3", { text: "חינם, תמיד" }), el("ul", {}, ["עד 50 מוזמנים", "15 עיצובים וההזמנה שלכם כתמונה", "אישורי הגעה, העדפות אוכל וילדים", "שליחה בוואטסאפ ותזכורת ידנית", "הושבה ידנית לשולחנות"].map(function (t) { return el("li", { text: t }); }))]), el("div", { class: "col p" }, [el("h3", { text: "✨ פרימיום, תשלום חד-פעמי" }), el("ul", {}, ["יותר מ-50 מוזמנים", "35 עיצובים נוספים", "מסך כניסה לאירוע", "קישור צפייה למשפחה", "תזכורות אוטומטיות והושבה חכמה", "ייבוא מאקסל ואנשי קשר, ייצוא", "הדפסת שרטוט הושבה וכרטיס תודה"].map(function (t) { return el("li", { text: t }); })), el("button", { class: "btn", type: "button", text: "✨ לפתיחת פרימיום", onclick: function () { premiumDialog("פרימיום נפתח לאירוע אחד בתשלום חד-פעמי, בלי מנוי.", false, function () {}); } }), el("small", { class: "note", text: "אפשר להתחיל בחינם ולשדרג בכל רגע." })])])]),
       el("p", { class: "note" }, [el("a", { href: "/premium", text: "✨ בקרוב בפרימיום: הזמנה מונפשת עם תמונה" })])]);
   }
 
