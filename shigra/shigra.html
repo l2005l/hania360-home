@@ -810,9 +810,10 @@ details summary{cursor:pointer;font-weight:800;font-size:17px}
     });
   }
   var playing = null;
-  function playOne(id) { return voiceBlob(id).then(function (b) { if (!b) throw new Error("none"); return new Promise(function (res, rej) { try { speechSynthesis.cancel(); } catch (e) {} if (playing) playing.pause(); playing = new Audio(URL.createObjectURL(b)); playing.onended = function () { res(); }; playing.onerror = function () { rej(new Error("play")); }; playing.play().catch(rej); }); }); }
+  function waitTts() { return new Promise(function (res) { var n = 0; (function chk() { var busy = false; try { busy = speechSynthesis.speaking || speechSynthesis.pending; } catch (e) {} if (!busy) return res(); if (++n > 150) { try { speechSynthesis.cancel(); } catch (e) {} return res(); } setTimeout(chk, 100); })(); }); }
+  function playOne(id) { return voiceBlob(id).then(function (b) { if (!b) throw new Error("none"); return waitTts().then(function () { return b; }); }).then(function (b) { return new Promise(function (res, rej) { if (playing) playing.pause(); playing = new Audio(URL.createObjectURL(b)); playing.onended = function () { res(); }; playing.onerror = function () { rej(new Error("play")); }; playing.play().catch(rej); }); }); }
   function playChain(ids) { return ids.reduce(function (p, id) { return p.then(function () { return playOne(id); }); }, Promise.resolve()); }
-  function playVoice(id) { return voiceBlob(id).then(function (b) { if (!b) throw new Error("none"); try { speechSynthesis.cancel(); } catch (e) {} if (playing) playing.pause(); playing = new Audio(URL.createObjectURL(b)); return playing.play(); }); }
+  function playVoice(id) { return voiceBlob(id).then(function (b) { if (!b) throw new Error("none"); return waitTts().then(function () { return b; }); }).then(function (b) { if (playing) playing.pause(); playing = new Audio(URL.createObjectURL(b)); return playing.play(); }); }
   // The parents' recorded voice: for a step (s[K]) or, with opt, a child's name (k.nv), said before every step.
   function voiceCtl(s, redraw, opt) {
     opt = opt || {}; var K = opt.key || 4;
