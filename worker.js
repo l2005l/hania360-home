@@ -26,6 +26,7 @@ import SIPURAPP, { FILES as SIPUR_FILES, IMAGES as SIPUR_IMAGES } from "./sipur/
 import { StoryLimits, storyApi } from "./sipur/story.js";
 import { ShigraFamily, shigraApi } from "./shigra/family.js";
 import { Capsule, capsuleApi } from "./capsule/room.js";
+import BUDGETAPP, { FILES as BUDGET_FILES, IMAGES as BUDGET_IMAGES } from "./budget/page.js";
 import CAPSULEAPP, { FILES as CAPSULE_FILES, IMAGES as CAPSULE_IMAGES } from "./capsule/page.js";
 import KITAAPP, { FILES as KITA_FILES, IMAGES as KITA_IMAGES } from "./kita/page.js";
 import { sheetApi } from "./kita/sheet.js";
@@ -690,6 +691,7 @@ export default {
       return smallApp(url, REGAPAGE, REGA_FILES, REGA_IMAGES, "https://regatov.hania360.com/");
     }
     if (url.hostname === "sport.hania360.com" || url.searchParams.get("app") === "sport" && /workers\.dev$/.test(url.hostname)) return url.pathname.startsWith("/api/sport/") ? sportApi(request, ctx, env) : url.pathname.startsWith("/cal/") ? sportCal(request, ctx) : url.pathname.startsWith("/api/shabbat/") ? shabbatApi(request, env || {}) : smallApp(url, SPORTAPP, SPORT_FILES, SPORT_IMAGES, "https://sport.hania360.com/");
+    if (url.hostname === "budget.hania360.com" || url.searchParams.get("app") === "budget" && /workers\.dev$/.test(url.hostname)) return smallApp(url, BUDGETAPP, BUDGET_FILES, BUDGET_IMAGES, "https://budget.hania360.com/");
     if (url.hostname === "capsule.hania360.com" || url.searchParams.get("app") === "capsule" && /workers\.dev$/.test(url.hostname)) {
       if (url.pathname.startsWith("/api/cap/")) return capsuleApi(request, env || {}, url);
       return smallApp(url, CAPSULEAPP, CAPSULE_FILES, CAPSULE_IMAGES, "https://capsule.hania360.com/");
