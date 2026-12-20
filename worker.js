@@ -25,6 +25,8 @@ import { EventRoom, hazmanaApi } from "./hazmana/room.js";
 import SIPURAPP, { FILES as SIPUR_FILES, IMAGES as SIPUR_IMAGES } from "./sipur/page.js";
 import { StoryLimits, storyApi } from "./sipur/story.js";
 import { ShigraFamily, shigraApi } from "./shigra/family.js";
+import { Capsule, capsuleApi } from "./capsule/room.js";
+import CAPSULEAPP, { FILES as CAPSULE_FILES, IMAGES as CAPSULE_IMAGES } from "./capsule/page.js";
 import KITAAPP, { FILES as KITA_FILES, IMAGES as KITA_IMAGES } from "./kita/page.js";
 import { sheetApi } from "./kita/sheet.js";
 import KIBUDAPP, { FILES as KIBUD_FILES, IMAGES as KIBUD_IMAGES } from "./kibud/page.js";
@@ -105,7 +107,7 @@ import SHIURIMAPP, { FILES as SHIURIM_FILES, IMAGES as SHIURIM_IMAGES } from "./
 import { tutorApi } from "./shiurim/tutor.js";
 import CHANUKAHAPP, { FILES as CHANUKAH_FILES, IMAGES as CHANUKAH_IMAGES } from "./chanukah/page.js";
 import { RideGroup, rideApi } from "./ride/group.js";
-export { LimudAI, HomeCard, HomeShare, SportHub, SportGroup, QuizRoom, ParkHub, ShabbatHub, GiftGroup, RideGroup, FlightHub, EventRoom, StoryLimits, StatsHub, KibudCircle, PlayStore, GameRoom, MasachFamily, VaultBox, RegaRoom, ShigraFamily, LimudGroup, KitaFile, WidgetLink, HaniaBrief, HaniaSync, HaniaFrame, PartyRoom, FeedbackBox };
+export { Capsule, LimudAI, HomeCard, HomeShare, SportHub, SportGroup, QuizRoom, ParkHub, ShabbatHub, GiftGroup, RideGroup, FlightHub, EventRoom, StoryLimits, StatsHub, KibudCircle, PlayStore, GameRoom, MasachFamily, VaultBox, RegaRoom, ShigraFamily, LimudGroup, KitaFile, WidgetLink, HaniaBrief, HaniaSync, HaniaFrame, PartyRoom, FeedbackBox };
 import BILLS, { FILES as BILLS_FILES, IMAGES as BILLS_IMAGES } from "./bills/page.js";
 const CSS = `
 :root{color-scheme:dark;font-family:Arial,"Noto Sans Hebrew",sans-serif;background:#071426;color:#f8fafc}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at 15% 85%,#351b53 0,transparent 30%),radial-gradient(circle at 80% 10%,#102c50 0,transparent 35%),#071426;color:#f8fafc}a{color:inherit}.shell{width:min(1080px,calc(100% - 32px));margin:auto;padding:34px 0 54px}.top{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:48px}.brand{display:flex;align-items:center;gap:10px;font-weight:800;text-decoration:none}
@@ -688,6 +690,10 @@ export default {
       return smallApp(url, REGAPAGE, REGA_FILES, REGA_IMAGES, "https://regatov.hania360.com/");
     }
     if (url.hostname === "sport.hania360.com" || url.searchParams.get("app") === "sport" && /workers\.dev$/.test(url.hostname)) return url.pathname.startsWith("/api/sport/") ? sportApi(request, ctx, env) : url.pathname.startsWith("/cal/") ? sportCal(request, ctx) : url.pathname.startsWith("/api/shabbat/") ? shabbatApi(request, env || {}) : smallApp(url, SPORTAPP, SPORT_FILES, SPORT_IMAGES, "https://sport.hania360.com/");
+    if (url.hostname === "capsule.hania360.com" || url.searchParams.get("app") === "capsule" && /workers\.dev$/.test(url.hostname)) {
+      if (url.pathname.startsWith("/api/cap/")) return capsuleApi(request, env || {}, url);
+      return smallApp(url, CAPSULEAPP, CAPSULE_FILES, CAPSULE_IMAGES, "https://capsule.hania360.com/");
+    }
     if (url.hostname === "shigra.hania360.com" || url.searchParams.get("app") === "shigra" && /workers\.dev$/.test(url.hostname)) return url.pathname === "/hsmart" ? shigraTimes() : url.pathname.startsWith("/api/shabbat/") ? shabbatApi(request, env || {}) : url.pathname === "/api/sipur/story" ? storyApi(request, env || {}) : url.pathname === "/api/shigra/fam" ? shigraApi(request, env || {}) : smallApp(url, SHIGRAAPP, SHIGRA_FILES, SHIGRA_IMAGES, "https://shigra.hania360.com/");
     if (url.hostname === "matalot.hania360.com" || url.searchParams.get("app") === "matalot" && /workers\.dev$/.test(url.hostname)) return url.pathname.startsWith("/api/shabbat/") ? shabbatApi(request, env || {}) : url.pathname === "/api/matalot/fam" ? shigraApi(request, env || {}, "chores") : smallApp(url, MATALOTPAGE, MATALOT_FILES, MATALOT_IMAGES, "https://matalot.hania360.com/");
     if (url.hostname === "race.hania360.com" || url.searchParams.get("app") === "race" && /workers\.dev$/.test(url.hostname)) return smallApp(url, RACEPAGE, RACE_FILES, RACE_IMAGES, "https://race.hania360.com/");
