@@ -662,7 +662,7 @@ details.zd summary{cursor:pointer;font-weight:700;list-style:none;display:flex;j
   function resyncH() { if (!S.hol || !canPush) return; var it = hItems(); if (!it.length) return; getSub(false).then(function (s) { if (s) api("sub", { kind: "h", sub: s.toJSON(), before: 10, city: place().name, items: it }); }).catch(function () {}); }
 
   // ---- Today's prayer: what changes, by nusach, and reminders ----
-  var PR = [["shacharit", "שחרית"], ["mincha", "מנחה"], ["arvit", "ערבית"]], SPR = PR.concat([["mazon", "ברכת המזון"]]), NUS = [["ashkenaz", "אשכנז"], ["sefard", "ספרד"], ["mizrach", "עדות המזרח"]];
+  var PR = [["shacharit", "שחרית"], ["mincha", "מנחה"], ["arvit", "ערבית"]], SPR = PR.concat([["mazon", "ברכת המזון"], ["mshalosh", "מעין שלוש"]]), NUS = [["ashkenaz", "אשכנז"], ["sefard", "ספרד"], ["mizrach", "עדות המזרח"]];
   var ROUTINE = /^(מוריד הטל|ותן ברכה|ברכנו|משיב הרוח|ותן טל ומטר|ברך עלינו|קריאת התורה)/;
   function nowPrayer() { var z = zmanimOn(new Date()), c = z.filter(function (x) { return x.k === "chatzot"; })[0], sh = z.filter(function (x) { return x.k === "shkia"; })[0], n = new Date(); return c && n < c.t ? "shacharit" : sh && n < sh.t ? "mincha" : "arvit"; }
   function renderTef() {
@@ -761,12 +761,42 @@ details.zd summary{cursor:pointer;font-weight:700;list-style:none;display:flex;j
     if (/קריאת התורה|הוצאת ספר|הכנסת ספר|החזרת ספר/.test(he) && prayer === "shacharit" && !(F.monthu || F.rc || F.chm || F.chanukah || F.purim || F.fast)) return ["skip", "⏭️ קוראים בתורה בשני ובחמישי, בראש חודש, בחול המועד, בחנוכה, בפורים ובתעניות"];
     return null;
   }
+  // Me'ein Shalosh (Al HaMichya, Al HaGefen, Al HaEtz). Sefaria has no open Hebrew text of it for the Ashkenaz and Sefard siddurim, so it is typed here, in the text as printed in the Land of Israel.
+  var MSH = [
+    ["על המחיה", "אחרי מאפה מחמשת מיני דגן (עוגה, עוגיות, פסטה), ואחרי אורז כשאכלו כזית בתוך כשלוש דקות",
+      ["בָּרוּךְ אַתָּה יְיָ אֱלֹהֵינוּ מֶלֶךְ הָעוֹלָם, עַל הַמִּחְיָה וְעַל הַכַּלְכָּלָה, וְעַל תְּנוּבַת הַשָּׂדֶה, וְעַל אֶרֶץ חֶמְדָּה טוֹבָה וּרְחָבָה, שֶׁרָצִיתָ וְהִנְחַלְתָּ לַאֲבוֹתֵינוּ, לֶאֱכֹל מִפִּרְיָהּ וְלִשְׂבֹּעַ מִטּוּבָהּ.", "רַחֶם נָא יְיָ אֱלֹהֵינוּ עַל יִשְׂרָאֵל עַמֶּךָ, וְעַל יְרוּשָׁלַיִם עִירֶךָ, וְעַל צִיּוֹן מִשְׁכַּן כְּבוֹדֶךָ, וְעַל מִזְבְּחֲךָ וְעַל הֵיכָלֶךָ, וּבְנֵה יְרוּשָׁלַיִם עִיר הַקֹּדֶשׁ בִּמְהֵרָה בְיָמֵינוּ, וְהַעֲלֵנוּ לְתוֹכָהּ, וְשַׂמְּחֵנוּ בְּבִנְיָנָהּ, וְנֹאכַל מִפִּרְיָהּ וְנִשְׂבַּע מִטּוּבָהּ, וּנְבָרֶכְךָ עָלֶיהָ בִּקְדֻשָּׁה וּבְטָהֳרָה."],
+      "כִּי אַתָּה יְיָ טוֹב וּמֵטִיב לַכֹּל, וְנוֹדֶה לְּךָ עַל הָאָרֶץ וְעַל הַמִּחְיָה. בָּרוּךְ אַתָּה יְיָ, עַל הָאָרֶץ וְעַל הַמִּחְיָה."],
+    ["על הגפן", "אחרי יין או מיץ ענבים, כשתו רביעית (כ־86 מ״ל) בתוך כשלוש דקות",
+      ["בָּרוּךְ אַתָּה יְיָ אֱלֹהֵינוּ מֶלֶךְ הָעוֹלָם, עַל הַגֶּפֶן וְעַל פְּרִי הַגֶּפֶן, וְעַל תְּנוּבַת הַשָּׂדֶה, וְעַל אֶרֶץ חֶמְדָּה טוֹבָה וּרְחָבָה, שֶׁרָצִיתָ וְהִנְחַלְתָּ לַאֲבוֹתֵינוּ, לֶאֱכֹל מִפִּרְיָהּ וְלִשְׂבֹּעַ מִטּוּבָהּ.", "רַחֶם נָא יְיָ אֱלֹהֵינוּ עַל יִשְׂרָאֵל עַמֶּךָ, וְעַל יְרוּשָׁלַיִם עִירֶךָ, וְעַל צִיּוֹן מִשְׁכַּן כְּבוֹדֶךָ, וְעַל מִזְבְּחֲךָ וְעַל הֵיכָלֶךָ, וּבְנֵה יְרוּשָׁלַיִם עִיר הַקֹּדֶשׁ בִּמְהֵרָה בְיָמֵינוּ, וְהַעֲלֵנוּ לְתוֹכָהּ, וְשַׂמְּחֵנוּ בְּבִנְיָנָהּ, וְנֹאכַל מִפִּרְיָהּ וְנִשְׂבַּע מִטּוּבָהּ, וּנְבָרֶכְךָ עָלֶיהָ בִּקְדֻשָּׁה וּבְטָהֳרָה."],
+      "כִּי אַתָּה יְיָ טוֹב וּמֵטִיב לַכֹּל, וְנוֹדֶה לְּךָ עַל הָאָרֶץ וְעַל פְּרִי גַפְנָהּ. בָּרוּךְ אַתָּה יְיָ, עַל הָאָרֶץ וְעַל פְּרִי גַפְנָהּ."],
+    ["על העץ", "אחרי ענבים, תאנים, רימונים, זיתים ותמרים (שבעת המינים), כשאכלו כזית בתוך כשלוש דקות",
+      ["בָּרוּךְ אַתָּה יְיָ אֱלֹהֵינוּ מֶלֶךְ הָעוֹלָם, עַל הָעֵץ וְעַל פְּרִי הָעֵץ, וְעַל תְּנוּבַת הַשָּׂדֶה, וְעַל אֶרֶץ חֶמְדָּה טוֹבָה וּרְחָבָה, שֶׁרָצִיתָ וְהִנְחַלְתָּ לַאֲבוֹתֵינוּ, לֶאֱכֹל מִפִּרְיָהּ וְלִשְׂבֹּעַ מִטּוּבָהּ.", "רַחֶם נָא יְיָ אֱלֹהֵינוּ עַל יִשְׂרָאֵל עַמֶּךָ, וְעַל יְרוּשָׁלַיִם עִירֶךָ, וְעַל צִיּוֹן מִשְׁכַּן כְּבוֹדֶךָ, וְעַל מִזְבְּחֲךָ וְעַל הֵיכָלֶךָ, וּבְנֵה יְרוּשָׁלַיִם עִיר הַקֹּדֶשׁ בִּמְהֵרָה בְיָמֵינוּ, וְהַעֲלֵנוּ לְתוֹכָהּ, וְשַׂמְּחֵנוּ בְּבִנְיָנָהּ, וְנֹאכַל מִפִּרְיָהּ וְנִשְׂבַּע מִטּוּבָהּ, וּנְבָרֶכְךָ עָלֶיהָ בִּקְדֻשָּׁה וּבְטָהֳרָה."],
+      "כִּי אַתָּה יְיָ טוֹב וּמֵטִיב לַכֹּל, וְנוֹדֶה לְּךָ עַל הָאָרֶץ וְעַל פֵּרוֹתֶיהָ. בָּרוּךְ אַתָּה יְיָ, עַל הָאָרֶץ וְעַל הַפֵּרוֹת."]
+  ];
+  function openMsh(F) {
+    var add = [];
+    if (F.shabbat) add.push(["שבת", "וּרְצֵה וְהַחֲלִיצֵנוּ בְּיוֹם הַשַּׁבָּת הַזֶּה"]);
+    if (F.rc) add.push(["ראש חודש", "וְזָכְרֵנוּ לְטוֹבָה בְּיוֹם רֹאשׁ הַחֹדֶשׁ הַזֶּה"]);
+    var today = [el("b", "היום במעין שלוש:"), el("span", "• ברכה אחת מקוצרת במקום ברכת המזון, אחרי מאפה, יין או פרי משבעת המינים"), el("span", add.length ? "• היום מוסיפים: " + add.map(function (x) { return x[0]; }).join(" ו") : "• היום אין תוספות")];
+    if (F.yt) today.push(el("span", "• ביום טוב מוסיפים \"וְשַׂמְּחֵנוּ בְּיוֹם\" ושם החג, בנוסח שבסידור שלך"));
+    $("sidToday").replaceChildren.apply($("sidToday"), today);
+    $("sidJump").replaceChildren.apply($("sidJump"), MSH.map(function (m, i) { return el("option", { value: "msh-" + i }, m[0]); }));
+    $("sidBody").replaceChildren.apply($("sidBody"), MSH.map(function (m, i) {
+      var box = el("div", { class: "sidsec", id: "msh-" + i }), body = m[2].map(function (t) { return el("p", t); });
+      var ins = add.map(function (x) { return el("p", { class: "sidnote" }, ["להוסיף אחרי \"בִּקְדֻשָּׁה וּבְטָהֳרָה\": " + x[1]]); });
+      box.append(el("h3", m[0]), el("div", { class: "sidnote skip" }, [m[1]]), body[0], body[1]);
+      ins.forEach(function (n) { box.append(n); });
+      box.append(el("p", m[3])); return box;
+    }));
+    $("sidSrc").textContent = "הנוסח: כפי שמודפס בסידורים בארץ ישראל. הוקלד ב־HaniaDat כי אין נוסח פתוח מלא בספריא. כדאי לבדוק מול הסידור שלך. אחרי כמה מינים ביחד, או מזונות ויין ביחד, יש נוסח משולב: כאן מופיעות שלוש הברכות הנפרדות.";
+  }
   function openSid(p) {
     SID.p = p || SID.p; $("sid").hidden = false; document.body.style.overflow = "hidden";
     var sz = +(S.sidSz || 21); $("sid").style.setProperty("--sz", sz + "px");
     $("sidTabs").replaceChildren.apply($("sidTabs"), SPR.map(function (x) { var b = el("button", { type: "button", class: "chip", "aria-pressed": String(x[0] === SID.p) }, [x[1]]); b.addEventListener("click", function () { openSid(x[0]); }); return b; }));
     var N = S.nusach || "ashkenaz", r = TEFILA.day(new Date(), N, place().name), items = r.prayers[SID.p] || [], run = ++SID.run;
     var F = TEFILA.facts(new Date(), SID.p, place().name, nowPrayer() === "arvit"), NN = { ashkenaz: "אשכנז", sefard: "ספרד", mizrach: "עדות המזרח" }[N];
+    if (SID.p === "mshalosh") { var FM = TEFILA.facts(new Date(), "mazon", place().name, nowPrayer() === "arvit"); $("sidIn").scrollTop = 0; openMsh(FM); return; }
     if (SID.p === "mazon") {
       var add = [F.shabbat && "רצה והחליצנו", (F.rc || F.chm || F.yt) && "יעלה ויבוא", (F.chanukah || F.purim) && "על הניסים", (F.shabbat || F.yt || F.rc || F.chm || F.noTach) ? "לפני: שיר המעלות" : N !== "mizrach" && "לפני: על נהרות בבל"].filter(Boolean);
       $("sidToday").replaceChildren.apply($("sidToday"), [el("b", "היום בברכת המזון (" + NN + "):")].concat(add.map(function (x) { return el("span", "• " + x); })));
