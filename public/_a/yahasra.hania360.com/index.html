@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>יחסרה · הטלוויזיה של פעם</title>
+<link href="https://fonts.googleapis.com/css2?family=Karantina:wght@700&family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#10343a;--bg2:#0b2428;--cream:#fbf0d5;--mustard:#f2b33d;--tomato:#e5533c;--mint:#7fd1b9;--wood:#8a4f2b;--wood2:#5d3119;--ink:#1d1410}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Rubik,system-ui,sans-serif;background:radial-gradient(120% 90% at 50% 0,#1b525a,var(--bg) 50%,var(--bg2));color:var(--cream);min-height:100vh;overflow-x:hidden}
+button,input{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.f{outline:none;transition:transform .15s,box-shadow .15s}
+.f:focus{box-shadow:0 0 0 .35vmax var(--cream),0 0 0 .7vmax var(--tomato);transform:scale(1.05);position:relative;z-index:2}
+header{display:flex;align-items:center;gap:1.2vmax;padding:1.2vmax 3vw;flex-wrap:wrap}
+.logo{font-family:Karantina,Rubik;font-size:5vmax;line-height:1;color:var(--mustard);text-shadow:.3vmax .3vmax 0 var(--tomato),.6vmax .6vmax 0 var(--ink)}
+.logo small{display:block;font:500 1vmax Rubik;color:var(--mint);text-shadow:none;letter-spacing:.2em}
+.btn{background:var(--cream);color:var(--ink);border-radius:99px;padding:.7vmax 1.5vmax;font-weight:700;font-size:1.25vmax;box-shadow:0 .35vmax 0 var(--ink)}
+.btn.on{background:var(--mustard)}.btn.red{background:var(--tomato);color:#fff}.btn.mint{background:var(--mint)}
+.sp{flex:1}
+#clock{font:700 2vmax monospace;color:var(--mint);direction:ltr}
+main{display:grid;grid-template-columns:minmax(0,58fr) minmax(0,42fr);gap:2.5vw;padding:0 3vw 2vmax;align-items:start}
+.cab{margin-top:4.5vmax;position:relative;background:repeating-linear-gradient(92deg,#ffffff0a 0 3px,transparent 3px 11px),linear-gradient(160deg,var(--wood),var(--wood2));border-radius:2.5vmax;padding:1.6vmax;display:grid;grid-template-columns:1fr 6.5vmax;gap:1.4vmax;box-shadow:0 2vmax 3vmax #0008,inset 0 0 0 .3vmax #ffffff22}
+.ant{position:absolute;bottom:100%;left:50%;width:.3vmax;height:5vmax;background:#c9c9c9;transform-origin:bottom;border-radius:9px}
+.ant:after{content:"";position:absolute;top:-.5vmax;left:-.35vmax;width:1vmax;height:1vmax;border-radius:50%;background:var(--tomato)}
+.a1{transform:rotate(-38deg)}.a2{transform:rotate(38deg)}
+.screen{position:relative;aspect-ratio:4/3;border-radius:5%/7%;overflow:hidden;background:#000;box-shadow:inset 0 0 4vmax #000,0 0 0 .7vmax var(--ink)}
+.screen img{width:100%;height:100%;object-fit:cover;animation:on .5s ease-out}
+.screen:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(transparent 0 2px,#0000002e 2px 4px),radial-gradient(transparent 55%,#000a);pointer-events:none}
+@keyframes on{0%{transform:scale(1,.01);filter:brightness(6)}60%{transform:scale(1,1.05)}100%{transform:none;filter:none}}
+#static{position:absolute;inset:0;width:100%;height:100%;opacity:0;z-index:2}
+.cap{position:absolute;inset-inline:0;bottom:0;padding:4vmax 2vmax 1.6vmax;background:linear-gradient(transparent,#000e);z-index:1}
+.cap h2{font-family:Karantina;font-size:4vmax;line-height:1;color:var(--mustard)}.cap p{font-size:1.15vmax}
+.ch{position:absolute;top:1.2vmax;left:1.6vmax;z-index:3;font:700 2.4vmax monospace;color:#7dff8a;text-shadow:0 0 1vmax #3f6}
+.side{display:flex;flex-direction:column;align-items:center;gap:1.2vmax;padding-top:1vmax}
+.knob{width:4.6vmax;height:4.6vmax;border-radius:50%;background:radial-gradient(circle at 35% 30%,#eee,#777 60%,#333);position:relative;transition:transform .45s cubic-bezier(.3,1.6,.5,1)}
+.knob:after{content:"";position:absolute;left:47%;top:8%;width:6%;height:38%;background:var(--ink)}
+.grill{width:4.6vmax;flex:1;min-height:6vmax;background:repeating-linear-gradient(var(--ink) 0 .35vmax,transparent .35vmax .8vmax);border-radius:.6vmax}
+.acts{display:flex;gap:1vmax;margin-top:1.6vmax;flex-wrap:wrap}
+#list{display:grid;grid-template-columns:1fr 1fr;gap:1.2vmax;max-height:74vh;overflow-y:auto;padding:1vmax}
+.card{background:var(--cream);color:var(--ink);border-radius:1.2vmax;overflow:hidden;text-align:start;box-shadow:0 .5vmax 0 var(--ink)}
+.card img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:#333}
+.card b{display:block;padding:.5vmax .8vmax 0;font-size:1.25vmax}.card span{display:block;padding:0 .8vmax .6vmax;font-size:.9vmax;opacity:.65}
+.card.sel{background:var(--mustard)}
+.over{position:fixed;inset:0;z-index:20;background:radial-gradient(#17474f,#081a1d);overflow-y:auto;padding:2vmax 4vw}
+.over h1{font-family:Karantina;font-size:4vmax;color:var(--mustard)}
+.bar{display:flex;gap:1vmax;align-items:center;flex-wrap:wrap;margin:1vmax 0 2vmax}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(max(150px,15vmax),1fr));gap:1.4vmax}
+.card .prog{height:.45vmax;background:var(--tomato)}
+.field{background:var(--cream);color:var(--ink);border-radius:1vmax;padding:.9vmax 1.4vmax;min-width:min(420px,80vw);font-size:1.4vmax}
+.row{display:flex;gap:1vmax;align-items:center;background:#ffffff12;border-radius:1vmax;padding:.8vmax;margin-bottom:.8vmax;flex-wrap:wrap}
+.row b{flex:1;font-size:1.4vmax}
+.pad{display:grid;grid-template-columns:repeat(3,max(64px,6vmax));gap:1vmax;direction:ltr;justify-content:center;margin-top:2vmax}
+.pad .btn{font-size:2vmax;padding:1.2vmax}
+.center{text-align:center}
+#player{position:fixed;inset:0;z-index:30;background:#000}
+#player iframe{width:100%;height:100%;border:0;pointer-events:none}
+#tap{position:absolute;inset:0;width:100%}
+#hud{position:absolute;inset-inline:0;bottom:0;padding:5vmax 4vw 2vmax;background:linear-gradient(transparent,#000d);transition:opacity .4s;pointer-events:none}
+#hud.hide{opacity:0}#hud .bar{margin:1vmax 0 0;pointer-events:auto}
+#line{height:.6vmax;background:#fff3;border-radius:9px;direction:ltr;margin-top:1vmax}#line i{display:block;height:100%;width:0;background:var(--tomato);border-radius:9px}
+#toast{position:fixed;bottom:3vmax;left:50%;transform:translateX(-50%);background:var(--ink);padding:1vmax 2vmax;border-radius:99px;z-index:40;font-size:1.4vmax}
+[hidden]{display:none!important}
+@media(max-width:800px){main{grid-template-columns:1fr}.btn{font-size:14px;padding:9px 15px}.logo{font-size:44px}.logo small{font-size:10px}.cap h2{font-size:30px}.cap p{font-size:13px}.card b{font-size:15px}.card span{font-size:12px}#list{max-height:none}.field,.row b{font-size:16px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">יחסרה<small>היו ימים</small></div>
+  <nav id="cats" style="display:flex;gap:1vmax;flex-wrap:wrap"></nav>
+  <span class="sp"></span>
+  <button class="btn mint f" data-a="search">🔎 חיפוש</button>
+  <button class="btn red f" data-a="surprise">🎲 הפתעה</button>
+  <button class="btn f" data-a="parents">🔒 להורים</button>
+  <span id="clock"></span>
+</header>
+<main>
+  <section>
+    <div class="cab">
+      <i class="ant a1"></i><i class="ant a2"></i>
+      <div class="screen"><img id="pic" alt=""><canvas id="static" width="160" height="120"></canvas><span class="ch" id="chn"></span><div class="cap"><h2 id="title"></h2><p id="desc"></p></div></div>
+      <div class="side"><i class="knob" id="k1"></i><i class="knob" id="k2"></i><i class="grill"></i></div>
+    </div>
+    <div class="acts">
+      <button class="btn on f" data-a="play" id="playbtn"></button>
+      <button class="btn red f" data-a="random">פרק בהפתעה</button>
+      <button class="btn mint f" data-a="episodes">כל הפרקים</button>
+    </div>
+  </section>
+  <section id="list"></section>
+</main>
+<div class="over" id="over" hidden></div>
+<div id="player" hidden><div id="yt"></div><button id="tap" aria-label="נגן / השהה"></button>
+  <div id="hud"><h2 id="now"></h2><div id="line"><i></i></div>
+    <div class="bar"><button class="btn" data-a="prev">⏮ הקודם</button><button class="btn on" data-a="toggle">⏯</button><button class="btn" data-a="next">הבא ⏭</button><button class="btn red" data-a="close">חזרה</button></div></div>
+</div>
+<div id="toast" hidden></div>
+<script>
+const BASE=[{"id":"smurfs","name":"הדרדסים","cat":"cartoon","desc":"כפר קטן, כובעים לבנים, וגרגמל אחד.","eps":[["Z0lLuO_EVE8","ספיישל לחג דרדסים ❄️ הדרדסים","1:47:47"],["hwo8ZUfQIH0","מה זה הדרדסית הזאת הדרדסים","1:07:14"],["TNH1rR-vrfI","דרדס סגול! הדרדסים","1:06:04"],["2hv5iOE8ze8","אל תפסיק את המוזיקה! • הדרדסים","55:20"],["HrqG-ewphRs","קרב השמרטפים | הדרדסים | עברית","11:00"],["EpSajSOzpNg","עץ הדעת | הדרדסים | עברית","11:00"],["3s5QZ8lRweo","היתוך קسום | הדרדסים | עברית","11:00"],["2LLY_bopRH4","מפלצת בכפר | הדרדסים | עברית","11:00"],["CQykfofTOKQ","משחקי הדרדסים הגדולים - חלק 1 | הדרדסים | עברית","11:00"],["VjyspjY4GPs","הסוד הגדול נחשף! | הדרדסים | עברית","10:53"],["3ELc4b9XbLU","חתול מרושע שולט בגרגמל! | הדרדסים | עברית","10:53"],["a7xVbeEC8aY","חדשות כוזבות ובלאגן בכפר! | הדרדסים | עברית","10:53"],["EiPgjw3o4rw","השעון המעורר המטורף! | הדרדסים | עברית","10:53"],["en6W4l-FDxA","מלכודת אמא של גרגמל! | הדרדסים | עברית","10:53"],["ISg5RS6B5H8","גרגמל מאוהב! | הדרדסים | עברית","11:00"],["3gFiUviKCYs","גרגמל, מלכת הנשף! | הדרדסים | עברית","11:00"],["1sd6pIOEQnc","תוכנית אהבה מסוכנת! | הדרדסים | עברית","11:00"],["PvS7pyrGHbI","יצירת המופת של אמא! | הדרדסים | עברית","11:00"],["mXkycXpRvsA","מצלמה קסומה מקפיאה את כולם! | הדרדסים | עברית","11:00"],["AVjjuch1Dv8","מזג אוויר משוגע! | הדרדסים | עברית","11:00"],["IERpkkqMWpA","אל תעירו מכשף ישן! | הדרדסים | עברית","11:00"],["fteYY9LYLJQ","מרוץ הגלשנים המטורף! | הדרדסים | עברית","10:53"],["u-4akFmhbfY","הצטרפו למרוץ הדרדסים במרתון הדרדסים!! • הדרדסים","1:18:06"],["bekenaGxvqY","שעה אחת של דרדסים לישון איתם • הדרדסים","1:18:06"],["QfCiUY2vW6g","דרדסים על הירח • הדרדסים","1:18:06"],["s60YN04Tva0","גרגמל בצרות • הדרדסים","1:18:06"],["ZV4VWfL9NII","לא תאמינו מה עשה דרדס תינוק! 😱💙 • הדרדסים","2:16:27"],["drcXaFOYb2A","דרדסים גדולים וקטנים! 🔵 • הדרדסים","2:16:27"],["Gpc9Tuz4IiQ","הגרוע ביותר של גרגמל! 🖤 • הדרדסים","45:30"],["EY3W3N2_6yI","אל תפסיק את המוזיקה! • הדרדסים","55:20"],["DNBEe2Vkqig","יש פאזלים בכל מקום! 🐹 • הדרדסים","3:25:31"],["ftDPvnB-Esg","חולם על דרדסים 😴 • הדרדסים","3:21:23"],["v45DgwwqPhE","מגושם הופך לדרקון! 🐲 • הדרדסים","3:00:08"],["tEVkhc-5EIY","תהיה האהבה הדרדסית שלי! 💕 • הדרדסים","2:10:09"],["oZg64G6gUaQ","חדשות גדולות! זה שעת צהריים 🌭 | קריקטורות לילדים | מרתון הדרדסים","2:04:19"],["Yg-wxTxmULQ","דרדס סגול! | קריקטורות לילדים מרתון הדרדסים","1:29:53"],["Lghx2Ks9Lus","צייר דרדס 🎨 | הדרדסים","2:10:09"],["8fwazy3VZQI","שעתיים של פרקי הדרדסים הטובים ביותר! | הדרדסים","2:12:00"],["dWVZtcesxLE","גרגמל מתחתן! 😱 | הדרדסים","3:11:21"],["bmrPj-lQW4A","3 שעות של דרדסים לשנה החדשה! 🎉","3:23:29"]]},{"id":"bob","name":"בובספוג","cat":"cartoon","desc":"מתוך ערוץ ניקלודיאון.","eps":[["O4ca97GcsxU","בובספוג מכנסמרובע 🍍 | 66 דקות פרקים מלאים ברצף | ניקלודיאון","1:06:49"],["TQFpo0tbfQM","בובספוג מכנסמרובע 🍍: עונה 14 פרק 2 המלא | ניקלודיאון","22:31"],["nc1JstvH_0g","בובספוג מכנסמרובע 🍍 | 66 דקות פרקים מלאים ברצף | ניקלודיאון","1:06:48"],["DaZqNu41LtU","בובספוג מכנסמרובע: | עונה 16 פרק 11 המלא! | ניקלודיאון","23:02"],["piQRgCaWKfs","בובספוג מכנסמרובע 🍍: עונה 14 פרק 1 המלא | ניקלודיאון","22:10"],["pAyb8EG7OH4","בובספוג מכנסמרובע 🍍 עונה 9 פרק 1 | ניקלודיאון","23:24"],["XH12lSvR87c","בובספוג מכנסמרובע 🍍 | 41 דקות ברצף | ניק מדליק! | ניקלודיאון","41:08"],["0Kuszk9I6es","בובספוג מכנסמרובע: | עונה 17 פרק 4 המלא! | ניקלודיאון","23:34"],["aMzYJZbUaHo","בובספוג מכנסמרובע 🍍 | 68 דקות פרקים מלאים ברצף | ניקלודיאון","1:07:58"],["NTeiN2OwnUw","בובספוג מכנסמרובע: חייזרים מגיעים לבקיני בוטם | עונה 15 פרק 2 המלא! | ניקלודיאון","23:28"],["eAIio71iraE","בובספוג מכנסמרובע 🍍 עונה 11 פרק 1 | ניקלודיאון","22:30"],["RNExCjyXNis","בובספוג מכנסמרובע 🍍 עונה 3 פרק 1 | ניקלודיאון","22:58"],["88-yIGRJys8","בובספוג מכנסמרובע: בובספוג מתחרה בתחרות בישול | עונה 15 פרק 1 המלא! | ניקלודיאון","23:21"],["9X8RfDPFQdw","בובספוג מכנסמרובע: חנות המתיחות של ג’פי טי | עונה 15 פרק 8 המלא! | ניקלודיאון","23:33"]]},{"id":"tmnt_he","name":"צבי הנינג'ה החדשים","cat":"cartoon","desc":"בעברית, מתוך ניקלודיאון.","eps":[["UpV4RgfRsrg","צבי הנינג'ה: פרקים מלאים ברצף❗| 90 דקות | ניקלודיאון","1:27:47"],["qZEgr7kALCM","סיפורם של צבי הנינג'ה: עונה 2 פרק 1 המלא! | ניקלודיאון","21:43"],["rOvfzeSRlIc","צבי הנינג'ה: מגילת הדימודרגון | עונה 5 פרק 1 המלא❗ | ניקלודיאון","22:33"],["yxAPex7bQAI","צבי הנינג'ה: מעבר ליקום הנודע | עונה 4 פרק 1 המלא❗ | ניקלודיאון","22:34"],["cQOxVthZZ0I","סיפורם של צבי הנינג'ה: הסערה חלק 1 : ראף נגד המים | בניקלודיאון","22:14"],["1zDqR3mFFSk","צבי הנינג'ה: בעיית המוטציה | עונה 2 פרק 1 המלא❗ | ניקלודיאון","22:34"],["HSwbLhJkwgE","סיפורם של צבי הנינג'ה: פרקים מלאים ברצף! | 43 דקות | ניקלודיאון","43:23"],["Du06zjZkhTU","סיפורם של צבי הנינג'ה: פרק 1 המלא | סדרה חדשה רק בניקלודיאון","21:41"]]},{"id":"ladybug","name":"ליידי באג","cat":"cartoon","desc":"בעברית, מהערוץ הרשמי.","eps":[["1Pb6-rQaiNc","🤍 [ הפרק הטוב ביותר ] 🐞 חתול לבן – פרק מלא 🇮🇱 | בעברית | עונה 3 פרק 22 | המופלאה: הרפתקאות ליידי באג","20:52"],["wUeTKW-nNco","המופלאה: הרפתקאות ליידי באג 🐞 עונה 6 - אוסף 🇮🇱 | פרקים 1-3: הרגעים הכי טובים | החיפושית והחתול השחור","24:44"],["1B0Ju3jtLPY","⭐ ספיישל פריז - פרק מלא בעברית 🇮🇱 | המופלאה: הרפתקאות ליידי באג | החיפושית והחתול השחור | אנימציה","47:36"],["P3tp4oo8-Iw","המופלאה: הרפתקאות ליידי באג 🐞 עונה 6 - אוסף 3 🇮🇱 | פרקים 5-7: הרגעים הכי טובים | החיפושית","23:43"],["C5SeAI6NYkY","🐞 קרב המופלאים - אוסף 🇮🇱 | בעברית | המופלאה: הרפתקאות ליידי באג - Miraculous Ladybug Israel","26:14"],["rKoIOeqqpnE","⭐ המופלאה: הרפתקאות ליידי באג - ספיישל פריז - פרק בן 30 דקות 🌸 | 🇮🇱 בעברית","27:28"],["caDElAQ0PY4","המופלאה: הרפתקאות ליידי באג 🐞 עונה 7: נבלי האקומה 😈 | פרקים חדשים בעברית | החיפושית והחתול השחור","19:51"],["KEJNQ-zXpxI","🐞 היום האחרון - פרק בן 30 דקות 🇮🇱 | בעברית | הסיום הגדול של עונה 5 | המופלאה: הרפתקאות ליידי באג","31:12"],["CNEWbNtwEXs","המופלאה: הרפתקאות ליידי באג | 🦋 כריסאליס - ההתפתחות של לילה 🐞 | החיפושית והחתול השחור","1:39:02"],["8LrU9vSjHPM","⭐ ספיישל לונדון – אוסף 🇮🇱 | בעברית | המופלאה: הרפתקאות ליידי באג @Miraculous_Israel","27:20"]]},{"id":"pilo","name":"פילו וסופי","cat":"israeli","desc":"פרקים מלאים מכאן חינוכית.","eps":[["2Qid3D36TuI","פילו וסופי - פילו רוצה להיות לבד","11:26"],["Uy8TkuI3wrg","פילו וסופי - פילו המשורר","11:41"],["2B4Jw97IPKQ","פילו וסופי - מסיבת תחפושות","12:31"],["N5UqT0SJfrs","פילו וסופי - שיקוי אהבה","11:33"],["RcH6ZkxbNuw","פילו וסופי - מרק קציצות פלאפל","12:02"]]},{"id":"wwf","name":"תוכניות WWF","cat":"english","desc":"Saturday Night’s Main Event וסופרסטארס.","eps":[["uOpeX5Tj0VU","FULL EPISODE: Saturday Night’s Main Event | Hogan & Sid vs. Flair & Undertaker AND MORE","45:37"],["kLOxg0TOgtw","FULL EPISODE: Saturday Night’s Main Event – Warrior & LOD vs. Demolition & more!","1:06:43"],["VBoKCLEyoic","FULL EPISODE: Saturday Night’s Main Event – Macho Man vs Andre, Ultimate Warrior, Hulk Hogan & more!","1:06:17"],["YaHhYDqfeug","FULL EPISODE: Saturday Night’s Main Event | Savage vs. Steele; Steamboat, Roberts and MORE!","1:06:11"],["J8MrM2p7EX4","FULL EPISODE: Saturday Night’s Main Event | Bulldog vs. Michaels; Ultimate Maniacs vs. Money Inc.","42:32"],["Htz6N-I5Lho","FULL EPISODE: Undertaker’s close call with Berzerker’s sword: WWE Superstars, April 25, 1992","45:08"],["90rDq88N3BQ","FULL EPISODE: Michaels impresses, Warrior reacts to Shango’s curse: WWE Superstars, June 13, 1992","45:39"]]},{"id":"wwfbig","name":"אירועי היאבקות","cat":"english","desc":"אירועים מלאים מהארכיון.","eps":[["y2Hn7mSK5VQ","FULL EVENT: Saturday Night’s Main Event | Hogan vs. Boss Man in a Steel Cage and more!","1:04:22"],["SEia-Az6rb0","FULL EVENT: Saturday Night’s Main Event | Warrior vs. Rude; Rockers vs. Demolition and MORE!","1:06:31"],["n2LuB0j2yZs","FULL EVENT: WrestleMania VIII | Hogan vs. Sid, Flair vs. Savage and MORE!","2:40:38"],["Jz9nvwgCGsc","FULL EVENT: The Big Event – Hogan vs. Orndorff, The Dragon vs. The Snake in Toronto","1:54:08"],["XqakP58YNCU","FULL HOME VIDEO: 1992 Battle of the WWE Superstars | Hogan & Piper vs. Flair & Sid and MORE!","1:47:50"],["P-0JmpmHf4A","FULL EVENT: Royal Rumble 1991 | Warrior vs. Slaughter; 30-Man Royal Rumble Match and MORE","3:03:37"],["rOb8KeNwWnA","FULL EVENT: WrestleMania IX | Bret Hart vs. Yokozuna, Undertaker vs. Giant Gonzales and more!","2:43:17"],["v2oQyXVDt9s","FULL SHOW + DARK MATCHES: Survivor Series Showdown 1992 | Hart, Warrior, Boss Man AND MORE!","2:34:41"],["CNk33Tev5xo","FULL EVENT: UK Rampage ’92 – HBK vs. Savage, Undertaker vs. Sid and more!","2:18:06"],["LeALKtW10Sc","FULL EVENT: Survivor Series 1991 | Hulk Hogan vs. Undertaker and MORE","2:34:52"],["8aotvq6P0DY","FULL EVENT: Battle Royal at the Royal Albert Hall | Battle Royal with Undertaker, Bulldog and MORE!","2:38:02"],["-J7W1hpPNds","FULL EVENT: WrestleMania VI | Hulk Hogan vs. Ultimate Warrior and MORE!","3:22:22"],["CSPBU2TQRds","FULL EVENT: King of the Ring 1993 | Hogan vs. Yokozuna; Bret, Bam Bam and more vie for crown","2:42:58"],["E6I3qX1QPA0","FULL EVENT: SummerSlam 1991 | Savage & Elizabeth’s wedding; Hogan & Warrior vs. Triangle of Terror","2:43:22"],["LTQnHLO-dc0","FULL HOME VIDEO: WWE World Tour 1992 | Savage vs. Michaels; Battle Royal and MORE","1:44:51"],["Kj9NbW_9ZvY","FULL HOME VIDEO: WWE Rampage ’92 | Undertaker & Ultimate Warrior team up; Hart vs. Michaels","1:49:37"],["-XPi2RKYPX0","FULL MATCH - 1992 Royal Rumble Match: Royal Rumble 1992","1:09:12"]]},{"id":"tmnt","name":"צבי הנינג'ה 1987","cat":"english","desc":"הסדרה המקורית.","eps":[["Vjg3q6NPPoI","5 FULL EPISODES of Teenage Mutant Ninja Turtles (1987) Season 3! | TMNT","1:45:01"],["cA5yaZ4f8jI","The Complete SEASON 1 of TMNT (1987) 🐢 | 5 FULL EPISODES | Teenage Mutant Ninja Turtles","1:46:24"],["y7U8cvAXERY","TMNT (1987) FULL EPISODE: \"Back to the Egg\" | Teenage Mutant Ninja Turtles","22:07"],["7daF-MW3xXU","4 FULL EPISODES of TMNT (1987) Season 2 🐢 | Teenage Mutant Ninja Turtles","1:23:51"],["CJDBuCBCh_A","TMNT (1987) FULL EPISODE: \"Return of the Technodrome\" 🌎 | Teenage Mutant Ninja Turtles","22:03"],["dY-wyqewJJE","Season 3 - FULL EPISODE MARATHON 🐢 | TMNT (1987) | Teenage Mutant Ninja Turtles","1:03:20"],["j2wRH-Gx8Tk","Season 4 - FULL EPISODE MARATHON 🐢 | TMNT (1987) | Teenage Mutant Ninja Turtles","1:03:18"],["cMBhtA0uICE","TMNT (1987) FULL EPISODE: \"Invasion of the Punk Frogs\" 🐸 | Teenage Mutant Ninja Turtles","22:13"]]},{"id":"rangers","name":"פאוור ריינג׳רס","cat":"english","desc":"מהערוץ הרשמי.","eps":[["pS7ysJAQH_Q","Teamwork | Mighty Morphin | Full Episode | S01 | E03 | Power Rangers Official","19:33"],["fW2VbnF3qv8","Trick or Treat | E54 | Full Episode | Mighty Morphin Power Rangers: Re-Ignition | Official","21:29"],["LRH-tYOypu4","I'm Dreaming of a White Ranger | Mighty Morphin | Full Episode | S03 | E16 | Power Rangers Official","20:37"],["GUnAuJhe-FI","Different Drum | Mighty Morphin | Full Episode | S01 | E05 | Power Rangers Official","20:08"],["mXlNez_mPcI","No Clowning Around | Mighty Morphin | Full Episode | S01 | E11 | Power Rangers Official","20:15"],["c62V-dYQVXM","Bloom of Doom | Mighty Morphin | Full Episode | S02 | E06 | Power Rangers Official","20:20"],["2_ughZzmKF4","A Pig Surprise | Mighty Morphin | Full Episode | S01 | E42 | Power Rangers Official","20:15"],["K8jgUZ60vHs","Trial By Fire | Lightspeed Rescue | Full Episode | S08 | E03 | Power Rangers Official","21:25"],["riIKF43v37M","Passing the Lantern | Mighty Morphin | Full Episode | S03 | E09 | Power Rangers Official","20:05"],["JNFNlUumG8s","It's Hammer Time | Operation Overdrive | Full Episode | S15 | E17 | Power Rangers Official","22:37"],["sJ3rb5WWHJM","Football Season | Mighty Morphin | Full Episode | S01 | E58 | Power Rangers Official","21:16"],["fkj4GvAUWas","Stop the Hate Master, Part II | Mighty Morphin | Full Episode | S03 | E13 | Power Rangers Official","20:07"],["-TSXw3RrGhA","Ninja Quest, Part IV | Mighty Morphin | Full Episode | S03 | E07 | Power Rangers Official","20:05"],["hXa5sHw9zEw","When is a Ranger Not a Ranger? | Mighty Morphin | Full Episode | S02 | E31 | Power Rangers Official","20:17"],["S_dTD9vvXpA","The Wanna-Be Ranger | Mighty Morphin | Full Episode | S02 | E04 | Power Rangers Official","20:18"],["qWhA13axsKU","Putty on the Brain | Mighty Morphin | Full Episode | S02 | E05 | Power Rangers Official","20:19"],["yUvTTl3setc","Welcome to Venus Island | Mighty Morphin | Full Episode | S02 | E10 | Power Rangers Official","20:24"],["WpFVjGBOI74","A Ranger Catastrophe, Part I | Mighty Morphin | Full Episode | S03 | E17 | Power Rangers Official","19:47"],["-FeuRSBohFs","Ninja Quest, Part III | Mighty Morphin | Full Episode | S03 | E06 | Power Rangers Official","20:05"],["OPcpfnLsews","Switching Places | Mighty Morphin | Full Episode | S01 | E16 | Power Rangers Official","20:15"]]},{"id":"gadget","name":"חש הבלש","cat":"english","desc":"Inspector Gadget מהערוץ הרשמי.","eps":[["ZfPnFcwHViM","Collider Scope // She Got Dangerous Game | Inspector Gadget - WildBrain | Full HD Episodes","41:56"],["-fNtqx4YmRA","Fountain of Youth and Villain University! | Inspector Gadget - WildBrain | Full HD Episodes","1:23:43"],["w9vZkrHnS8g","The Emerald Duck Mystery! | Inspector Gadget - WildBrain | Full HD Episodes","1:20:57"],["lo6NqALmrrM","Secret City of Gold Mission! | Inspector Gadget - WildBrain | Full HD Episodes","1:19:42"],["j-8pSPT6Ih4","Attack of the Giant Monster Plant! | Inspector Gadget - WildBrain | Full HD Episodes","22:32"],["hbdYl9RG_SM","A GIANT Cat 🐱 MADzilla | Inspector Gadget - WildBrain | Full HD Episodes","40:06"],["UqTzJpTwFFc","Funny Money 🔍 Inspector Gadget | Full Episode | Season One | Classic Cartoons","22:29"],["2AijycI70Y8","MAD Mutant Apples Attack! Agent vs Evil Fruit! | Inspector Gadget - WildBrain | Full HD Episodes","40:04"],["euWrpl2y3Mo","Inspector Gadget: Monster Lake // Series 1, Episode 1","22:08"],["rJKht7IY-Xg","Inspector Gadget 117 - The Infiltration | HD | Full Episode","22:29"],["f1fKJ8B7W0k","Inspector Gadget | Towering Towers | NEW SEASON | Full Episode","21:58"],["hMJbFvNvPg0","Too Many Talons | Inspector Gadget - WildBrain | Full HD Episodes","40:06"],["SGGhCv88KKQ","Funny Money 🔍 Inspector Gadget | Full Episode | Season One | Classic Cartoons","22:28"],["U6lV5xV7LBw","Vacuum Showdown! Gadget Vs Suckatron 3000! | Inspector Gadget - WildBrain | Full HD Episodes","40:04"],["d9qQCErGcR0","Dr. Claw's Monster Lake Danger! | Inspector Gadget - WildBrain | Full HD Episodes","22:27"],["LYAHFOTWAhk","Inspector Gadget 117 - The Infiltration (Full Episode)","22:07"],["RLEvrJIxiIc","What is…the MADtrix | Inspector Gadget - WildBrain | Full HD Episodes","50:06"],["GTTQFOHEndg","Inspector Gadget 118 - The Curse Of The Pharaoh (Poot-Ta-Foot'S Curse) (Full Episode)","22:08"],["KL_E-Be_L7M","Star Power | Inspector Gadget - WildBrain | Full HD Episode","20:59"]]},{"id":"care","name":"דובוני אכפת לי","cat":"english","desc":"הסדרה הקלאסית.","eps":[["8mH-stCeanM","Classic Care Bears | FULL EPISODE! Thanksgiving Showdown! Grams Bears Vs. Sour Sam!","23:24"],["soBDVBmaU1s","Care Bears #WithMe | FULL EPISODE | It's Raining It's Boring","10:31"],["x7f1pbEvDLU","Classic Care Bears | The Best Way To Make Friends","11:58"],["AJxfaQaxroE","Classic Care Bears | It's Raining, It's Boring!","11:25"],["eHbixYnUFJM","Care Bears | Perils of the Pyramid","11:26"],["qs5IHTCrklI","Classic Care Bears | The Two Princesses","11:59"],["1Igw02Bm-Fo","Classic Care Bears | Bedtime for Care-A-Lot","11:26"],["xu1rxdtWLpk","@carebears - 💖 Valentine's Day Love 💖 | Classic Care Bears | 1 HOUR | Cartoons For Kids","1:00:17"],["VbdIyG8NeHQ","Classic Care Bears On Adventures!","20:43"],["tIIULAYTohs","Classic Care Bears | Grams Bear's Thanksgiving Surprise (Part 1)","12:27"],["_aeBuHCAKEc","Classic Care Bears | The All-Powerful Mr. Beastly","12:41"]]},{"id":"arthur","name":"ארתור","cat":"english","desc":"מתוך PBS KIDS.","eps":[["J6Pyoi2mN1c","Arthur FULL EPISODE | Arthur's First Sleepover / Arthur's New Year's Eve | PBS KIDS","26:47"],["WJQJQrbsuIE","Arthur FULL EPISODE! | Is That Kosher / Never Never Never | PBS KIDS","26:49"],["2JMYazJC5ys","Arthur FULL EPISODE | Cents-less | PBS KIDS","13:12"],["ZwO5_ZnqXxY","Arthur FULL EPISODE | Arthur's Numbers Nightmare | PBS KIDS","15:13"],["gV3Nfuhkr3Y","Arthur FULL MOVIE | Arthur and the Haunted Tree House 🫣 | PBS KIDS","56:49"],["12hUGIRrK2w","Arthur FULL EPISODE | Arthur's First Sleepover / Arthur's New Year's Eve (ASL) | PBS KIDS","26:59"],["6DHRzt48mmg","Arthur FULL EPISODE | Mr. Ratburn and the Special Someone / The Feud | PBS KIDS","26:48"],["W1TBRU9tVfs","Arthur FULL EPISODE | The Good Sport / Crushed ⛸️❄️ | PBS KIDS","26:57"],["QpYHnyO4-_U","Arthur FULL EPISODE | Through the Looking Glasses 🤓 | PBS KIDS","12:27"],["nuaq888PtM4","Arthur FULL EPISODE | Best Enemies | PBS KIDS","13:11"],["buntsXMOQhg","Arthur FULL EPISODE | Mr. Ratburn and the Special Someone/The Feud (ASL) | PBS KIDS","26:59"],["Xjriy-iizbw","Arthur FULL EPISODE | The Princess Problem 👑 | PBS KIDS","13:15"],["4ETDmav5CmQ","Arthur FULL EPISODE | Muffy Misses Out | PBS KIDS","15:08"],["zDRYoINqPQY","Arthur FULL EPISODE! | When Carl Met George / D.W. Swims with the Fishes | PBS KIDS","26:48"],["KjQ_u2T7-CE","Arthur FULL MOVIE | Arthur's Perfect Christmas | PBS KIDS","54:54"],["gYn1Em-4CQ4","Arthur Finale Full Episode | Blabbermouth / All Grown Up | PBS KIDS","26:49"],["mpsu-YYGdeU","Arthur FULL EPISODE | Silent Treatment 🤐 | PBS KIDS","15:08"],["vKDqu1TMr1U","Arthur FULL EPISODE! | Hic or Treat / Mr. Alwaysright | PBS KIDS","26:48"],["SSA6LFLXtgE","Arthur FULL EPISODE | S.W.E.A.T. 😅 | PBS KIDS","13:11"]]},{"id":"maya","name":"הדבורה מאיה","cat":"english","desc":"מהערוץ הרשמי.","eps":[["90u_K1PFamU"],["BZdgf7yiKUY"],["ceExnAOQv50"],["i-9AB9p1xmk"],["Dyg3ox8IYEM"],["b2TeGlKO9Oc"],["sKdHE9LcAZ4"],["F9mEp7EHKm8"],["RltBV9xQcCk"],["b00L9RbAsIU"],["GlIJO-u8Qxk"],["St2ZVk9Tk-k"],["n_T8Zj1NzGA"],["p6w1XP05u1w"],["94Qp-UaLKaE"],["qYRcTJilSxE"],["qdnMhdTBdvY"],["S9D1WkvSUBE"],["tiuV5df9I30"],["xdvOEbRO4vo"]]},{"id":"sesame","name":"רחוב סומסום","cat":"english","desc":"מהערוץ הרשמי.","eps":[["6mb38thJZtY"],["Ri-FuFz0Nes"],["HqAG_kACajc"],["xm0ulfMy2-o"],["XcoQERDzTcM"],["fVhIESqeI3s"],["Eq6RF6yATSs"],["8UAz2rMJGhM"],["QLC32zDmgTI"],["a6v-XINhGDc"],["8H_rHojWFkk"],["E6lZphlPfJ4"],["sPrUy1Ya50U"],["typhnoiFdgE"]]}];
+const $=s=>document.querySelector(s);
+const store={get(k,d){try{return JSON.parse(localStorage.getItem('yh_'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('yh_'+k,JSON.stringify(v))}catch{}}};
+let custom=store.get('custom',[]),hidden=store.get('hidden',[]),order=store.get('order',[]),marks=store.get('marks',{}),pin=store.get('pin',''),limit=store.get('limit',0),cat='all',cur=null;
+const CATS={all:'הכול',cartoon:'מצוירים',israeli:'טלוויזיה ישראלית',english:'באנגלית',mine:'שלנו'};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const thumb=id=>`https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+const all=()=>[...BASE,...custom].sort((a,b)=>rank(a)-rank(b));
+const rank=s=>{const i=order.indexOf(s.id);return i<0?999:i};
+const shown=()=>all().filter(s=>!hidden.includes(s.id)&&(cat==='all'||s.cat===cat));
+const mark=s=>marks[s.id]||{i:0,t:0};
+function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(t.h);t.h=setTimeout(()=>t.hidden=true,3000)}
+
+/* home */
+function home(){
+  $('#cats').innerHTML=Object.entries(CATS).filter(([k])=>k==='all'||all().some(s=>s.cat===k&&!hidden.includes(s.id))).map(([k,v])=>`<button class="btn f ${k===cat?'on':''}" data-cat="${k}">${v}</button>`).join('');
+  $('#list').innerHTML=shown().map(s=>`<button class="card f" data-s="${esc(s.id)}"><img loading="lazy" src="${thumb(s.eps[0][0])}" alt=""><b>${esc(s.name)}</b><span>${s.eps.length} פרקים</span></button>`).join('');
+  select(shown().find(s=>s.id===cur?.id)||shown()[0],true);
+}
+let turns=0;
+function select(s,force){
+  if(!s){cur=null;$('#title').textContent='אין סדרות להצגה';$('#desc').textContent='';$('#pic').removeAttribute('src');return}
+  if(!force&&cur?.id===s.id)return;
+  cur=s;noise();turns++;
+  $('#k1').style.transform=`rotate(${turns*47}deg)`;$('#k2').style.transform=`rotate(${-turns*31}deg)`;
+  const p=$('#pic');p.style.animation='none';p.offsetWidth;p.style.animation='';p.src=thumb(s.eps[mark(s).i]?.[0]||s.eps[0][0]);
+  $('#title').textContent=s.name;$('#desc').textContent=s.desc||'';
+  $('#chn').textContent='CH '+String(all().findIndex(x=>x.id===s.id)+1).padStart(2,'0');
+  $('#playbtn').textContent=marks[s.id]?`▶ להמשיך: פרק ${mark(s).i+1}`:'▶ לצפות: פרק 1';
+  document.querySelectorAll('#list .card').forEach(c=>c.classList.toggle('sel',c.dataset.s===s.id));
+}
+let nz;
+function noise(){
+  const c=$('#static'),x=c.getContext('2d'),d=x.createImageData(160,120);let n=0;clearInterval(nz);c.style.opacity=1;
+  nz=setInterval(()=>{for(let i=0;i<d.data.length;i+=4){d.data[i]=d.data[i+1]=d.data[i+2]=Math.random()*255;d.data[i+3]=255}x.putImageData(d,0,0);if(++n>5){clearInterval(nz);c.style.opacity=0}},40);
+}
+
+/* overlays */
+let back=null,opener=null;
+function open(html){const o=$('#over');if(o.hidden)opener=document.activeElement;o.innerHTML=html;o.hidden=false;o.scrollTop=0;o.querySelector('.f')?.focus()}
+function shut(){$('#over').hidden=true;home();(opener?.isConnected?opener:$('#playbtn')).focus()}
+const closeBtn='<button class="btn red f" data-a="home">חזרה</button>';
+function episodes(){
+  if(!cur)return;const m=mark(cur);
+  open(`<div class="bar"><h1>${esc(cur.name)}</h1><span class="sp"></span>${closeBtn}</div><div class="grid">${cur.eps.map((e,i)=>`<button class="card f ${marks[cur.id]&&i===m.i?'sel':''}" data-ep="${i}"><img loading="lazy" src="${thumb(e[0])}" alt=""><b>פרק ${i+1}</b><span>${esc(e[1]||'')} ${e[2]||''}</span>${marks[cur.id]&&i===m.i?'<div class="prog"></div>':''}</button>`).join('')}</div>`);
+}
+function search(){
+  open(`<div class="bar"><h1>איזו סדרה?</h1><input class="field f" id="q" placeholder="שם הסדרה"><span class="sp"></span>${closeBtn}</div><div class="grid" id="res"></div>`);
+  const draw=()=>$('#res').innerHTML=all().filter(s=>!hidden.includes(s.id)&&s.name.includes($('#q').value.trim())).map(s=>`<button class="card f" data-go="${esc(s.id)}"><img src="${thumb(s.eps[0][0])}" alt=""><b>${esc(s.name)}</b></button>`).join('')||'<p>לא מצאנו</p>';
+  $('#q').oninput=draw;draw();$('#q').focus();
+}
+
+/* parents */
+let code='';
+function gate(){
+  code='';
+  open(`<div class="center"><h1>${pin?'קוד הורים':'בחרו קוד הורים (4 ספרות)'}</h1><h1 id="dots">○○○○</h1><div class="pad">${[1,2,3,4,5,6,7,8,9].map(n=>`<button class="btn f" data-d="${n}">${n}</button>`).join('')}<span></span><button class="btn f" data-d="0">0</button></div><div style="margin-top:2vmax">${closeBtn}</div></div>`);
+}
+function digit(d){
+  code+=d;$('#dots').textContent='●'.repeat(code.length).padEnd(4,'○');
+  if(code.length<4)return;
+  if(!pin){pin=code;store.set('pin',pin)}
+  if(code===pin)parents();else{toast('קוד שגוי');gate()}
+}
+function parents(focus){
+  open(`<div class="bar"><h1>מסך הורים</h1><span class="sp"></span>${closeBtn}</div>
+  <div class="bar"><input class="field f" id="url" dir="ltr" placeholder="קישור לפלייליסט ביוטיוב"><input class="field f" id="nm" placeholder="שם הסדרה"><button class="btn mint f" data-a="add">➕ הוספה</button></div>
+  <div class="bar"><button class="btn f" data-a="limit" id="lim">⏱ זמן צפייה ביום: ${limit?limit+' דקות':'ללא הגבלה'}</button></div>
+  ${all().map(s=>`<div class="row"><b>${esc(s.name)} · ${s.eps.length} פרקים</b><button class="btn f ${hidden.includes(s.id)?'':'mint'}" data-hide="${esc(s.id)}">${hidden.includes(s.id)?'מוסתרת':'מוצגת'}</button><button class="btn f" data-up="${esc(s.id)}">▲ הזזה</button>${s.cat==='mine'?`<button class="btn red f" data-del="${esc(s.id)}">מחיקה</button>`:''}</div>`).join('')}`);
+  if(focus)$(focus)?.focus();
+}
+async function add(){
+  const list=$('#url').value.match(/[?&]list=([\w-]+)/)?.[1];
+  if(!list)return toast('צריך קישור שמכיל list=');
+  const name=$('#nm').value.trim()||'סדרה חדשה';toast('טוען פרקים…');
+  try{
+    await api();
+    const ids=await new Promise((ok,no)=>{const h=document.createElement('div'),d=document.createElement('div');h.style.cssText='position:fixed;left:-999px;width:200px;height:200px';h.append(d);document.body.append(h);let n=0,iv;
+      const end=(f,v)=>{clearInterval(iv);p.destroy();h.remove();f(v)};
+      const p=new YT.Player(d,{events:{onReady(){p.cuePlaylist({listType:'playlist',list});iv=setInterval(()=>{const l=p.getPlaylist();if(l?.length)end(ok,l);else if(++n>40)end(no)},250)}}})});
+    custom.push({id:'u_'+Date.now(),name,cat:'mine',desc:'נוספה על ידי ההורים',eps:ids.map(i=>[i])});store.set('custom',custom);toast(`נוספו ${ids.length} פרקים`);parents();
+  }catch{toast('לא הצלחנו לטעון את הפלייליסט')}
+}
+
+/* player */
+let apiP,yt,ep=0,tick,hudT,fails=0;
+function api(){return apiP||=new Promise((ok,no)=>{if(window.YT?.Player)return ok();window.onYouTubeIframeAPIReady=ok;const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=()=>{apiP=null;s.remove();no()};document.head.append(s)})}
+const today=()=>new Date().toLocaleDateString('sv');
+const used=()=>{const u=store.get('used',{});return u.d===today()?u.s:0};
+const over=()=>limit&&used()>=limit*60;
+async function play(i,fromStart){
+  if(!cur)return;if(over())return toast('נגמר זמן הטלוויזיה להיום. נתראה מחר!');
+  ep=(i+cur.eps.length)%cur.eps.length;const m=mark(cur),start=!fromStart&&m.i===ep?m.t:0;
+  if($('#player').hidden)opener=$('#over').hidden?document.activeElement:opener;
+  $('#over').hidden=true;$('#player').hidden=false;$('#tap').focus();hud();
+  $('#now').textContent=`${cur.name} · פרק ${ep+1}`;marks[cur.id]={i:ep,t:start};store.set('marks',marks);
+  try{await api()}catch{stop();return toast('אין חיבור ליוטיוב')}
+  if($('#player').hidden)return;
+  const id=cur.eps[ep][0];
+  if(yt?.loadVideoById)yt.loadVideoById({videoId:id,startSeconds:start});
+  else if(!yt)yt=new YT.Player('yt',{videoId:id,playerVars:{autoplay:1,controls:0,rel:0,playsinline:1,disablekb:1,iv_load_policy:3,start:Math.floor(start)},events:{
+    onStateChange:e=>{if(e.data===0)play(ep+1,true);if(e.data===1)fails=0},
+    onError:()=>{if(++fails>3){stop();return toast('הסרטון לא זמין')}play(ep+1,true)}}});
+  clearInterval(tick);tick=setInterval(()=>{
+    if(!yt?.getPlayerState||yt.getPlayerState()!==1)return;
+    const t=yt.getCurrentTime(),d=yt.getDuration();marks[cur.id]={i:ep,t};store.set('marks',marks);
+    $('#line i').style.width=(d?t/d*100:0)+'%';store.set('used',{d:today(),s:used()+1});
+    if(over()){stop();toast('נגמר זמן הטלוויזיה להיום. נתראה מחר!')}
+  },1000);
+}
+function stop(){clearInterval(tick);yt?.destroy?.();yt=null;if(!$('#yt'))$('#player').insertAdjacentHTML('afterbegin','<div id="yt"></div>');$('#player').hidden=true;home();(opener?.isConnected?opener:$('#playbtn')).focus()}
+function hud(){$('#hud').classList.remove('hide');clearTimeout(hudT);hudT=setTimeout(()=>$('#hud').classList.add('hide'),4000)}
+function toggle(){yt?.getPlayerState&&(yt.getPlayerState()===1?yt.pauseVideo():yt.playVideo());hud()}
+
+/* input */
+const actions={play:()=>cur&&play(mark(cur).i),random:()=>cur&&play(Math.random()*cur.eps.length|0,true),episodes,search,parents:gate,home:shut,add,toggle,close:stop,
+  prev:()=>play(ep-1,true),next:()=>play(ep+1,true),
+  limit:()=>{limit=[0,30,60,90,120][([0,30,60,90,120].indexOf(limit)+1)%5];store.set('limit',limit);parents('#lim')},
+  surprise:()=>{const l=shown();if(!l.length)return;select(l[Math.random()*l.length|0],true);play(Math.random()*cur.eps.length|0,true)}};
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(b.id==='tap')return toggle();
+  if(d.a)return actions[d.a]();
+  if(d.cat){cat=d.cat;home();$(`[data-cat="${cat}"]`).focus()}
+  else if(d.s){select(all().find(s=>s.id===d.s));play(mark(cur).i)}
+  else if(d.go){cat='all';select(all().find(s=>s.id===d.go),true);episodes()}
+  else if(d.ep)play(+d.ep,mark(cur).i!==+d.ep);
+  else if(d.d)digit(d.d);
+  else if(d.hide){const i=hidden.indexOf(d.hide);i<0?hidden.push(d.hide):hidden.splice(i,1);store.set('hidden',hidden);parents(`[data-hide="${d.hide}"]`)}
+  else if(d.up){order=all().map(s=>s.id);const i=order.indexOf(d.up);if(i>0)[order[i-1],order[i]]=[order[i],order[i-1]];store.set('order',order);parents(`[data-up="${d.up}"]`)}
+  else if(d.del){custom=custom.filter(s=>s.id!==d.del);store.set('custom',custom);parents()}
+});
+document.addEventListener('focusin',e=>{const s=e.target.dataset?.s;if(s){select(all().find(x=>x.id===s));e.target.scrollIntoView({block:'nearest'})}else if(e.target.closest?.('.over'))e.target.scrollIntoView({block:'nearest'})});
+function move(dir){
+  const root=!$('#over').hidden?$('#over'):document,a=document.activeElement;
+  const els=[...root.querySelectorAll('.f')].filter(x=>x.offsetParent&&(root!==document||!x.closest('.over')));
+  if(!els.includes(a))return els[0]?.focus();
+  const r=a.getBoundingClientRect(),cx=r.x+r.width/2,cy=r.y+r.height/2;let best,score=1e9;
+  for(const el of els){if(el===a)continue;const q=el.getBoundingClientRect(),dx=q.x+q.width/2-cx,dy=q.y+q.height/2-cy;
+    const [main,cross]={ArrowLeft:[-dx,dy],ArrowRight:[dx,dy],ArrowUp:[-dy,dx],ArrowDown:[dy,dx]}[dir];
+    if(main<=5)continue;const s=main+Math.abs(cross)*2.5;if(s<score){score=s;best=el}}
+  best?.focus();
+}
+document.addEventListener('keydown',e=>{
+  const k=e.key,typing=e.target.tagName==='INPUT';
+  const isBack=k==='Escape'||k==='GoBack'||k==='BrowserBack'||e.keyCode===461||e.keyCode===10009||(k==='Backspace'&&!typing);
+  if(!$('#player').hidden){
+    e.preventDefault();hud();
+    if(isBack)stop();else if(k==='Enter'||k===' '||k.startsWith('MediaPlay'))toggle();
+    else if(k==='ArrowRight'||k==='ArrowLeft')yt?.seekTo&&yt.seekTo(yt.getCurrentTime()+(k==='ArrowRight'?10:-10),true);
+    else if(k==='ArrowUp')actions.next();else if(k==='ArrowDown')actions.prev();
+    return;
+  }
+  if(isBack){e.preventDefault();if(!$('#over').hidden)shut();return}
+  if(k.startsWith('Arrow')){if(typing&&(k==='ArrowLeft'||k==='ArrowRight'))return;e.preventDefault();move(k)}
+});
+$('#player').addEventListener('mousemove',hud);$('#player').addEventListener('touchstart',hud);
+setInterval(()=>$('#clock').textContent=new Date().toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'}),1000);
+home();$('#playbtn').focus();
+</script>
+</body>
+</html>

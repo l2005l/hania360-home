@@ -611,6 +611,12 @@ export default {
     if (url.pathname === "/widget/connect") return widgetConnect(request, env || {});
     if (url.hostname === "hania360.com" && request.method === "GET" && !url.pathname.startsWith("/api/")) widgetRefresh(request, env || {}, ctx);
     if (url.hostname === "hania360.com" && url.pathname === "/app") return Response.redirect("https://github.com/l2005l/hania360-home/releases/download/android-latest/Hania360.apk", 302);
+    // Yahasra (יחסרה): a retro kids' TV, one static page. On yahasra.hania360.com, and on hania360.com/yahasra/.
+    if (env && env.ASSETS && (url.hostname === "yahasra.hania360.com" || url.hostname === "hania360.com" && /^\/yahasra(\/|$)/.test(url.pathname))) {
+      if (url.pathname === "/yahasra") return Response.redirect(url.origin + "/yahasra/", 301);
+      const r = await env.ASSETS.fetch(new Request("https://static.invalid/_a/yahasra.hania360.com/", { method: request.method }));
+      const o = new Response(r.body, r); o.headers.set("cache-control", "no-cache"); o.headers.set("referrer-policy", "strict-origin-when-cross-origin"); return o;
+    }
     // Browser games (static, in public/_a/games.hania360.com/): on games.hania360.com, and on hania360.com/games/.
     if (env && env.ASSETS && (url.hostname === "games.hania360.com" || url.hostname === "hania360.com" && /^\/games(\/|$)/.test(url.pathname))) return gamesSite(request, env, url);
     // Static files (pictures, icons, link previews and big fixed scripts) live in Workers Static Assets, under
