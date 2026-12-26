@@ -108,7 +108,7 @@ const all=()=>[...BASE,...custom].sort((a,b)=>rank(a)-rank(b));
 const rank=s=>{const i=order.indexOf(s.id);return i<0?999:i};
 const shown=()=>all().filter(s=>!hidden.includes(s.id)&&(cat==='all'||s.cat===cat));
 const mark=s=>marks[s.id]||{i:0,t:0};
-function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(t.h);t.h=setTimeout(()=>t.hidden=true,3000)}
+function toast(m,ms=3000){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(t.h);t.h=setTimeout(()=>t.hidden=true,ms)}
 
 /* home */
 function home(){
@@ -199,7 +199,7 @@ async function play(i,fromStart){
   if(yt?.loadVideoById)yt.loadVideoById({videoId:id,startSeconds:start});
   else if(!yt)yt=new YT.Player('yt',{videoId:id,playerVars:{autoplay:1,controls:0,rel:0,playsinline:1,disablekb:1,iv_load_policy:3,start:Math.floor(start)},events:{
     onStateChange:e=>{if(e.data===0)play(ep+1,true);if(e.data===1)fails=0},
-    onError:()=>{if(++fails>3){stop();return toast('הסרטון לא זמין')}play(ep+1,true)}}});
+    onError:e=>{if([100,101,150].includes(e.data)&&++fails<=3)return play(ep+1,true);stop();toast(`יוטיוב לא ניגן את הסרטון (שגיאה ${e.data})`,9000)}}});
   clearInterval(tick);tick=setInterval(()=>{
     if(!yt?.getPlayerState||yt.getPlayerState()!==1)return;
     const t=yt.getCurrentTime(),d=yt.getDuration();marks[cur.id]={i:ep,t};store.set('marks',marks);
