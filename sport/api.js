@@ -1,4 +1,5 @@
 import { sportPost } from "./hub.js";
+import { beitarCalendar } from "./beitar-calendar.js";
 // HaniaSport: the data behind sport.hania360.com. Public sources, cached at the edge for a few minutes and cut down to what the page shows:
 //   - Israeli football (Ligat ha'Al, the Leumit League, the State Cup): the tables and top scorers from the English Wikipedia
 //     season articles (written by its editors, credited on the page), the fixtures and results round by round from TheSportsDB;
@@ -618,7 +619,9 @@ export async function sportCal(request, ctx) {
     } else {
       const t = await team(ctx, +m[3]);
       name = t.name;
-      events = [...t.past, ...t.next].map((g) => ({ id: "f" + g.id, utc: g.utc, mins: 120, title: "⚽ " + g.home.name + " – " + g.away.name + (g.done && g.score ? " (" + g.score.replace(/\s/g, "").replace("-", "–") + ")" : ""), desc: g.comp, url: "https://sport.hania360.com/#m/" + g.id }));
+      const matches = [...t.past, ...t.next];
+      events = matches.map((g) => ({ id: "f" + g.id, utc: g.utc, mins: 120, title: "⚽ " + g.home.name + " – " + g.away.name + (g.done && g.score ? " (" + g.score.replace(/\s/g, "").replace("-", "–") + ")" : ""), desc: g.comp, url: "https://sport.hania360.com/#m/" + g.id }));
+      if (+m[3] === 8173) events = await beitarCalendar(matches, events);
     }
   } catch { return new Response("source", { status: 502 }); }
   const L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Hania360//HaniaSport//HE", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "X-WR-CALNAME:" + icsEsc((m[2] ? "🏀 " : "⚽ ") + name + " · HaniaSport"), "X-WR-TIMEZONE:Asia/Jerusalem", "REFRESH-INTERVAL;VALUE=DURATION:PT6H", "X-PUBLISHED-TTL:PT6H"];
@@ -630,3 +633,4 @@ export async function sportCal(request, ctx) {
   L.push("END:VCALENDAR");
   return new Response(L.map(icsFold).join("\r\n") + "\r\n", { headers: { "content-type": "text/calendar; charset=utf-8", "content-disposition": "inline; filename=\"haniasport.ics\"", "cache-control": "public, max-age=3600" } });
 }
+
