@@ -1,3 +1,4 @@
+import { withRelated } from "./lib/related.js";
 import HOMEAPP, { FILES as HOME_FILES, IMAGES as HOME_IMAGES } from "./home/page.js";
 import PICKAPP, { FILES as PICK_FILES, IMAGES as PICK_IMAGES } from "./pick/page.js";
 import PARKAPP, { FILES as PARK_FILES, IMAGES as PARK_IMAGES } from "./park/page.js";
@@ -391,6 +392,7 @@ const NO_SYNC = new Set(["kasefet", "ai", "www", "rega", "plate", "shana"]);
 function withSync(page, home) {
   const app = (/^https:\/\/([a-z]+)\.hania360\.com\//.exec(home || "") || [])[1];
   if (!app || NO_SYNC.has(app) || typeof page !== "string") return page;
+  page = withRelated(page, home);
   const i = page.search(/<head[^>]*>/i);
   if (i < 0) return SYNC_SNIPPET + page;
   const j = page.indexOf(">", i) + 1;
