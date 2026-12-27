@@ -103,6 +103,42 @@ form.search button{appearance:none;border:0;border-radius:14px;background:var(--
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:700;z-index:40;max-width:90%}
 
 .faq{max-width:720px;margin:8px auto 30px;padding:0 16px;display:grid;gap:8px}.faq h2{font-size:20px;margin:6px 0}.faqq{border:1px solid rgba(127,127,127,.3);border-radius:14px;padding:4px 14px}.faqq summary{cursor:pointer;font-weight:700;padding:8px 0}.faqq p{margin:0 0 10px;line-height:1.6;opacity:.9}
+/* buyer inspection */
+.ov{position:fixed;inset:0;z-index:30;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch}
+.ov .in{max-width:640px;margin:0 auto;padding:14px max(16px,env(safe-area-inset-right,0px)) 120px max(16px,env(safe-area-inset-left,0px));display:grid;gap:12px}
+.ov .top{display:flex;align-items:center;gap:10px;position:sticky;top:0;background:var(--bg);padding:10px 0;z-index:2}
+.ov .top b{font-size:19px;font-weight:900;flex:1}
+.ov .x{appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:12px;padding:8px 14px;font:inherit;font-weight:700;cursor:pointer}
+.sc{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px 16px}
+.sc .n{grid-row:span 3;width:84px;height:84px;border-radius:50%;display:grid;place-items:center;font-size:32px;font-weight:900;border:7px solid var(--line);font-variant-numeric:tabular-nums}
+.sc .n.ok{border-color:var(--ok);color:var(--ok)}.sc .n.warn{border-color:var(--warn);color:var(--warn)}.sc .n.bad{border-color:var(--bad);color:var(--bad)}
+.sc b{font-size:19px;font-weight:900}.sc small{color:var(--muted);font-size:14px}
+.bar{height:8px;background:var(--line);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--il)}
+.ic{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:12px 14px;display:grid;gap:10px}
+.ic h3{margin:0;font-size:18px;font-weight:900}
+.it{display:grid;gap:6px;padding-top:10px;border-top:1px solid var(--line)}
+.it:first-of-type{border-top:0;padding-top:0}
+.it p{margin:0;font-size:15.5px;font-weight:600}
+.it small{color:var(--muted);font-size:13px;font-weight:400;display:block}
+.st{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.st button{appearance:none;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:11px;padding:8px 4px;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.st button[aria-pressed="true"].g{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
+.st button[aria-pressed="true"].y{background:var(--warn-bg);border-color:var(--warn);color:var(--warn)}
+.st button[aria-pressed="true"].r{background:var(--bad-bg);border-color:var(--bad);color:var(--bad)}
+.ic textarea,.ic input.m{font:inherit;font-size:15.5px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:11px;padding:9px 11px;width:100%}
+.ic textarea{min-height:44px;resize:vertical}
+.pr2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pr2 label{display:grid;gap:3px;font-size:13.5px;color:var(--muted);font-weight:600}
+.ov .foot{position:fixed;inset-inline:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;max-width:none;justify-content:center}
+.ov .foot .btn{flex:1;max-width:300px}
+#rep{display:none}
+@media print{
+  body>*:not(#rep){display:none!important}
+  #rep{display:block!important;color:#000;background:#fff;font-family:var(--font);padding:0;direction:rtl}
+  #rep h1{font-size:22px;margin:0 0 4px}#rep h2{font-size:15px;margin:14px 0 4px;border-bottom:1px solid #999}
+  #rep table{width:100%;border-collapse:collapse;font-size:12.5px}#rep td,#rep th{border:1px solid #999;padding:4px 6px;text-align:right;vertical-align:top}
+  #rep .big{font-size:28px;font-weight:900}#rep .note{font-size:11.5px;color:#333;margin-top:10px}
+}
 </style>
 
 <div class="wrap">
@@ -314,6 +350,7 @@ form.search button{appearance:none;border:0;border-radius:14px;background:var(--
     if (isMineCar) updateTokef(d, tIso);
     kids.push(el("button", { class: "btn", type: "button", style: "background:var(--plate);color:#111", text: isMineCar ? "⭐ הרכב שלי (להסרה)" : "⭐ זה הרכב שלי: תזכורת לטסט ולביטוח", onclick: function () { toggleCar(d, [c.tozeret_nm, c.kinuy_mishari].filter(Boolean).join(" ").trim(), tIso); show(d, r); } }));
     if (isMineCar && canPush) kids.push(el("button", { class: "btn", type: "button", text: ls("hc.rem") === "1" ? "🔔 תזכורת בטלפון פעילה: חודש, שבוע ויום לפני הטסט (לכבות)" : "🔔 להזכיר לי בטלפון לפני הטסט וביטוח החובה", onclick: function () { setRem(ls("hc.rem") !== "1").then(function () { show(d, r); }); } }));
+    kids.push(el("button", { class: "btn", type: "button", style: "background:var(--il);color:#fff", text: "🔍 בדיקת קנייה: רשימה מודרכת, ציון ודוח", onclick: function () { openInspect(d, title, flags, stats, share); } }));
     kids.push(el("div", { class: "btns" }, [
       el("a", { class: "btn wa", href: "https://wa.me/?text=" + encodeURIComponent(share), target: "_blank", rel: "noopener", text: "שליחה בוואטסאפ" }),
       el("button", { class: "btn", type: "button", text: "רכב אחר", onclick: function () { $("num").value = ""; $("num").focus(); scrollTo({ top: 0, behavior: "smooth" }); } })]));
@@ -321,6 +358,81 @@ form.search button{appearance:none;border:0;border-radius:14px;background:var(--
     out.hidden = false;
     out.scrollIntoView({ behavior: "smooth", block: "start" });
     renderRecent();
+  }
+
+  // ---- buyer inspection: a guided checklist, a score and a printable report. Kept on the phone only. ----------
+  var INSP = [
+    { id: "eng", t: "מנוע ותיבת הילוכים", w: 3, i: [["נקי מדליפות שמן מסביב למנוע", "מסתכלים מתחת לרכב וליד מכסה המנוע"], ["התנעה בקרה בלי רעשים חריגים", "מבקשים שלא יתניעו לפני שהגעת"], ["אין עשן כחול, לבן או שחור מהאגזוז"], ["אין נורות אזהרה דולקות בלוח"], ["החלפת הילוכים חלקה, בלי קפיצות", "מצמד: לא חלק מדי ולא גבוה מדי"]] },
+    { id: "brk", t: "בלמים, היגוי ומתלים", w: 3, i: [["דוושת הבלם יציבה, בלי רעידות", "בלימה חזקה בכביש ריק"], ["ההגה ישר ובלי משחק", "הרכב לא נמשך הצידה"], ["אין חבטות ורעשים מעל פסי האטה"]] },
+    { id: "tir", t: "צמיגים", w: 1, i: [["שחיקה אחידה בארבעת הצמיגים"], ["צמיגים באותו גיל ודגם בערך", "גיל הצמיג מופיע בצד, ארבע ספרות שבוע ושנה"], ["יש גלגל חלופי וערכת כלים"]] },
+    { id: "bod", t: "פח וצבע", w: 2, i: [["מרווחים אחידים בין הפאנלים"], ["אין הבדל גוון בין פאנלים", "מסתכלים באור יום ובזווית"], ["אין שאריות ריסוס על גומיות ופנסים"], ["אין חלודה מתחת לדלתות ובמעברי הגלגלים"], ["שמשות בלי סדקים ופגיעות אבן"]] },
+    { id: "ele", t: "חשמל ומערכות", w: 1, i: [["מזגן מקרר ומחמם"], ["חלונות, מנעולים ומראות עובדים"], ["פנסים, איתותים ובלמים דולקים"], ["מסך, מצלמה וחיישנים עובדים"]] },
+    { id: "int", t: "פנים", w: 1, i: [["בלאי הגה, מושב ודוושות מתאים לקילומטראז'", "בלאי כבד ב־50 אלף ק״מ מעורר חשד"], ["אין ריח עובש או רטיבות"], ["חגורות בטיחות תקינות ונורת כרית אוויר כבויה"]] },
+    { id: "doc", t: "מסמכים", w: 2, i: [["רישיון הרכב ומספר השלדה תואמים לרכב"], ["ספר שירות או חשבוניות טיפולים"], ["אין שעבוד ואין עיקול", "בודקים ברישום המשכונות לפני תשלום"], ["מספר המפתחות מתאים"]] },
+    { id: "drv", t: "נסיעת מבחן", w: 2, i: [["נסעתי לפחות 20 דקות, כולל מהירות גבוהה"], ["אין רעידות ורעשים במהירות"], ["הרכב מתנהג אותו דבר חם וקר"]] }
+  ];
+  function inspLoad(d) { try { return JSON.parse(ls("hc.insp." + d) || "{}"); } catch (e) { return {}; } }
+  function inspSave(d, o) { ls("hc.insp." + d, JSON.stringify(o)); }
+  function inspScore(o) {
+    var all = 0, got = 0, pen = 0, bad = [], warn = [];
+    INSP.forEach(function (c) { c.i.forEach(function (it, k) { var v = (o.s || {})[c.id + k]; all += c.w; if (v) { got += c.w; if (v === 2) { pen += c.w * 0.5; warn.push(it[0]); } if (v === 3) { pen += c.w; bad.push(it[0]); } } }); });
+    return { score: got ? Math.round(100 * (1 - pen / got)) : null, cert: all ? Math.round(100 * got / all) : 0, bad: bad, warn: warn };
+  }
+  function inspVerdict(sc) {
+    if (sc.score === null) return ["", "מסמנים מה בדקת, והציון יתעדכן"];
+    if (sc.cert < 35) return ["warn", "עוד מעט נבדק, הציון חלקי"];
+    if (sc.score >= 85) return ["ok", "נראה טוב לפי מה שבדקת"];
+    if (sc.score >= 65) return ["warn", "יש נקודות, כדאי לבקש מהמכון לבדוק אותן"];
+    return ["bad", "יש הרבה בעיות, כדאי להוריד מחיר או להמשיך לחפש"];
+  }
+  function openInspect(d, title, flags, stats, share) {
+    var o = inspLoad(d); o.s = o.s || {}; o.n = o.n || {}; o.c = o.c || {};
+    var ov = el("div", { class: "ov", role: "dialog", "aria-label": "בדיקת קנייה" }), inn = el("div", { class: "in" });
+    var scBox = el("div", { class: "sc" }), save = function () { inspSave(d, o); upd(); };
+    function upd() {
+      var sc = inspScore(o), v = inspVerdict(sc), tot = 0;
+      Object.keys(o.c).forEach(function (k) { tot += +o.c[k] || 0; });
+      var ask = +o.ask || 0, eff = ask ? ask + tot : 0;
+      scBox.replaceChildren(el("div", { class: "n " + v[0], text: sc.score === null ? "–" : String(sc.score) }), el("b", { text: v[1] }), el("div", { class: "bar" }, [el("i", { style: "width:" + sc.cert + "%" })]), el("small", { text: "נבדקו " + sc.cert + "% מהרשימה" + (sc.bad.length ? " · " + sc.bad.length + " לא תקין" : "") + (sc.warn.length ? " · " + sc.warn.length + " חשד" : "") + (ask ? " · מחיר אפקטיבי ₪" + num(eff) : "") }));
+    }
+    inn.append(el("div", { class: "top" }, [el("b", { text: "בדיקת קנייה · " + title }), el("button", { class: "x", type: "button", text: "סגירה", onclick: function () { ov.remove(); document.body.style.overflow = ""; } })]));
+    inn.append(scBox);
+    inn.append(el("p", { class: "hint", text: "עוברים על הרשימה עם הרכב מולך. לא בדקת משהו? משאירים בלי סימון. זה כלי עזר, והוא לא מחליף בדיקה במכון מורשה." }));
+    INSP.forEach(function (c) {
+      var card = el("div", { class: "ic" }, [el("h3", { text: c.t })]);
+      c.i.forEach(function (it, k) {
+        var key = c.id + k, row = el("div", { class: "it" }), btns = [];
+        var mk = function (val, cls, txt) { var b = el("button", { type: "button", class: cls, "aria-pressed": String(o.s[key] === val), text: txt, onclick: function () { o.s[key] = o.s[key] === val ? 0 : val; btns.forEach(function (x) { x[0].setAttribute("aria-pressed", String(o.s[key] === x[1])); }); save(); } }); btns.push([b, val]); return b; };
+        row.append(el("p", {}, [it[0], it[1] ? el("small", { text: it[1] }) : null]), el("div", { class: "st" }, [mk(1, "g", "✓ תקין"), mk(2, "y", "⚠ חשד"), mk(3, "r", "✗ לא תקין")]));
+        card.append(row);
+      });
+      var ta = el("textarea", { placeholder: "הערות", "aria-label": "הערות " + c.t }); ta.value = o.n[c.id] || ""; ta.addEventListener("input", function () { o.n[c.id] = ta.value; inspSave(d, o); });
+      var cost = el("input", { class: "m", type: "number", inputmode: "numeric", placeholder: "עלות תיקון משוערת ₪ (אם יש)", "aria-label": "עלות תיקון " + c.t }); cost.value = o.c[c.id] || ""; cost.addEventListener("input", function () { o.c[c.id] = cost.value; save(); });
+      card.append(ta, cost); inn.append(card);
+    });
+    var ask = el("input", { class: "m", type: "number", inputmode: "numeric", "aria-label": "מחיר מבוקש" }); ask.value = o.ask || ""; ask.addEventListener("input", function () { o.ask = ask.value; save(); });
+    inn.append(el("div", { class: "ic" }, [el("h3", { text: "מחיר" }), el("label", { class: "hint" }, ["המחיר שהמוכר מבקש ₪"]), ask, el("p", { class: "hint", text: "המחיר האפקטיבי הוא המחיר המבוקש ועוד עלויות התיקון שהזנת. זה חישוב עזר, לא הערכת שווי." })]));
+    inn.append(el("div", { class: "foot" }, [el("button", { class: "btn", type: "button", text: "📄 דוח להדפסה או PDF", onclick: function () { printReport(d, title, flags, stats, o); } }), el("a", { class: "btn wa", id: "inspWa", href: "#", target: "_blank", rel: "noopener", text: "שליחה בוואטסאפ", onclick: function () { this.href = "https://wa.me/?text=" + encodeURIComponent(inspText(d, title, o)); } })]));
+    ov.append(inn); document.body.append(ov); document.body.style.overflow = "hidden"; ov.scrollTop = 0; upd();
+  }
+  function inspText(d, title, o) {
+    var sc = inspScore(o), v = inspVerdict(sc), tot = 0; Object.keys(o.c || {}).forEach(function (k) { tot += +o.c[k] || 0; });
+    return "🔍 בדיקת קנייה: " + title + " (" + fmtPlate(d) + ")\nציון: " + (sc.score === null ? "לא חושב" : sc.score + "/100") + " · נבדקו " + sc.cert + "%\n" + v[1] + (sc.bad.length ? "\nלא תקין: " + sc.bad.join("; ") : "") + (sc.warn.length ? "\nחשד: " + sc.warn.join("; ") : "") + (tot ? "\nעלות תיקונים משוערת: ₪" + num(tot) : "") + "\nhttps://check.hania360.com/#car-" + d;
+  }
+  function printReport(d, title, flags, stats, o) {
+    var old = document.getElementById("rep"); if (old) old.remove();
+    var sc = inspScore(o), v = inspVerdict(sc), tot = 0; Object.keys(o.c || {}).forEach(function (k) { tot += +o.c[k] || 0; });
+    var ask = +o.ask || 0, lbl = { 1: "תקין", 2: "חשד", 3: "לא תקין" };
+    var rows = [];
+    INSP.forEach(function (c) { c.i.forEach(function (it, k) { rows.push(el("tr", {}, [el("td", { text: c.t }), el("td", { text: it[0] }), el("td", { text: lbl[(o.s || {})[c.id + k]] || "לא נבדק" }), el("td", { text: k === 0 ? (o.n[c.id] || "") + ((+o.c[c.id]) ? (o.n[c.id] ? " · " : "") + "עלות ₪" + num(+o.c[c.id]) : "") : "" })])); }); });
+    var rep = el("div", { id: "rep" }, [
+      el("h1", { text: "סיכום בדיקת רכב · " + title }), el("div", { text: "מספר רישוי " + fmtPlate(d) + " · תאריך " + fmtDay(new Date()) }),
+      el("h2", { text: "הציון" }), el("div", { class: "big", text: sc.score === null ? "לא חושב" : sc.score + " / 100" }), el("div", { text: v[1] + " · נבדקו " + sc.cert + "% מהרשימה" }),
+      el("h2", { text: "נתונים רשמיים (משרד התחבורה, data.gov.il)" }), el("ul", {}, flags.map(function (f) { return el("li", { text: f[2] }); }).concat(stats.map(function (x) { return el("li", { text: x[0] + ": " + String(x[1]) }); }))),
+      el("h2", { text: "הבדיקה" }), el("table", {}, [el("tr", {}, [el("th", { text: "תחום" }), el("th", { text: "בדיקה" }), el("th", { text: "מצב" }), el("th", { text: "הערות" })])].concat(rows)),
+      ask || tot ? el("h2", { text: "מחיר" }) : null, ask ? el("div", { text: "מחיר מבוקש: ₪" + num(ask) }) : null, tot ? el("div", { text: "עלות תיקונים משוערת שהוזנה: ₪" + num(tot) }) : null, ask && tot ? el("div", { text: "מחיר אפקטיבי: ₪" + num(ask + tot) }) : null,
+      el("p", { class: "note", text: "הדוח נוצר על ידי הבודק בעצמו באמצעות HaniaCheck. הוא כלי עזר ואינו בדיקה של מכון מורשה ואינו הערכת שווי. הנתונים הרשמיים נשלפו ממאגרי משרד התחבורה." })]);
+    document.body.append(rep); setTimeout(function () { window.print(); }, 60);
   }
 
   // ---- my cars: kept on the phone, and in the Hania360 account for Hania Today's test reminder ----------
