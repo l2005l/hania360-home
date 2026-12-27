@@ -782,8 +782,10 @@ details.zd summary{cursor:pointer;font-weight:700;list-style:none;display:flex;j
     var add = [];
     if (F.shabbat) add.push(["שבת", "וּרְצֵה וְהַחֲלִיצֵנוּ בְּיוֹם הַשַּׁבָּת הַזֶּה"]);
     if (F.rc) add.push(["ראש חודש", "וְזָכְרֵנוּ לְטוֹבָה בְּיוֹם רֹאשׁ הַחֹדֶשׁ הַזֶּה"]);
+    var YTX = { pesach: ["חג הפסח", "וְשַׂמְּחֵנוּ בְּיוֹם חַג הַמַּצּוֹת הַזֶּה"], shavuot: ["חג השבועות", "וְשַׂמְּחֵנוּ בְּיוֹם חַג הַשָּׁבוּעוֹת הַזֶּה"], sukkot: ["חג הסוכות", "וְשַׂמְּחֵנוּ בְּיוֹם חַג הַסֻּכּוֹת הַזֶּה"], shmini: ["שמיני עצרת ושמחת תורה", "וְשַׂמְּחֵנוּ בְּיוֹם הַשְּׁמִינִי חַג הָעֲצֶרֶת הַזֶּה"], rh: ["ראש השנה", "וְזָכְרֵנוּ לְטוֹבָה בְּיוֹם הַזִּכָּרוֹן הַזֶּה"] };
+    if (F.yt && YTX[F.fest]) add.push(YTX[F.fest]);
     var today = [el("b", "היום במעין שלוש:"), el("span", "• ברכה אחת מקוצרת במקום ברכת המזון, אחרי מאפה, יין או פרי משבעת המינים"), el("span", add.length ? "• היום מוסיפים: " + add.map(function (x) { return x[0]; }).join(" ו") : "• היום אין תוספות")];
-    if (F.yt) today.push(el("span", "• ביום טוב מוסיפים \"וְשַׂמְּחֵנוּ בְּיוֹם\" ושם החג, בנוסח שבסידור שלך"));
+    if (F.yt && !YTX[F.fest]) today.push(el("span", "• ביום טוב מוסיפים \"וְשַׂמְּחֵנוּ בְּיוֹם\" ושם החג, בנוסח שבסידור שלך"));
     $("sidToday").replaceChildren.apply($("sidToday"), today);
     $("sidJump").replaceChildren.apply($("sidJump"), MSH.map(function (m, i) { return el("option", { value: "msh-" + i }, m[0]); }));
     $("sidBody").replaceChildren.apply($("sidBody"), MSH.map(function (m, i) {
