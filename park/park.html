@@ -115,6 +115,7 @@ header small{margin-inline-start:auto;color:var(--muted);font-size:13px}
     <span class="eyebrow">איפה החניתי?</span>
     <h1>לוחצים כשמחנים, ומוצאים את הרכב בלי לחפש</h1>
     <button class="big" type="button" id="parkBtn"><i>P</i>חניתי כאן</button>
+    <details class="autosave" style="font-size:13.5px;color:var(--muted);margin:2px 4px 0"><summary style="cursor:pointer">שמירה אוטומטית כשיוצאים מהרכב</summary><p style="margin:6px 0">קישור שחונה לבד: <b dir="ltr">https://park.hania360.com/?action=save</b>. אפשר לשים אותו כקיצור במסך הבית, או לפתוח אותו מ־MacroDroid כשהבלוטות' של הרכב מתנתק. נדרשת הרשאת מיקום פעם אחת.</p></details>
     <p class="fine" style="color:rgba(255,255,255,.8)">המיקום נשמר רק בטלפון הזה. בחניון תת־קרקעי אין GPS: לוחצים לפני שיורדים, ומוסיפים קומה ועמוד.</p>
   </section>
 
@@ -454,5 +455,7 @@ header small{margin-inline-start:auto;color:var(--muted);font-size:13px}
   if (location.hash === "#paid") { history.replaceState(null, "", location.pathname); if (S.pay) setTimeout(function () { arrivalSheet(false); }, 300); }
   if (S.pay) fetch("/api/park/active?d=" + DEV).then(function (r) { return r.text(); }).then(function (t) { if (t === "לא" && S.pay && S.pay.push) { S.pay = null; save(); renderPay(); } }).catch(function () {});
   render();
+  // Opened with ?action=save (a shortcut, MacroDroid or a car Bluetooth rule): save the spot right away, once.
+  try { if (/[?&]action=save\b/.test(location.search)) { history.replaceState(null, "", location.pathname + location.hash); setTimeout(function () { $("parkBtn").click(); }, 400); } } catch (e) {}
 })();
 </script>

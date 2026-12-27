@@ -296,7 +296,7 @@ a{color:var(--k)}
         if (!card.querySelector(".seg")) card.append(el("p", { class: "load", text: "הטקסט לא נטען. נסו שוב." }));
         card.append(doneBtn("daf", "הדף", it.displayValue.he));
         var dv = S.dv || "chat", view = dv === "text" ? card : dv === "pod" ? podView(ref, he) : dv === "quiz" ? quizView(ref, it) : el("div", { style: "display:grid;gap:14px" }, [chatView(ref), doneBtn("daf", "הדף", it.displayValue.he)]);
-        $("main").replaceChildren(siyum(it), yesterdayCard(), briefCard(ref, he), modesRow(), view, together(), aiBox(ref, "daf"),
+        $("main").replaceChildren(siyum(it), journeyCard(), yesterdayCard(), briefCard(ref, he), modesRow(), view, together(), aiBox(ref, "daf"),
           el("p", { class: "fine" }, ["ללימוד בהרחבה: ", el("a", { href: "https://www.sefaria.org.il/" + encodeURIComponent(ref + "a") + "?lang=he", target: "_blank", rel: "noopener", text: "הדף בספריא" }), " · ",
             el("a", { href: "https://www.sefaria.org.il/" + encodeURIComponent(ref + "a") + "?lang=he&with=Steinsaltz", target: "_blank", rel: "noopener", text: "עם כל המפרשים" })]));
       });
@@ -536,6 +536,21 @@ a{color:var(--k)}
   var LAST = { Berakhot: 64, Shabbat: 157, Eruvin: 105, Pesachim: 121, Shekalim: 22, Yoma: 88, Sukkah: 56, Beitzah: 40, "Rosh Hashanah": 35, Taanit: 31, Megillah: 32, "Moed Katan": 29, Chagigah: 27,
     Yevamot: 122, Ketubot: 112, Nedarim: 91, Nazir: 66, Sotah: 49, Gittin: 90, Kiddushin: 82, "Bava Kamma": 119, "Bava Metzia": 119, "Bava Batra": 176, Sanhedrin: 113, Makkot: 24, Shevuot: 49,
     "Avodah Zarah": 76, Horayot: 14, Zevachim: 120, Menachot: 110, Chullin: 142, Bekhorot: 61, Arakhin: 34, Temurah: 34, Keritot: 28, Meilah: 22, Kinnim: 25, Tamid: 33, Middot: 37, Niddah: 73 };
+  // "My journey": total days learned, the longest run, this month, and the last five weeks as small squares.
+  function journeyCard() {
+    var days = Object.keys(S.learned || {}).filter(function (k) { return Object.keys(S.learned[k] || {}).length; }).sort();
+    if (!days.length) return null;
+    var longest = 0, run = 0, prev = null;
+    days.forEach(function (k) { var d = new Date(k + "T12:00:00"); if (prev) { var gap = Math.round((d - prev) / 864e5), sat = gap === 2 && new Date(prev.getTime() + 864e5).getDay() === 6; run = gap === 1 || sat ? run + 1 : 1; } else run = 1; if (run > longest) longest = run; prev = d; });
+    var now = new Date(), mk = now.getFullYear() + "-" + ("0" + (now.getMonth() + 1)).slice(-2), month = days.filter(function (k) { return k.indexOf(mk) === 0; }).length;
+    var cells = [], t = new Date(); t.setHours(12, 0, 0, 0); var start = new Date(t.getTime() - ((t.getDay()) + 28) * 864e5);
+    for (var i = 0; i < 35; i++) { var d = new Date(start.getTime() + i * 864e5), k = ymd(d), on = S.learned[k] && Object.keys(S.learned[k]).length, fut = d > t;
+      cells.push(el("i", { title: d.toLocaleDateString("he-IL"), style: "width:100%;aspect-ratio:1;border-radius:6px;background:" + (on ? "linear-gradient(135deg,var(--k),var(--k2))" : "var(--line)") + ";opacity:" + (fut ? .25 : 1) })); }
+    var stat = function (n, l) { return el("div", { style: "text-align:center" }, [el("b", { style: "display:block;font-size:26px;font-weight:900" }, String(n)), el("small", { style: "color:var(--muted)" }, l)]); };
+    return el("section", { class: "card" }, [el("h3", { style: "margin:0;font-size:17px" }, "המסע שלי"),
+      el("div", { style: "display:grid;grid-template-columns:repeat(3,1fr);gap:8px" }, [stat(days.length, "ימי לימוד"), stat(longest, "הרצף הארוך"), stat(month, "החודש")]),
+      el("div", { style: "display:grid;grid-template-columns:repeat(7,1fr);gap:5px", dir: "rtl", "aria-label": "חמשת השבועות האחרונים" }, cells)]);
+  }
   function siyum(it) {
     var m = /^(.+?)\s+(\d+)$/.exec(String(it.ref).replace(/^Jerusalem Talmud /, "")), name = it.displayValue.he.replace(/\s+\S+$/, "");
     if (!m || !LAST[m[1]]) return null;
