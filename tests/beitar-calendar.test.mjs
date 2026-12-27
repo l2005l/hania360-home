@@ -14,7 +14,7 @@ const game = (id, round, home, away, utc, opts = {}) => ({
   id, round, home: { name: home }, away: { name: away }, utc, comp: "ליגת העל", ...opts
 });
 const jan2 = game(100002493664, 17, petah, beitar, "2027-01-02T18:00:00Z");
-const jan9 = game(100002493665, 18, "הפועל חיפה", beitar, "2027-01-09T18:00:00Z");
+const jan9 = game(100002493668, 18, "הפועל חיפה", beitar, "2027-01-09T18:00:00Z");
 const events = (...games) => games.map(g => ({ id: "f" + g.id, utc: g.utc, title: g.home.name + " – " + g.away.name, desc: g.comp }));
 const fixed = (matches, rows, t = now) => updateBeitarCalendar(matches, events(...matches), rows, t);
 
@@ -29,7 +29,7 @@ test("club fixture corrects a stale kickoff without replacing its UID; pending o
   assert.equal(rows.length, 2);
   const out = fixed([jan2, jan9], rows);
   assert.equal(out.find(e => e.id === "f100002493664").utc, "2027-01-02T17:30:00.000Z");
-  assert.equal(out.some(e => e.id === "f100002493665"), false);
+  assert.equal(out.some(e => e.id === "f100002493668"), false);
   assert.equal(out.find(e => e.desc === "גביע המדינה").utc, "2026-12-26T18:00:00.000Z");
 });
 test("official reschedule supersedes the dated fallback; unrelated games unchanged", () => {
@@ -42,7 +42,7 @@ test("official reschedule supersedes the dated fallback; unrelated games unchang
 test("source unavailable: retain existing calendar, bounded known-time correction", () => {
   const out = fixed([jan2, jan9], parseClubSchedule("<html>blocked</html>"));
   assert.equal(out.find(e => e.id === "f100002493664").utc, "2027-01-02T17:30:00.000Z");
-  assert.equal(out.find(e => e.id === "f100002493665").utc, jan9.utc);
+  assert.equal(out.find(e => e.id === "f100002493668").utc, jan9.utc);
   const changed = { ...jan2, utc: "2027-01-03T18:00:00Z" };
   assert.equal(fixed([changed], [])[1].utc, changed.utc);
 });
@@ -61,4 +61,24 @@ test("past result untouched and incomplete markup rejected", () => {
   const out = fixed([done], parseClubSchedule(html));
   assert.equal(out.find(e => e.id === "f100002493664").utc, done.utc);
   assert.equal(parseClubSchedule(row(1, 37, "", beitar, 3, "02/01/27 -> 19:30")).length, 0);
+});
+
+
+test("empty league provider preserves independently confirmed club fixtures and their original UIDs", () => {
+  const rows = parseClubSchedule(row(219093, 37, beitar, "בני סכנין", 16, "29/12/26 -> 20:00") + html);
+  const out = fixed([], rows);
+  assert.equal(out.find(e => e.id === "f100002493654").utc, "2026-12-29T18:00:00.000Z");
+  assert.equal(out.find(e => e.id === "f100002493664").utc, "2027-01-02T17:30:00.000Z");
+  assert.equal(out.some(e => e.id === "f100002493668"), false);
+  assert.equal(out.length, 3); // includes the cup
+  const restored = fixed([jan2], rows);
+  assert.equal(restored.filter(e => e.id === "f100002493664").length, 1);
+  assert.equal(restored.length, 3);
+});
+test("fallback requires a confirmed date and matching source identity", () => {
+  const mismatched = row(219094, 37, "מכבי חיפה", beitar, 17, "02/01/27 -> 19:30");
+  const unknown = row(999999, 37, beitar, "הפועל חיפה", 17, "02/01/27 -> 19:30");
+  const wrongSeason = html.replaceAll("season-26-27", "season-27-28");
+  for (const source of [mismatched, unknown, wrongSeason]) assert.equal(fixed([], parseClubSchedule(source)).length, 1);
+  assert.equal(fixed([], parseClubSchedule(html), Date.parse("2027-01-05T00:00:00Z")).length, 1);
 });

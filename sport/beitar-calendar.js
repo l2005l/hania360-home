@@ -5,7 +5,8 @@ const CLUB = "https://www.beitarfc.co.il/" + encodeURIComponent("משחקים") 
 const CUP_NOTICE = "https://www.beitarfc.co.il/news/tickets201226/";
 const normalize = (s) => String(s || "").replace(/&quot;|&#34;|&ldquo;|&rdquo;/g, '"')
   .replace(/&nbsp;/g, " ").replace(/["׳״'’.,\s-]/g, "").replace(/קריית/g, "קרית")
-  .replace(/^מועדוןספורטאשדוד$/, "מסאשדוד");
+  .replace(/^מועדוןספורטאשדוד$/, "מסאשדוד")
+  .replace(/^הפועלקריתשמונה$/, "עירוניקריתשמונה");
 const localClock = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Asia/Jerusalem", year: "numeric", month: "2-digit", day: "2-digit",
   hour: "2-digit", minute: "2-digit", hourCycle: "h23"
@@ -58,6 +59,30 @@ const ASHDOD = {
 const cupUid = (r) => pair(r, ASHDOD) && r.season === ASHDOD.season
   ? "fbeitar-cup-2026-8173-9752" : "fbeitar-cup-post-" + r.post;
 
+// The regular-season rounds remaining in 2026/27. These identities were
+// checked against TheSportsDB eventsround and the club posts on 27 Dec 2026.
+// Do not infer the ID of an unknown fixture: retaining the previous UID
+// is necessary so an existing Google Calendar subscription won't duplicate it.
+const LEAGUE_2026 = {
+  219093: [16, 2493654, 'בית״ר ירושלים', 'בני סכנין'],
+  219094: [17, 2493664, 'מכבי פתח תקווה', 'בית״ר ירושלים'],
+  219095: [18, 2493668, 'הפועל חיפה', 'בית״ר ירושלים'],
+  219096: [19, 2493675, 'בית״ר ירושלים', 'הפועל רמת גן'],
+  219097: [20, 2493681, 'מכבי תל אביב', 'בית״ר ירושלים'],
+  219098: [21, 2493689, 'בית״ר ירושלים', 'הפועל פתח תקווה'],
+  219099: [22, 2493700, 'עירוני קריית שמונה', 'בית״ר ירושלים'],
+  219100: [23, 2493702, 'בית״ר ירושלים', 'עירוני טבריה'],
+  219101: [24, 2493711, 'הפועל ירושלים', 'בית״ר ירושלים'],
+  219102: [25, 2493717, 'בית״ר ירושלים', 'מכבי חיפה'],
+  219103: [26, 2493723, 'הפועל באר שבע', 'בית״ר ירושלים'],
+};
+const leagueFallbackId = (r) => {
+  const known = LEAGUE_2026[r.post];
+  if (r.season !== 2026 || r.cup || !known || r.round !== known[0] ||
+      !pair(r, { home: known[2], away: known[3] })) return "";
+  return "f" + (1e11 + known[1]);
+};
+
 export function updateBeitarCalendar(matches, events, rows, now = Date.now()) {
   const output = [];
   for (const [i, g] of matches.entries()) {
@@ -78,6 +103,18 @@ export function updateBeitarCalendar(matches, events, rows, now = Date.now()) {
   const cups = rows.filter(r => r.cup);
   if (!cups.some(r => r.season === ASHDOD.season && pair(r, ASHDOD))) cups.push(ASHDOD);
   const seen = new Set(output.map(e => e.id));
+  // The league source can return an empty array while its table still works.
+  // The official schedule alone is sufficient for a confirmed upcoming fixture
+  // with a known identity; never fill unknown/pending/past fixtures with guesses.
+  for (const r of rows) {
+    const id = leagueFallbackId(r);
+    if (!id || !r.utc || Date.parse(r.utc) < now - 3 * 3600e3 || seen.has(id)) continue;
+    if (matches.some(g => g.comp === "ליגת העל" &&
+        (id === "f" + g.id || (g.round === r.round && pair(r, { home: g.home.name, away: g.away.name }))))) continue;
+    seen.add(id);
+    output.push({ id, utc: r.utc, mins: 120, title: "⚽ " + r.home + " – " + r.away,
+      desc: "ליגת העל · מועד לפי לוח בית״ר הרשמי", url: CLUB });
+  }
   for (const r of cups) {
     if (!r.utc || Date.parse(r.utc) < now - 30 * 86400e3) continue;
     const id = cupUid(r);
@@ -98,3 +135,4 @@ export async function beitarCalendar(matches, events) {
   } catch {} // the existing provider remains available during a club-site outage
   return updateBeitarCalendar(matches, events, rows);
 }
+
