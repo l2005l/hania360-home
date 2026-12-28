@@ -14,6 +14,7 @@ import RIDEAPP, { FILES as RIDE_FILES, IMAGES as RIDE_IMAGES } from "./ride/page
 import CAPTIONAPP, { FILES as CAPTION_FILES, IMAGES as CAPTION_IMAGES } from "./caption/page.js";
 import CHECKAPP, { FILES as CHECK_FILES, IMAGES as CHECK_IMAGES } from "./check/page.js";
 import SWITCHAPP, { FILES as SWITCH_FILES, IMAGES as SWITCH_IMAGES } from "./switch/page.js";
+import TONEAPP, { FILES as TONE_FILES, IMAGES as TONE_IMAGES } from "./tone/page.js";
 import YEARSAPP, { FILES as YEARS_FILES, IMAGES as YEARS_IMAGES } from "./years/page.js";
 import { skyPlanes, skyRoute } from "./lib/planes.js";
 import CHAIMAPP, { FILES as CHAIM_FILES, IMAGES as CHAIM_IMAGES } from "./chaim/page.js";
@@ -388,7 +389,7 @@ const BILLS_MOVE = `<!doctype html><html lang="he" dir="rtl"><head><meta charset
 
 /** A small installable app on its own subdomain: its page, install files and icons. */
 // The account backup script goes into every small app's page, first thing in <head>, except the vault and the assistant.
-const NO_SYNC = new Set(["kasefet", "ai", "www", "rega", "plate", "shana"]);
+const NO_SYNC = new Set(["kasefet", "ai", "www", "rega", "plate", "shana", "tone"]);
 function withSync(page, home) {
   const app = (/^https:\/\/([a-z]+)\.hania360\.com\//.exec(home || "") || [])[1];
   if (!app || NO_SYNC.has(app) || typeof page !== "string") return page;
@@ -774,6 +775,8 @@ export default {
     }
     // HaniaSwitch: a stand-alone app (not in the free catalog); everything runs in the browser.
     if (url.hostname === "switch.hania360.com" || url.searchParams.get("app") === "switch" && /workers\.dev$/.test(url.hostname)) return smallApp(url, SWITCHAPP, SWITCH_FILES, SWITCH_IMAGES, "https://switch.hania360.com/");
+    // HaniaTone: metronome, tuner and practice log for musicians; stand-alone, everything runs on the phone.
+    if (url.hostname === "tone.hania360.com" || url.searchParams.get("app") === "tone" && /workers\.dev$/.test(url.hostname)) return smallApp(url, TONEAPP, TONE_FILES, TONE_IMAGES, "https://tone.hania360.com/");
     if (url.hostname === "ride.hania360.com" || url.searchParams.get("app") === "ride" && /workers\.dev$/.test(url.hostname)) return url.pathname.startsWith("/api/ride/") ? rideApi(request, env || {}, url) : smallApp(url, RIDEAPP, RIDE_FILES, RIDE_IMAGES, "https://ride.hania360.com/");
     if (url.hostname === "gamad.hania360.com" || url.searchParams.get("app") === "gamad" && /workers\.dev$/.test(url.hostname)) return url.pathname.startsWith("/api/gamad/") ? gamadApi(request, env || {}, url) : smallApp(url, GAMADAPP, GAMAD_FILES, GAMAD_IMAGES, "https://gamad.hania360.com/");
     // HaniaDat (was HaniaShabbat): the same app at both addresses, so phones that installed it or turned on reminders keep working.
